@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "devices": [
+    {
+      "deviceId": "D-1001",
+      "userId": "U1001",
+      "hostname": "IT-U1001",
+      "platform": "Windows 11",
+      "compliant": true,
+      "vpnClient": "installed",
+      "installedSoftware": ["SW-OFFICE", "SW-7ZIP"],
+      "lastSeenAt": "2026-12-16T09:01:00.000Z"
+    },
+    {
+      "deviceId": "D-1002",
+      "userId": "U1002",
+      "hostname": "HR-U1002",
+      "platform": "Windows 11",
+      "compliant": true,
+      "vpnClient": "installed",
+      "installedSoftware": ["SW-OFFICE"],
+      "lastSeenAt": "2026-12-16T09:02:00.000Z"
+    },
+    {
+      "deviceId": "D-1003",
+      "userId": "U1003",
+      "hostname": "FIN-U1003",
+      "platform": "Windows 10",
+      "compliant": true,
+      "vpnClient": "installed",
+      "installedSoftware": ["SW-OFFICE", "SW-FINANCE"],
+      "lastSeenAt": "2026-12-16T09:03:00.000Z"
+    },
+    {
+      "deviceId": "D-1004",
+      "userId": "U1004",
+      "hostname": "MKT-U1004",
+      "platform": "macOS 15",
+      "compliant": true,
+      "vpnClient": "missing",
+      "installedSoftware": ["SW-OFFICE"],
+      "lastSeenAt": "2026-12-16T09:04:00.000Z"
+    },
+    {
+      "deviceId": "D-1005",
+      "userId": "U1005",
+      "hostname": "LT-U1005",
+      "platform": "Windows 11",
+      "compliant": true,
+      "vpnClient": "installed",
+      "installedSoftware": ["SW-OFFICE", "SW-7ZIP"],
+      "lastSeenAt": "2026-12-16T09:05:00.000Z"
+    },
+    {
+      "deviceId": "D-1006",
+      "userId": "U1006",
+      "hostname": "WS-U1006",
+      "platform": "macOS 15",
+      "compliant": true,
+      "vpnClient": "installed",
+      "installedSoftware": ["SW-BROWSER", "SW-FIGMA"],
+      "lastSeenAt": "2026-12-16T09:06:00.000Z"
+    },
+    {
+      "deviceId": "D-1007",
+      "userId": "U1007",
+      "hostname": "LG-U1007",
+      "platform": "Windows 11",
+      "compliant": false,
+      "vpnClient": "outdated",
+      "installedSoftware": ["SW-OFFICE"],
+      "lastSeenAt": "2026-12-16T09:07:00.000Z"
+    },
+    {
+      "deviceId": "D-1008",
+      "userId": "U1008",
+      "hostname": "WS-U1008",
+      "platform": "Windows 11",
+      "compliant": true,
+      "vpnClient": "installed",
+      "installedSoftware": ["SW-OFFICE", "SW-DEVTOOLS"],
+      "lastSeenAt": "2026-12-16T09:08:00.000Z"
+    },
+    {
+      "deviceId": "D-1009",
+      "userId": "U1009",
+      "hostname": "CS-U1009",
+      "platform": "Windows 11",
+      "compliant": true,
+      "vpnClient": "installed",
+      "installedSoftware": ["SW-OFFICE", "SW-SUPPORT"],
+      "lastSeenAt": "2026-12-16T09:09:00.000Z"
+    },
+    {
+      "deviceId": "D-1010",
+      "userId": "U1010",
+      "hostname": "ADM-U1010",
+      "platform": "Windows 11",
+      "compliant": true,
+      "vpnClient": "installed",
+      "installedSoftware": ["SW-OFFICE"],
+      "lastSeenAt": "2026-12-16T09:10:00.000Z"
+    }
+  ]
+}

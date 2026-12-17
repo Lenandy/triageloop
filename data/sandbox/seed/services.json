@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "services": [
+    {
+      "service": "vpn",
+      "status": "operational",
+      "summary": "VPN 网关与接入节点运行正常，近期无计划内事件。",
+      "updatedAt": "2026-12-17T00:30:00.000Z"
+    },
+    {
+      "service": "identity",
+      "status": "operational",
+      "summary": "统一身份认证与账号锁定服务运行正常。",
+      "updatedAt": "2026-12-17T00:30:00.000Z"
+    },
+    {
+      "service": "software",
+      "status": "degraded",
+      "summary": "软件分发服务响应较慢，安装任务可能需要更长时间完成。",
+      "activeIncident": "INC-2026-1217 软件分发队列延迟",
+      "updatedAt": "2026-12-17T00:30:00.000Z"
+    }
+  ]
+}

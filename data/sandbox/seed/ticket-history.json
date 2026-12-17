@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "history": [
+    {
+      "id": "HT-3001",
+      "userId": "U1008",
+      "category": "account_lock",
+      "status": "resolved",
+      "summary": "账号锁定后通过工单核验身份并解锁。",
+      "resolvedAt": "2026-11-20T08:15:00.000Z"
+    },
+    {
+      "id": "HT-3002",
+      "userId": "U1005",
+      "category": "vpn_issue",
+      "status": "resolved",
+      "summary": "VPN 客户端重连后恢复连接。",
+      "resolvedAt": "2026-11-28T10:20:00.000Z"
+    },
+    {
+      "id": "HT-3003",
+      "userId": "U1006",
+      "category": "software_access",
+      "status": "resolved",
+      "summary": "设计软件安装审批通过后完成安装。",
+      "resolvedAt": "2026-12-02T07:45:00.000Z"
+    },
+    {
+      "id": "HT-3004",
+      "userId": "U1002",
+      "category": "account_lock",
+      "status": "resolved",
+      "summary": "忘记密码重置后账号恢复访问。",
+      "resolvedAt": "2026-12-05T03:10:00.000Z"
+    },
+    {
+      "id": "HT-3005",
+      "userId": "U1007",
+      "category": "vpn_issue",
+      "status": "escalated",
+      "summary": "VPN 客户端版本过旧，升级需人工处理。",
+      "resolvedAt": "2026-12-08T06:30:00.000Z"
+    },
+    {
+      "id": "HT-3006",
+      "userId": "U1009",
+      "category": "software_access",
+      "status": "escalated",
+      "summary": "权限申请缺少主管审批，已升级人工。",
+      "resolvedAt": "2026-12-10T05:00:00.000Z"
+    }
+  ]
+}

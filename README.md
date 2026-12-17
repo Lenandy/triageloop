@@ -4,7 +4,15 @@
 
 ## 当前状态
 
-项目处于引导阶段：首个 OpenSpec change [`bootstrap-ticket-agent`](openspec/changes/bootstrap-ticket-agent/) 已完成规划，尚未实现业务代码。后续按可验证的垂直切片推进，每个切片对应一个 OpenSpec change。
+已完成首个切片 **S1**（`bootstrap-ticket-agent` 的 tasks 1.1–1.3）：
+
+- 本地沙箱种子（10 个用户、10 台设备、3 个服务、6 张初始工单、6 条历史工单）与 10 份 runbook/政策/历史工单文档；
+- 36 条带标签黄金工单（`evals/golden/cases.jsonl`）；
+- 7 个 Agent 工具 + 2 个生命周期操作的确定性 mock 与注册表校验；
+- 核心 Zod contracts、端口接口、JSON / InMemory 适配器与原子写入；
+- 脚本化 FakeLlm 与有界状态机骨架（收单 → 只读调查 → 诊断 → 更新工单 → 验证 → 关闭/升级），落盘最小 RunTrace。
+
+尚未实现：词面/混合检索与引用校验、上下文隔离与预算、审批 Gate、真实模型、SSE/前端、完整评测报告。变更剩余任务见 [`bootstrap-ticket-agent/tasks.md`](openspec/changes/bootstrap-ticket-agent/tasks.md)，后续按 OpenSpec change 逐个切片推进。
 
 ## 默认场景：内部 IT 服务台（MVP）
 
@@ -60,18 +68,29 @@ triageloop/
 └─ README.md
 ```
 
-## 本地启动（占位）
+## 本地运行与验证
 
-S1 落地前尚无可运行服务；后续在此更新实际命令，规划中的质量门禁为：
+环境约定：Node ≥ 26、pnpm、Windows；TypeScript 沿用 NestJS 12 官方脚手架默认的 `typescript@^6.0.x`。当前切片使用 FakeLlm，不需要真实模型密钥；`.env.example` 仅为后续真实模型预留占位。
+
+在项目根目录执行：
 
 ```bash
-pnpm install
-pnpm typecheck
-pnpm lint
-pnpm test
+pnpm --dir server install --frozen-lockfile
+pnpm --dir server typecheck
+pnpm --dir server lint
+pnpm --dir server test
+pnpm --dir server test:e2e
+pnpm --dir server validate:data
 ```
 
-环境约定：Node ≥ 26、pnpm、Windows；TypeScript 沿用 NestJS 12 官方脚手架默认的 `typescript@^6.0.x`。
+沙箱重置（默认保留 `.data/runtime/traces/` 历史 Trace）：
+
+```bash
+pnpm --dir server reset:sandbox
+pnpm --dir server reset:sandbox --all   # 同时清空历史 Trace
+```
+
+沙箱数据说明见 [`data/sandbox/README.md`](data/sandbox/README.md)，黄金集字段与校验说明见 [`evals/golden/README.md`](evals/golden/README.md)。当前 `GET /health` 仅返回服务存活信息，业务 API / SSE 与前端将在后续切片接入。
 
 ## 规划入口
 

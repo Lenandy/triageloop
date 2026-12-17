@@ -1,0 +1,60 @@
+import { mkdir, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import {
+  ApprovalFileSchema,
+  SCHEMA_VERSION,
+  SandboxStateSchema,
+  TicketSeedFileSchema,
+} from '../contracts';
+import { writeJsonFileAtomic } from './json-file';
+import { loadSandboxSeed } from './seed-loader';
+
+export interface ResetRuntimeOptions {
+  runtimeDir: string;
+  seedDir: string;
+  all?: boolean;
+}
+
+export interface ResetRuntimeResult {
+  runtimeDir: string;
+  resetFiles: string[];
+  clearedTraces: boolean;
+}
+
+export async function resetRuntimeData(
+  options: ResetRuntimeOptions,
+): Promise<ResetRuntimeResult> {
+  const { runtimeDir, seedDir, all = false } = options;
+
+  // Load and validate the seed before deleting anything so a broken seed
+  // cannot wipe existing runtime data or traces.
+  const seed = await loadSandboxSeed(seedDir);
+  const sandbox = SandboxStateSchema.parse(seed.sandbox);
+  const ticketsFile = TicketSeedFileSchema.parse({
+    schemaVersion: SCHEMA_VERSION,
+    tickets: seed.tickets,
+  });
+  const approvalsFile = ApprovalFileSchema.parse({
+    schemaVersion: SCHEMA_VERSION,
+    approvals: [],
+  });
+
+  if (all) {
+    await rm(runtimeDir, { recursive: true, force: true });
+  }
+  await mkdir(runtimeDir, { recursive: true });
+
+  const sandboxPath = join(runtimeDir, 'sandbox.json');
+  const ticketsPath = join(runtimeDir, 'tickets.json');
+  const approvalsPath = join(runtimeDir, 'approvals.json');
+
+  await writeJsonFileAtomic(sandboxPath, sandbox);
+  await writeJsonFileAtomic(ticketsPath, ticketsFile);
+  await writeJsonFileAtomic(approvalsPath, approvalsFile);
+
+  return {
+    runtimeDir,
+    resetFiles: [sandboxPath, ticketsPath, approvalsPath],
+    clearedTraces: all,
+  };
+}

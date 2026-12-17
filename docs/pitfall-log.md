@@ -18,3 +18,23 @@
 - **验证**：`git ls-remote origin refs/heads/main` 与本地 `git rev-parse HEAD` 一致；`git status` 显示 `main...origin/main`；`gh repo view` 显示默认分支 `main`、许可证 MIT、可见性 private。
 - **预防**：遇到本地加速代理或抓包工具的 TLS 拦截，先用 DNS 与证书签发者定位，优先让 Git 使用 Windows 信任库（schannel），不要直接关闭 `http.sslVerify`；使用仓库局部配置，避免影响其他项目。
 - **60 秒 STAR**：Situation：首次推送 GitHub 私有仓库因 SSL 证书链失败；Task：在不关闭证书校验的前提下恢复推送；Action：用 DNS 查询和 `openssl s_client` 定位到本机 127.0.0.1 加速代理证书，改仓库局部 schannel 使用 Windows 信任库；Result：推送成功，本地与远程 commit 一致。
+
+## 2026-12-17：pnpm 12 安装 NestJS 脚手架依赖报 ERR_PNPM_IGNORED_BUILDS
+
+- **现象原文**：`Error: ERR_PNPM_IGNORED_BUILDS ... Ignored build scripts: @parcel/watcher@2.6.0 ... Run "pnpm approve-builds" to pick which dependencies should be allowed to run scripts.`
+- **上下文**：Windows；Node 26.15.0；pnpm 12.5.1；`pnpm dlx @nestjs/cli@12.0.15 new server --type cjs ...` 生成文件后在安装阶段失败；不涉及 prompt/schema 或模型。
+- **根因**：pnpm 12 默认阻断未获批准的依赖构建脚本，脚手架依赖链中的 `@parcel/watcher` 需要原生构建；自动生成的 `server/pnpm-workspace.yaml` 里 `allowBuilds` 仍是占位提示值，导致安装命令以非零状态退出（脚手架文件其实已写入磁盘）。
+- **修复**：在 `server/pnpm-workspace.yaml` 将 `'@parcel/watcher'` 明确设为 `true`，重新执行 `pnpm install --strict-peer-dependencies=false`，再执行 `pnpm add zod@^4.6.7`。
+- **验证**：依赖安装成功；`pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm build`、`pnpm test:e2e` 全部通过。
+- **预防**：pnpm 12 下看到 `ERR_PNPM_IGNORED_BUILDS` 先检查 `pnpm-workspace.yaml` 的 `allowBuilds`，只对已确认需要的包显式放行，不盲目全局放开所有构建脚本。
+- **60 秒 STAR**：Situation：NestJS 12 脚手架文件已生成但 `pnpm install` 因忽略构建脚本失败；Task：在最小放行范围内恢复依赖安装；Action：定位到 `@parcel/watcher` 并只把它的 `allowBuilds` 设为 `true`；Result：安装成功、全部质量门禁通过。
+
+## 2026-12-17：TS 6 下 ts-node 运行 `server/` 外的校验脚本报 TS5107/TS5109
+
+- **现象原文**：`TSError: ⨯ Unable to compile TypeScript: error TS5107: Option 'moduleResolution=node10' is deprecated ... error TS5109: Option 'moduleResolution' must be set to 'NodeNext' (or left unspecified) when option 'module' is set to 'NodeNext'.`
+- **上下文**：`server/` 使用 `typescript@6.0.3`、`ts-node@10.9.2`；从 `server/` 运行 `pnpm validate:data`，入口脚本在 `../evals/validate-golden.ts`；不涉及 prompt/schema 或模型。
+- **根因**：入口脚本位于 `server/tsconfig.json` 的目录范围之外，ts-node 没有正确沿用 server 的 `module/moduleResolution: nodenext` 配置，退回到与 TS 6 不兼容的默认值。
+- **修复**：在 `server/package.json` 的 `validate:data` 脚本显式指定项目与转译模式：`ts-node --transpile-only --project tsconfig.json ../evals/validate-golden.ts`（`server/src` 仍由 `tsc --noEmit` 做完整严格类型检查）。
+- **验证**：`pnpm validate:data` 输出 `Golden data valid: 36 cases, 10 documents.`。
+- **预防**：跨目录运行 TS 脚本时显式传 `--project`，不要让工具按脚本位置猜测 tsconfig；业务源码保持严格 `tsc --noEmit`，脚本入口可使用 `--transpile-only` 提速。
+- **60 秒 STAR**：Situation：黄金集校验脚本放在 `evals/`，在 TS 6 + ts-node 下无法编译；Task：让校验命令稳定运行且不破坏 server 的严格类型检查；Action：为 `validate:data` 显式指定 `--project tsconfig.json --transpile-only`；Result：校验通过并输出 36 条用例、10 份文档。

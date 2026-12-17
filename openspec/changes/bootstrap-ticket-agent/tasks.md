@@ -4,17 +4,17 @@
 
 ## 1. S1：沙箱数据、确定性工具与 FakeLlm 骨架
 
-- [ ] 1.1 沙箱数据 + 确定性工具
+- [x] 1.1 沙箱数据 + 确定性工具
   - 先列最小依赖清单（NestJS 12 + `typescript@^6.0.x`、Zod、沿用官方脚手架测试工具等）请用户确认；在 `server/` 建最小骨架，在项目根目录 `git init`（分支 `main`，不创建远程仓库、不 push），并落根目录 `README.md`（定位、做/不做、3 类示例工单、指标名留空、启动占位）、`.gitignore`、`.env.example`。
   - 实现 `data/sandbox/seed/`（用户、设备、服务、工单、历史工单）与 `data/sandbox/docs/`（共 10 份 runbook/政策/历史工单文档，含文档 ID），以及 `reset` 脚本；写 `data/sandbox/README.md`。
   - 生成 `evals/golden/cases.jsonl` 30~50 条，字段满足设计第 6 节（覆盖三类工单、范围外、缺信息、证据不足、提示注入样本）；写 `evals/golden/README.md` 与 schema/数量校验脚本。
   - 实现 7 个 Agent 工具 + 2 个生命周期操作的确定性 mock、风险元数据、Zod 参数校验与结果摘要；单测覆盖每个工具的成功路径、非法参数、未知工具与高风险动作缺少批准时被拒绝。
   - **验证**：`reset` 连续执行两次结果一致；黄金集校验脚本通过且条数在 30~50；工具单测全部通过。
-- [ ] 1.2 核心 schema、端口与 JSON/InMemory 适配器
+- [x] 1.2 核心 schema、端口与 JSON/InMemory 适配器
   - 在 `contracts` 定义设计第 4 节全部 Zod schema/类型与 `schemaVersion: 1`；实现 `LlmClient`、`Retriever`、`AgentTool`/`ToolRegistry`、`SandboxStore`、`TicketStore`、`ApprovalStore`、`RunStore` 端口及 `InMemory*`、JSON 文件适配器（临时文件 + 原子替换）。
   - 写端口与 schema 的单测：非法对象被 schema 拒绝、版本字段存在、JSON 读写与重置语义正确。
   - **验证**：相关单测通过；TypeScript strict 类型检查无错误。
-- [ ] 1.3 FakeLlm 与有界状态机骨架（S1 验收）
+- [x] 1.3 FakeLlm 与有界状态机骨架（S1 验收）
   - 实现脚本化 `FakeLlm`（带 `promptVersion`/`model` 标识，usage 标记 `source: "fake"`）与显式 FSM：`Triage → Investigate（只读白名单 + 最大步数）→ Diagnose → Act(update_ticket) → Verify → Closed / Escalated`，落盘最小 RunTrace。
   - 集成测试至少覆盖：一条工单跑通“收单 → 分类 → 只读工具 → 结构化诊断/计划 → 更新工单 → 关闭”；范围外/关键信息不足升级；`Investigate` 调用写工具被拒；达到工具步数上限停止；Trace 文件包含状态迁移与工具事件。
   - 同步在 `README.md` 写入本切片已可运行的测试命令。

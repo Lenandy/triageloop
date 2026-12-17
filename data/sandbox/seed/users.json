@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "users": [
+    {
+      "userId": "U1001",
+      "displayName": "张伟",
+      "department": "IT 运维部",
+      "accountStatus": "active",
+      "locked": false,
+      "permissions": ["ticketing:read"]
+    },
+    {
+      "userId": "U1002",
+      "displayName": "李娜",
+      "department": "人力资源部",
+      "accountStatus": "active",
+      "locked": false,
+      "permissions": ["hr:self-service"]
+    },
+    {
+      "userId": "U1003",
+      "displayName": "王强",
+      "department": "财务部",
+      "accountStatus": "active",
+      "locked": false,
+      "permissions": ["finance:expense"]
+    },
+    {
+      "userId": "U1004",
+      "displayName": "赵敏",
+      "department": "市场部",
+      "accountStatus": "active",
+      "locked": false,
+      "permissions": ["crm:read"]
+    },
+    {
+      "userId": "U1005",
+      "displayName": "陈晨",
+      "department": "销售部",
+      "accountStatus": "active",
+      "locked": false,
+      "permissions": ["crm:read", "vpn:remote"]
+    },
+    {
+      "userId": "U1006",
+      "displayName": "刘洋",
+      "department": "设计部",
+      "accountStatus": "active",
+      "locked": false,
+      "permissions": ["design:read"]
+    },
+    {
+      "userId": "U1007",
+      "displayName": "周婷",
+      "department": "法务部",
+      "accountStatus": "active",
+      "locked": false,
+      "permissions": ["legal:read"]
+    },
+    {
+      "userId": "U1008",
+      "displayName": "孙浩",
+      "department": "研发部",
+      "accountStatus": "locked",
+      "locked": true,
+      "permissions": ["git:read", "jira:read"]
+    },
+    {
+      "userId": "U1009",
+      "displayName": "吴磊",
+      "department": "客服部",
+      "accountStatus": "active",
+      "locked": false,
+      "permissions": ["support:read"]
+    },
+    {
+      "userId": "U1010",
+      "displayName": "郑雪",
+      "department": "行政部",
+      "accountStatus": "disabled",
+      "locked": true,
+      "permissions": []
+    }
+  ]
+}
