@@ -98,6 +98,12 @@ pnpm --dir server reset:sandbox --all   # 同时清空历史 Trace
 - 变更流程：`propose → 用户审阅 → apply → 验证 → archive`
 - 设计原则：模块化单体 + 端口适配器；NestJS 做组合根；核心逻辑保持纯 TypeScript。
 
+## 工程记录
+
+- 踩坑记录：[`docs/pitfall-log.md`](docs/pitfall-log.md)
+- OCR 委托审查记录：[`docs/ocr-review-log.md`](docs/ocr-review-log.md)
+- 理解关记录：[`docs/understanding-gates.md`](docs/understanding-gates.md)
+
 ## License
 
 [MIT](LICENSE)
