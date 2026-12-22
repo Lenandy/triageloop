@@ -26,3 +26,7 @@ pnpm-debug.log*
 # Editor and OS files
 .DS_Store
 Thumbs.db
+
+# Local understanding/knowledge-graph artifacts (user-generated, not part of the app)
+.ua/
+docs/understand/
