@@ -429,6 +429,37 @@ describe('TicketAgent structured output repair and escalation', () => {
     });
   });
 
+  it('uses the default 3000-token context budget and records llm_call events', async () => {
+    const agent = runAgent({
+      triage: [
+        (request) => {
+          const context = request.context as {
+            prompt: { budget: { maxTokens: number | null } };
+          };
+          expect(context.prompt.budget.maxTokens).toBe(3000);
+          return VALID_OUT_OF_SCOPE_ASSESSMENT;
+        },
+      ],
+    });
+
+    const result = await agent.runTicket('T-2004');
+
+    expect(result.outcome).toBe('escalate');
+    const llmCalls = result.trace.events.filter(
+      (event) => event.type === 'llm_call',
+    );
+    expect(llmCalls).toHaveLength(1);
+    expect(llmCalls[0].payload).toMatchObject({
+      task: 'triage',
+      model: 'fake-llm-v1',
+      promptVersion: 'bootstrap-v1',
+      schemaVersion: 1,
+      attempts: 1,
+      repaired: false,
+    });
+    expect(result.trace.usage.source).toBe('fake');
+  });
+
   it('does not convert non-validation FakeLlm exhaustion into a schema repair', async () => {
     const agent = runAgent({ triage: [] });
     await expect(agent.runTicket('T-2004')).rejects.toThrow(

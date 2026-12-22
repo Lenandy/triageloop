@@ -1,0 +1,40 @@
+import { BadRequestException } from '@nestjs/common';
+import { z } from 'zod';
+import { TicketChannelSchema } from '../contracts';
+
+export const CreateTicketBodySchema = z.object({
+  id: z.string().min(1).optional(),
+  message: z.string().min(1),
+  userId: z.string().min(1).optional(),
+  deviceId: z.string().min(1).optional(),
+  channel: TicketChannelSchema.optional(),
+});
+
+export type CreateTicketBody = z.infer<typeof CreateTicketBodySchema>;
+
+export const DecideApprovalBodySchema = z.object({
+  decision: z.enum(['approved', 'rejected']),
+  decidedBy: z.string().min(1),
+  reason: z.string().min(1).optional(),
+});
+
+export type DecideApprovalBody = z.infer<
+  typeof DecideApprovalBodySchema
+>;
+
+export function parseBodyWithSchema<T>(
+  schema: z.ZodType<T>,
+  raw: unknown,
+): T {
+  const parsed = schema.safeParse(raw);
+  if (parsed.success) {
+    return parsed.data;
+  }
+  const issues = parsed.error.issues
+    .map((issue) => {
+      const path = issue.path.map((segment) => String(segment)).join('.');
+      return path ? `${path}: ${issue.message}` : issue.message;
+    })
+    .join('; ');
+  throw new BadRequestException(`Invalid request body: ${issues}`);
+}

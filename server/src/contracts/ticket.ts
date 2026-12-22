@@ -26,6 +26,7 @@ export const TicketSchema = z.object({
 
 export type Ticket = z.infer<typeof TicketSchema>;
 export type TicketStatus = z.infer<typeof TicketStatusSchema>;
+export type TicketChannel = z.infer<typeof TicketChannelSchema>;
 
 export const TicketSeedFileSchema = z.object({
   schemaVersion: SchemaVersionSchema,

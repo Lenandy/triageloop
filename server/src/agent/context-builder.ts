@@ -9,6 +9,33 @@ import {
 import type { LlmTask } from '../llm';
 
 export const DEFAULT_CONTEXT_MAX_CHARS = 12_000;
+export const DEFAULT_CONTEXT_MAX_TOKENS = 3_000;
+
+export function estimateTokenCount(text: string): number {
+  let tokens = 0;
+  let asciiRun = 0;
+  for (const char of text) {
+    if (/[\u3400-\u9fff]/.test(char)) {
+      tokens += 1;
+      asciiRun = 0;
+    } else if (/\s/.test(char)) {
+      if (asciiRun > 0) {
+        tokens += 1;
+        asciiRun = 0;
+      }
+    } else {
+      asciiRun += 1;
+      if (asciiRun >= 4) {
+        tokens += 1;
+        asciiRun = 0;
+      }
+    }
+  }
+  if (asciiRun > 0) {
+    tokens += 1;
+  }
+  return tokens;
+}
 
 export interface ToolDescriptor {
   name: string;
@@ -32,6 +59,7 @@ export interface ContextBuildInput {
   toolSummaries: ToolSummary[];
   allowedTools: ToolDescriptor[];
   maxChars?: number;
+  maxTokens?: number;
   promptVersion?: string;
 }
 
@@ -48,6 +76,8 @@ export interface BuiltPrompt {
   text: string;
   budget: {
     maxChars: number;
+    maxTokens: number | null;
+    estimatedTokens: number;
     usedChars: number;
     remainingChars: number;
     droppedSections: string[];
@@ -309,6 +339,13 @@ export function buildAgentContext(
     0,
     Math.floor(input.maxChars ?? DEFAULT_CONTEXT_MAX_CHARS),
   );
+  let maxTokens: number | null = null;
+  if (input.maxTokens !== undefined) {
+    if (!Number.isFinite(input.maxTokens) || input.maxTokens < 0) {
+      throw new Error('maxTokens must be a non-negative finite number');
+    }
+    maxTokens = Math.floor(input.maxTokens);
+  }
   const included = new Set(units.map((unit) => unit.id));
   const droppedSections: string[] = [];
 
@@ -320,9 +357,13 @@ export function buildAgentContext(
   const composeText = (data: string): string =>
     data.length > 0 ? `${system}\n\n${data}` : system;
 
+  const exceedsBudget = (candidate: string): boolean =>
+    candidate.length > maxChars ||
+    (maxTokens !== null && estimateTokenCount(candidate) > maxTokens);
+
   let data = renderData();
   let text = composeText(data);
-  while (text.length > maxChars) {
+  while (exceedsBudget(text)) {
     const nextToDrop = dropOrder.find((id) => included.has(id));
     if (!nextToDrop) {
       break;
@@ -350,6 +391,8 @@ export function buildAgentContext(
       text,
       budget: {
         maxChars,
+        maxTokens,
+        estimatedTokens: estimateTokenCount(text),
         usedChars: text.length,
         remainingChars: Math.max(0, maxChars - text.length),
         droppedSections,

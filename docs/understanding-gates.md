@@ -12,6 +12,7 @@
 | bootstrap 2.1–4.2 / 2026-12-22 | 0（改为局部模块讲解） | 已补充局部模块理解 | `ed5f7bc` |
 | S2 add-rag-retrieval / 2026-12-22 | 0（局部模块讲解） | 已补充 S2 局部模块理解 | `4ead5ab` |
 | S3 add-structured-output-reliability / 2026-12-22 | 0（局部模块讲解） | 已补充 S3 局部模块理解 | `dc3b03a` |
+| S4 add-llm-runtime-and-api / 2026-12-22 | 0（局部模块讲解） | 已补充 S4 局部模块理解 | 待提交（随 S4 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -153,3 +154,37 @@
 2. **有限重试怎么保证**：只看 `withRepair`，说明 `maxRepairAttempts=2` 时最多调用模型几次、`maxRepairAttempts=0` 时会发生什么、第 4 次为什么不会发生。
 3. **失败反馈长什么样**：只看 `withRepair` 中 `attachRepairFeedback`，说明第二次调用上下文多了什么字段、`previousErrors` 从哪来。
 4. **耗尽后为什么安全**：只看 `TicketAgent.generate` 的 catch 分支，说明如何保证工单不留在 `in_progress`、不执行动作、Trace 中有哪几类事件。
+
+## 局部模块理解：S4 add-llm-runtime-and-api（2026-12-22）
+
+- **背景**：延续“一路做到底 + 局部模块讲解”；S4 把确定性核心接上真实模型配置、token 预算与可用入口。真实模型 smoke 由用户配 `.env` 后做，本轮不读取真实密钥。
+- **状态**：已补充 S4 局部模块讲解。
+
+### 只看这 7 个文件就懂 S4
+
+| 文件 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/infra/openai-compatible-llm-client.ts` | 真实 OpenAI 兼容适配器 | 唯一 import `ai`/`@ai-sdk/*` 的 infra 文件；从 `LLM_*` env 读配置；支持任务级模型与可选价格；`parseModelJsonOutput` 提取 JSON，失败返回原文本交给核心校验/修复；不打印/不写入 key |
+| `server/src/llm/llm-errors.ts`、`unavailable-llm-client.ts` | 错误模型与未配置占位 | `LlmConfigError`/`LlmProviderError`；未配置 env 时服务仍可启动，运行工单抛配置错误供 API 映射 503 |
+| `server/src/agent/context-builder.ts` | token 预算 | `estimateTokenCount`（CJK≈1/字，其他≈4 字符/token）；`maxTokens` + `maxChars` 双上限；裁剪顺序与 system 不可裁不变 |
+| `server/src/agent/ticket-agent.ts` | Agent 接入 | 默认 `contextMaxTokens=3000`；每次成功结构化调用写 `llm_call` 事件（task/model/prompt/schema/attempts/usage/latency） |
+| `server/src/runtime/ticket-runtime-service.ts` | 纯应用服务 | 创建/查询工单、运行、查 Run、审批决定、恢复；不依赖 Nest/infra |
+| `server/src/api/*.controller.ts`、`api-errors.ts`、`dto.ts` | REST 入口 | Controller 只做 Zod DTO 校验、错误映射（400/404/409/502/503）与转发；不直接 import infra |
+| `server/src/app-runtime.ts` | 组合根 | 组装 JSON stores、文档/检索器（默认 BM25，配 `EMBEDDING_MODEL_PATH` 则 Hybrid）、LLM、工具、Agent、ApprovalService、RuntimeService；`allowUnconfiguredLlm` 让 `GET /health` 可用 |
+
+### 一条 S4 数据流（API/CLI 共用）
+
+1. `main.ts`/`cli/run-ticket.ts` 调 `loadEnvFileIfPresent()` 加载存在的 `.env`（不打印）；
+2. `app-runtime.ts` 组装依赖；无 LLM env 时注入 `UnavailableLlmClient`（仅允许启动）；有 env 时用 `OpenAiCompatibleLlmClient`；
+3. Controller 收到请求 → Zod 校验 → `TicketRuntimeService` → `TicketAgent.runTicket`；
+4. Agent 的 `generate` 走 S3 的 `callLlm → withValidation → withRepair`；真实适配器把模型返回的 JSON 文本解析为对象，校验失败带 `repair` 上下文重试；成功写 `llm_call` 事件并累计 usage；
+5. 高风险动作暂停返回 `awaiting_approval` + `pendingApprovalId`；`POST /approvals/:id/decide` 持久化决定；`POST /runs/:runId/resume` 执行/验证/收尾；
+6. 错误经 `toHttpException` 映射：找不到 404、冲突/重复决定/未暂停恢复 409、非法 DTO 400、模型配置缺失 503、上游模型失败 502；
+7. CLI 在同一进程内：运行 → 若 `AwaitApproval` 按 `--decision`（默认 reject）调用 `decideApproval` → `resumeRun` → 输出摘要或 `--json`。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么真实模型代码在 infra**：只看 `check-boundaries.mjs` 与 `openai-compatible-llm-client.ts`，说明核心为什么禁止 import `ai`/`@ai-sdk/*`、适配器返回的 `output` 交给哪一层校验。
+2. **真实 usage 从哪来**：只看 `OpenAiCompatibleLlmClient.generate` 与 `TicketAgent.generate`，说明 `inputTokens/outputTokens/costUsd` 如何进入 `llm_call` 事件与 RunTrace 顶层 usage；什么时候 `costUsd` 是 null。
+3. **未配置模型为什么不是崩溃**：只看 `app-runtime.ts`、`UnavailableLlmClient` 与 `api-errors.ts`，说明 `GET /health` 为什么 200、运行接口为什么 503。
+4. **CLI 默认为什么安全**：只看 `ticket-cli.ts` 的默认值与审批分支，说明为什么未传 `--decision approve` 时不会自动执行高风险动作。

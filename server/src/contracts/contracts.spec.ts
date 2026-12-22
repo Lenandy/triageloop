@@ -148,10 +148,11 @@ describe('contracts schemas', () => {
     ).toBe(false);
   });
 
-  it('accepts the additive structured_output trace event type', () => {
+  it('accepts additive structured_output and llm_call trace event types', () => {
     expect(TraceEventTypeSchema.safeParse('structured_output').success).toBe(
       true,
     );
+    expect(TraceEventTypeSchema.safeParse('llm_call').success).toBe(true);
     expect(TraceEventTypeSchema.safeParse('state_transition').success).toBe(
       true,
     );

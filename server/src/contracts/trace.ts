@@ -17,6 +17,7 @@ export const TraceEventTypeSchema = z.enum([
   'action_executed',
   'verification',
   'structured_output',
+  'llm_call',
   'error',
 ]);
 

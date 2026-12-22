@@ -14,6 +14,7 @@
 | bootstrap 2.1–4.2 / 2026-12-22 | delegation / workspace（排除用户生成的 `docs/understand/**`、`.ua/**`） | 37 | 17 | 17 | 0 | 100%（17/17） | 0 Critical/High；5 项 Medium/Low 已修 | `ed5f7bc` |
 | S2 add-rag-retrieval / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 41 | 19 | 19 | 0 | 100%（19/19） | 0 Critical/High；2 项 Low 已修；真实检索报告已产出 | `4ead5ab` |
 | S3 add-structured-output-reliability / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 26 | 8 | 8 | 0 | 100%（8/8） | 0 Critical/High；1 项 Low 已修 | `dc3b03a` |
+| S4 add-llm-runtime-and-api / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 51 | 27 | 27 | 0 | 100%（27/27） | 0 Critical/High；1 项 Low 已修；真实模型冒烟待用户配置 `.env` | 待提交（随 S4 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -176,4 +177,40 @@ pnpm test:e2e         1 suite / 1 test passed
 ```
 
 - `openspec validate add-structured-output-reliability --strict`：valid，无问题。
+- 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。
+
+## S4：add-llm-runtime-and-api——真实模型适配、Token 预算与 API/CLI（2026-12-22）
+
+- **关联变更**：`add-llm-runtime-and-api`（OpenSpec change，S4）
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=51`，其中 `reviewable_count=27`、`excluded_count=24`（使用 `--exclude 'docs/understand/**,.ua/**'` 排除用户生成产物；其余为 Markdown/OpenSpec 文档 `unsupported_ext` 与 `*.spec.ts` 等 `default_path`）
+- **coverage**：`total_files=27`（可审文件口径）、`reviewed_files=27`、`skipped_files=0`、`coverage_rate=100%`（27/27）
+- **规则来源**：`ocr delegate rule --format json` 对全部 27 个可审文件获取规则（`package.json` 依赖规则、YAML 键拼写、TS/JS 代码质量与安全规则）
+- **说明**：`.spec.ts` 测试文件由 OCR 默认排除，未计入 coverage；测试由人工审查并通过 `pnpm test` / `test:e2e` 验证。真实模型网络调用未在本轮执行（按用户选择，待其自行配置 `.env` 后冒烟），因此未编造任何真实模型指标。
+
+### 发现与处理
+
+| # | 路径:行 | 严重度 | 类别 | 问题 | 处理 | 状态 |
+|---|---|---|---|---|---|---|
+| 1 | `server/src/runtime/ticket-cli.ts:42`、`server/src/cli/run-ticket.ts:6` | Low | UX / correctness | CLI `--help` 最初按错误抛出用法文本，入口返回退出码 1 而不是 0 | 导出 `TICKET_CLI_USAGE`，入口在解析前识别 `--help`/`-h` 并打印用法后正常退出；`parseTicketCliArgs` 不再把 help 当异常 | 已修复 |
+
+- **延迟项**：无。
+- **Critical/High 遗留**：无。
+
+### 修复后复验
+
+- 再次执行 `ocr delegate preview --format json --exclude 'docs/understand/**,.ua/**'`：`mode=workspace total=51 reviewable=27 excluded=24`；对受影响文件重新获取规则并复审，确认问题关闭，无新增问题。
+- 复跑命令（`server/` 内）：
+
+```text
+pnpm typecheck        通过
+pnpm lint             通过（无警告）
+pnpm test             21 suites / 129 tests passed
+pnpm validate:data    Golden data valid: 36 cases, 10 documents.
+pnpm check:boundaries Boundary check passed: 93 source files, 13 modules, 42 module edges, 0 cycles.
+pnpm build            通过
+pnpm test:e2e         1 suite / 1 test passed
+```
+
+- 真实模型冒烟：待用户配置 `.env` 后执行 `pnpm --dir server run:ticket -- --ticket T-2002` 或 API/`curl`；本轮未读取密钥、未调用网络、未编造模型输出或成本。
 - 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。

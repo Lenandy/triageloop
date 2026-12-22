@@ -48,6 +48,7 @@ import { AgentResumeError } from './agent-errors';
 import { validateDiagnosisCitations } from './citation-validator';
 import {
   buildAgentContext,
+  DEFAULT_CONTEXT_MAX_TOKENS,
   type ToolSummary,
 } from './context-builder';
 
@@ -61,6 +62,7 @@ export interface TicketAgentOptions {
   maxToolSteps?: number;
   maxRepairAttempts?: number;
   contextMaxChars?: number;
+  contextMaxTokens?: number;
   promptVersion?: string;
   runIdFactory?: () => string;
   approvalIdFactory?: () => string;
@@ -118,6 +120,7 @@ function asString(value: unknown): string {
 export class TicketAgent {
   private readonly maxToolSteps: number;
   private readonly maxRepairAttempts: number;
+  private readonly contextMaxTokens: number;
   private readonly promptVersion: string;
   private readonly runIdFactory: () => string;
   private readonly approvalIdFactory: () => string;
@@ -137,6 +140,16 @@ export class TicketAgent {
     ) {
       throw new Error(
         'maxRepairAttempts must be a non-negative integer',
+      );
+    }
+    this.contextMaxTokens =
+      options.contextMaxTokens ?? DEFAULT_CONTEXT_MAX_TOKENS;
+    if (
+      !Number.isFinite(this.contextMaxTokens) ||
+      this.contextMaxTokens < 0
+    ) {
+      throw new Error(
+        'contextMaxTokens must be a non-negative finite number',
       );
     }
     this.promptVersion = options.promptVersion ?? PROMPT_VERSION;
@@ -362,6 +375,16 @@ export class TicketAgent {
           outputSchema,
         });
         trace.usage = mergeTraceUsage(trace.usage, result.usage);
+        await record('llm_call', {
+          task,
+          model: result.model,
+          promptVersion: result.promptVersion,
+          schemaVersion: result.schemaVersion,
+          attempts: result.attempts.length,
+          repaired: result.repaired,
+          usage: result.usage,
+          latencyMs: result.latencyMs,
+        });
         return { ok: true, output: result.output };
       } catch (error) {
         if (error instanceof StructuredOutputError) {
@@ -528,6 +551,7 @@ export class TicketAgent {
       toolSummaries: [],
       allowedTools: [],
       maxChars: this.options.contextMaxChars,
+      maxTokens: this.contextMaxTokens,
       promptVersion: this.promptVersion,
     });
     const triageResult = await generate(
@@ -587,6 +611,7 @@ export class TicketAgent {
             description: tool.description,
           })),
         maxChars: this.options.contextMaxChars,
+        maxTokens: this.contextMaxTokens,
         promptVersion: this.promptVersion,
       });
       const investigateResult = await generate(
@@ -642,6 +667,7 @@ export class TicketAgent {
       toolSummaries,
       allowedTools: [],
       maxChars: this.options.contextMaxChars,
+      maxTokens: this.contextMaxTokens,
       promptVersion: this.promptVersion,
     });
     const diagnosisResult = await generate(

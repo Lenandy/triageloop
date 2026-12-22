@@ -18,11 +18,16 @@ const CORE_MODULES = new Set([
   'tickets',
   'approvals',
   'runs',
+  'runtime',
 ]);
 
 const CORE_FORBIDDEN_SPECIFIERS = [
   { pattern: /^@nestjs(\/|$)/, reason: 'core must not import NestJS' },
   { pattern: /^ai(\/|$)/, reason: 'core must not import the AI SDK' },
+  {
+    pattern: /^@ai-sdk\//,
+    reason: 'core must not import AI SDK provider packages',
+  },
   {
     pattern: /^(better-sqlite3|sqlite3|sql\.js)$/,
     reason: 'core must not import database drivers',

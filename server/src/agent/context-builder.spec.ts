@@ -7,6 +7,7 @@ import {
 } from '../contracts';
 import {
   buildAgentContext,
+  estimateTokenCount,
   type ContextBuildInput,
 } from './context-builder';
 
@@ -278,6 +279,84 @@ describe('agent context builder and untrusted content isolation', () => {
     expect(tiny.prompt.system).toBe(full.prompt.system);
     expect(tiny.prompt.data).toBe('');
     expect(tiny.prompt.text).toBe(tiny.prompt.system);
+  });
+
+  it('estimates tokens deterministically and trims by maxTokens while preserving system/schema', () => {
+    expect(estimateTokenCount('')).toBe(0);
+    expect(estimateTokenCount('账号')).toBe(2);
+    expect(estimateTokenCount('abcd')).toBe(1);
+    expect(estimateTokenCount('abcde')).toBe(2);
+    expect(estimateTokenCount('ab cd')).toBe(2);
+    expect(estimateTokenCount('账号 abcd')).toBe(3);
+
+    const longText = (label: string, count: number): string =>
+      `${label} ${'字'.repeat(count)}`;
+    const input = baseInput({
+      ticket: makeTicket({ message: longText('TICKET', 80) }),
+      evidenceBoard: {
+        schemaVersion: SCHEMA_VERSION,
+        confirmedFacts: [
+          {
+            fact: 'CONFIRMED_FACT',
+            value: longText('CONFIRMED', 60),
+            source: { type: 'tool', id: 'get_user' },
+            confidence: 1,
+          },
+        ],
+        openQuestions: [longText('OPEN_QUESTION', 60)],
+        hypotheses: [
+          { statement: longText('OLD_HYPOTHESIS', 80), confidence: 0.4 },
+          { statement: longText('NEW_HYPOTHESIS', 80), confidence: 0.6 },
+        ],
+        ruledOut: [
+          { statement: longText('RULED_OUT', 80), confidence: 0.1 },
+        ],
+      },
+      retrievedEvidence: [
+        makeEvidence({
+          docId: 'RB-ACC-001',
+          chunkId: 'c1',
+          score: 0.9,
+          snippet: longText('HIGH_EVIDENCE', 80),
+        }),
+      ],
+      toolSummaries: [
+        {
+          tool: 'get_user',
+          summary: longText('TOOL_SUMMARY', 80),
+          ok: true,
+        },
+      ],
+    });
+
+    const full = buildAgentContext({ ...input, maxChars: 1_000_000 });
+    const systemTokens = estimateTokenCount(full.prompt.system);
+    expect(full.prompt.budget.maxTokens).toBeNull();
+    expect(full.prompt.budget.estimatedTokens).toBeGreaterThan(
+      systemTokens + 30,
+    );
+
+    const tight = buildAgentContext({
+      ...input,
+      maxChars: 1_000_000,
+      maxTokens: systemTokens + 30,
+    });
+    expect(tight.prompt.system).toBe(full.prompt.system);
+    expect(tight.prompt.system).toContain('Output schema:');
+    expect(tight.prompt.budget.maxTokens).toBe(systemTokens + 30);
+    expect(tight.prompt.budget.estimatedTokens).toBeLessThanOrEqual(
+      systemTokens + 30,
+    );
+    expect(tight.prompt.budget.droppedSections.length).toBeGreaterThan(0);
+    expect(tight.prompt.budget.droppedSections[0]).toBe(
+      'evidence:ruled_out:0',
+    );
+    expect(tight.prompt.budget.droppedSections[1]).toBe(
+      'evidence:hypothesis:0',
+    );
+    expect(() =>
+      buildAgentContext({ ...input, maxTokens: -1 }),
+    ).toThrow('maxTokens must be a non-negative finite number');
   });
 
   it('escapes prompt-injection text so it remains untrusted data, not instructions', () => {

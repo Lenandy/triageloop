@@ -31,7 +31,19 @@ S3 `add-structured-output-reliability` 已完成：
 - RunTrace 增加 `structured_output` 事件（`validation_failed` / `recovered` / `exhausted`）；耗尽时记录 `error(STRUCTURED_OUTPUT_EXHAUSTED)`，在 Triage / Investigate / Diagnose 任一阶段安全升级人工，不留下 `in_progress` 或执行动作；
 - 非校验类模型错误不进入修复重试。
 
-尚未实现（后续 OpenSpec change）：真实模型（AI SDK）与传输错误重试、跨进程审批恢复与幂等加固、完整评测 harness、REST/SSE、React 工作台、SQLite、MCP/Docker。
+S4 `add-llm-runtime-and-api` 已完成（真实模型冒烟待用户配置 `.env` 后执行）：
+
+- 新增 Vercel AI SDK OpenAI 兼容适配器 `OpenAiCompatibleLlmClient`（`ai` + `@ai-sdk/openai-compatible`），支持 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`，可选按任务模型分级与每百万 token 价格计算 `costUsd`；密钥只从环境变量读取，不写入日志/Trace/错误消息；
+- 上下文预算升级为 token + 字符双上限：`estimateTokenCount` 确定性估算，默认 `maxTokens=3000`、`maxChars=12000`，裁剪顺序与 system/schema 不可裁不变；
+- 每次结构化模型调用写 `llm_call` RunTrace 事件（task、实际 model、prompt/schema 版本、attempts/repaired、usage、latencyMs），顶层 RunTrace 累计 usage 与总延迟；
+- 新增 `TicketRuntimeService`、NestJS REST API、`app-runtime.ts` 默认组合根与 CLI `run:ticket`：
+  - `POST /tickets`、`GET /tickets`、`GET /tickets/:id`、`POST /tickets/:id/run`
+  - `GET /approvals/:id`、`POST /approvals/:id/decide`
+  - `GET /runs/:runId`、`POST /runs/:runId/resume`
+- 默认检索在未配置 `EMBEDDING_MODEL_PATH` 时使用 BM25，配置本地 GGUF 后使用混合检索；未配置真实模型时服务仍可启动，`GET /health` 正常、运行接口返回 503 配置提示；
+- Controller 只做 Zod DTO 校验、错误映射（400/404/409/502/503）与转发，不直接依赖 `infra`。
+
+尚未实现（后续 OpenSpec change）：真实模型传输错误重试/退避与真实模型冒烟、SSE/React 工作台、审批跨进程恢复与幂等加固、完整评测 harness、SQLite、MCP/Docker、鉴权/多租户。
 
 ## 默认场景：内部 IT 服务台（MVP）
 
@@ -119,6 +131,27 @@ pnpm --dir server eval:retrieval --model-path "<本地 bge-small-zh-v1.5-f16.ggu
 ```bash
 pnpm --dir server reset:sandbox
 pnpm --dir server reset:sandbox --all   # 同时清空历史 Trace
+```
+
+真实模型 / API / CLI（先在项目根目录复制 `.env.example` 为 `.env` 并自行填写 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`；`.env` 不提交，密钥不会出现在文档或 Trace 中）：
+
+```bash
+# 启动 API（默认 http://localhost:3000，GET /health 可用于存活检查）
+pnpm --dir server start
+
+# 运行预置工单（高风险动作默认 reject；需要批准时显式 --decision approve）
+pnpm --dir server run:ticket -- --ticket T-2002
+pnpm --dir server run:ticket -- --ticket T-2001 --decision approve --decided-by manager
+pnpm --dir server run:ticket -- --message "申请为工号 U1006 的设备 D-1006 安装软件 SW-7ZIP" --user U1006 --device D-1006 --decision approve --json
+```
+
+API 运行示例：
+
+```bash
+curl -X POST http://localhost:3000/tickets/T-2002/run
+curl http://localhost:3000/runs/<runId>
+curl -X POST http://localhost:3000/approvals/<approvalId>/decide -H "Content-Type: application/json" -d '{"decision":"approved","decidedBy":"manager"}'
+curl -X POST http://localhost:3000/runs/<runId>/resume
 ```
 
 沙箱数据说明见 [`data/sandbox/README.md`](data/sandbox/README.md)，黄金集字段与校验说明见 [`evals/golden/README.md`](evals/golden/README.md)。当前 `GET /health` 仅返回服务存活信息，业务 API / SSE 与前端将在后续切片接入。
