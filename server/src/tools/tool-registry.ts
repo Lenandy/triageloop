@@ -154,6 +154,7 @@ export class ToolRegistry {
         durationMs: elapsed(),
         risk: tool.risk,
         approvalId: tool.requiresApproval ? ctx.approval?.id : undefined,
+        idempotencyKey: ctx.idempotencyKey,
       });
     } catch (error) {
       return this.failure({

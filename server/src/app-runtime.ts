@@ -6,6 +6,7 @@ import {
 } from './approvals';
 import {
   JsonApprovalStore,
+  JsonPausedRunStore,
   JsonRunStore,
   JsonSandboxStore,
   JsonTicketStore,
@@ -89,6 +90,7 @@ export async function createDefaultTicketRuntimeService(
   const tickets = new JsonTicketStore({ runtimeDir, seedDir });
   const approvals = new JsonApprovalStore({ runtimeDir });
   const runs = new JsonRunStore({ runtimeDir });
+  const pausedRuns = new JsonPausedRunStore({ runtimeDir });
   const tools = new ToolRegistry(
     createBuiltinTools({ sandbox, tickets }),
   );
@@ -118,6 +120,7 @@ export async function createDefaultTicketRuntimeService(
     tickets,
     approvals,
     runs,
+    pausedRuns,
     retriever,
     maxRepairAttempts: options.maxRepairAttempts,
     contextMaxTokens: options.contextMaxTokens,

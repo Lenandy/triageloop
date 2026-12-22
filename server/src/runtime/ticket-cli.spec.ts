@@ -13,6 +13,7 @@ import {
 } from '../agent/citation-validator';
 import { TicketAgent } from '../agent/ticket-agent';
 import {
+  InMemoryPausedRunStore,
   JsonApprovalStore,
   JsonRunStore,
   JsonSandboxStore,
@@ -151,6 +152,7 @@ describe('run-ticket CLI', () => {
       tickets,
       approvals,
       runs,
+      pausedRuns: new InMemoryPausedRunStore(),
       retriever,
       runIdFactory: () => `run-cli-${(runCounter += 1)}`,
       approvalIdFactory: () => 'APR-cli-1',
@@ -310,6 +312,63 @@ describe('run-ticket CLI', () => {
     expect(outcome.result.state).toBe('Escalated');
     expect(outcome.approval?.status).toBe('rejected');
     expect(await sandbox.read()).toEqual(before);
+  });
+
+  it('supports approving with --modified-args', async () => {
+    const { service, sandbox } = await createRuntime(
+      scriptFor(
+        'software_access',
+        'U1006',
+        'D-1006',
+        '申请为工号 U1006 的设备 D-1006 安装软件 SW-7ZIP',
+        diagnoseStep({
+          summary: '建议安装 SW-7ZIP。',
+          tool: 'install_software',
+          args: {
+            userId: 'U1006',
+            deviceId: 'D-1006',
+            softwareId: 'SW-7ZIP',
+          },
+        }),
+      ),
+    );
+    const modifiedArgs = {
+      userId: 'U1006',
+      deviceId: 'D-1006',
+      softwareId: 'SW-OTHER',
+    };
+
+    const outcome = await runTicketCli(
+      [
+        '--ticket',
+        'T-2003',
+        '--decision',
+        'approve',
+        '--modified-args',
+        JSON.stringify(modifiedArgs),
+      ],
+      {
+        createRuntime: async () => service,
+        stdout: () => undefined,
+      },
+    );
+
+    expect(outcome.result.outcome).toBe('resolved');
+    expect(outcome.approval).toMatchObject({
+      status: 'approved',
+      args: modifiedArgs,
+      originalArgs: {
+        userId: 'U1006',
+        deviceId: 'D-1006',
+        softwareId: 'SW-7ZIP',
+      },
+      modified: true,
+    });
+    const device = (await sandbox.read()).devices.find(
+      (item) => item.deviceId === 'D-1006',
+    );
+    expect(device?.installedSoftware).toContain('SW-OTHER');
+    expect(device?.installedSoftware).not.toContain('SW-7ZIP');
   });
 
   it('creates a ticket from --message and supports --json output', async () => {

@@ -103,6 +103,41 @@ describe('ApprovalService', () => {
     expect(persisted?.decidedBy).toBe('manager');
   });
 
+  it('supports approving with modifiedArgs while preserving originalArgs', async () => {
+    const approvalId = await createPending();
+    const modifiedArgs = { userId: 'U1008', reason: 'modified reason' };
+    const decided = await service.decide({
+      approvalId,
+      decision: 'approved',
+      decidedBy: 'manager',
+      modifiedArgs,
+    });
+
+    expect(decided.args).toEqual(modifiedArgs);
+    expect(decided.originalArgs).toEqual({
+      userId: 'U1008',
+      reason: 'locked out',
+    });
+    expect(decided.modified).toBe(true);
+    expect((await new JsonApprovalStore({ runtimeDir }).get(approvalId))?.args).toEqual(
+      modifiedArgs,
+    );
+  });
+
+  it('rejects modifiedArgs when the decision is rejected and keeps pending', async () => {
+    const approvalId = await createPending();
+    await expect(
+      service.decide({
+        approvalId,
+        decision: 'rejected',
+        decidedBy: 'manager',
+        modifiedArgs: { userId: 'U1008', reason: 'changed' },
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    expect((await service.get(approvalId))?.status).toBe('pending');
+    expect((await service.get(approvalId))?.modified).toBeUndefined();
+  });
+
   it('reports not found and invalid input clearly', async () => {
     await expect(
       service.decide({

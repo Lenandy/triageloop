@@ -1,6 +1,7 @@
 import {
   TicketChannelSchema,
   type ApprovalRequest,
+  type JsonObject,
   type TicketChannel,
 } from '../contracts';
 import type { AgentRunResult } from '../agent';
@@ -15,6 +16,7 @@ export interface TicketCliOptions {
   decision: 'approved' | 'rejected';
   decidedBy: string;
   reason?: string;
+  modifiedArgs?: JsonObject;
   json: boolean;
 }
 
@@ -33,7 +35,8 @@ export interface TicketCliResult {
 export const TICKET_CLI_USAGE = [
   'Usage: pnpm --dir server run:ticket -- (--ticket <id> | --message <text>) [options]',
   'Options: --user <id> --device <id> --channel portal|email|chat|phone',
-  '         --decision approve|reject (default: reject) --decided-by <name> --reason <text> --json',
+  '         --decision approve|reject (default: reject) --decided-by <name> --reason <text>',
+  '         --modified-args <json-object> --json',
 ].join('\n');
 
 const USAGE = TICKET_CLI_USAGE;
@@ -47,6 +50,7 @@ export function parseTicketCliArgs(argv: string[]): TicketCliOptions {
   let decision: 'approved' | 'rejected' = 'rejected';
   let decidedBy = 'cli-operator';
   let reason: string | undefined;
+  let modifiedArgs: JsonObject | undefined;
   let json = false;
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -89,6 +93,23 @@ export function parseTicketCliArgs(argv: string[]): TicketCliOptions {
       decidedBy = nextValue(arg);
     } else if (arg === '--reason') {
       reason = nextValue(arg);
+    } else if (arg === '--modified-args') {
+      let parsedArgs: unknown;
+      try {
+        parsedArgs = JSON.parse(nextValue(arg)) as unknown;
+      } catch {
+        throw new Error(`--modified-args must be valid JSON\n${USAGE}`);
+      }
+      if (
+        parsedArgs === null ||
+        typeof parsedArgs !== 'object' ||
+        Array.isArray(parsedArgs)
+      ) {
+        throw new Error(
+          `--modified-args must be a JSON object\n${USAGE}`,
+        );
+      }
+      modifiedArgs = parsedArgs as JsonObject;
     } else if (arg === '--json') {
       json = true;
     } else {
@@ -115,6 +136,7 @@ export function parseTicketCliArgs(argv: string[]): TicketCliOptions {
     decision,
     decidedBy,
     reason,
+    modifiedArgs,
     json,
   };
 }
@@ -146,6 +168,9 @@ export async function runTicketCli(
       decision: options.decision,
       decidedBy: options.decidedBy,
       ...(options.reason ? { reason: options.reason } : {}),
+      ...(options.modifiedArgs !== undefined
+        ? { modifiedArgs: options.modifiedArgs }
+        : {}),
     });
     result = await runtime.resumeRun(result.runId);
   }

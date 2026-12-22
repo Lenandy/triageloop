@@ -7,6 +7,7 @@ import {
   type RunTrace,
 } from '../contracts';
 import {
+  InMemoryPausedRunStore,
   JsonApprovalStore,
   JsonRunStore,
   JsonSandboxStore,
@@ -95,6 +96,7 @@ describe('TicketAgent structured output repair and escalation', () => {
       tickets,
       approvals,
       runs,
+      pausedRuns: new InMemoryPausedRunStore(),
       retriever,
       maxRepairAttempts: options.maxRepairAttempts,
       runIdFactory: () => options.runId ?? 'run-structured',

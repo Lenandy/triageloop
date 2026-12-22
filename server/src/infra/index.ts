@@ -11,5 +11,7 @@ export * from './in-memory-approval-store';
 export * from './json-approval-store';
 export * from './in-memory-run-store';
 export * from './json-run-store';
+export * from './in-memory-paused-run-store';
+export * from './json-paused-run-store';
 export * from './llama-embedding-provider';
 export * from './openai-compatible-llm-client';

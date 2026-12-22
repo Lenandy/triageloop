@@ -43,7 +43,15 @@ S4 `add-llm-runtime-and-api` 已完成（真实模型冒烟待用户配置 `.env
 - 默认检索在未配置 `EMBEDDING_MODEL_PATH` 时使用 BM25，配置本地 GGUF 后使用混合检索；未配置真实模型时服务仍可启动，`GET /health` 正常、运行接口返回 503 配置提示；
 - Controller 只做 Zod DTO 校验、错误映射（400/404/409/502/503）与转发，不直接依赖 `infra`。
 
-尚未实现（后续 OpenSpec change）：真实模型传输错误重试/退避与真实模型冒烟、SSE/React 工作台、审批跨进程恢复与幂等加固、完整评测 harness、SQLite、MCP/Docker、鉴权/多租户。
+S5 `add-durable-approvals` 已完成：
+
+- 暂停运行快照持久化到 `.data/runtime/paused-runs.json`（`PausedRunSnapshot`：runId/ticketId/approvalId/tool/args/diagnosis/trace/pausedAt）；`reset` 同时清空暂停快照；
+- `TicketAgent.resume` 不再依赖进程内闭包，改为从快照 + Trace 恢复：新进程/新实例可继续执行；已执行动作、已验证步骤、审批决定与终态转换均按 Trace 跳过，快照在终态保存后删除；
+- 审批支持 **批准 / 修改参数后批准 / 拒绝**：审批记录新增可选 `originalArgs`、`modified`；API `decide` 支持 `modifiedArgs`，CLI 支持 `--modified-args <json>`；执行与验证以批准记录的 `args` 为准（拒绝时提交 `modifiedArgs` 返回 `INVALID_INPUT`）；
+- 动作执行携带确定性 `idempotencyKey`（`runId:approvalId:tool`）并写入 Trace；`escalate`/`update_ticket` 与高风险工具对重复调用保持幂等，不重复副作用；
+- 新增 ADR 0005 与重启恢复/终态重放/参数修改/工具幂等测试。
+
+尚未实现（后续 OpenSpec change）：真实模型传输错误重试/退避与真实模型冒烟、SSE/React 工作台、完整评测 harness、SQLite、MCP/Docker、鉴权/多租户。
 
 ## 默认场景：内部 IT 服务台（MVP）
 
@@ -142,6 +150,10 @@ pnpm --dir server start
 # 运行预置工单（高风险动作默认 reject；需要批准时显式 --decision approve）
 pnpm --dir server run:ticket -- --ticket T-2002
 pnpm --dir server run:ticket -- --ticket T-2001 --decision approve --decided-by manager
+
+# 批准时修改动作参数（JSON 对象；拒绝时不允许修改参数）
+pnpm --dir server run:ticket -- --ticket T-2003 --decision approve --modified-args "{\"userId\":\"U1006\",\"deviceId\":\"D-1006\",\"softwareId\":\"SW-OTHER\"}"
+
 pnpm --dir server run:ticket -- --message "申请为工号 U1006 的设备 D-1006 安装软件 SW-7ZIP" --user U1006 --device D-1006 --decision approve --json
 ```
 
@@ -151,6 +163,8 @@ API 运行示例：
 curl -X POST http://localhost:3000/tickets/T-2002/run
 curl http://localhost:3000/runs/<runId>
 curl -X POST http://localhost:3000/approvals/<approvalId>/decide -H "Content-Type: application/json" -d '{"decision":"approved","decidedBy":"manager"}'
+# 可选：批准时修改参数
+# -d '{"decision":"approved","decidedBy":"manager","modifiedArgs":{"userId":"U1008","reason":"verified by manager"}}'
 curl -X POST http://localhost:3000/runs/<runId>/resume
 ```
 

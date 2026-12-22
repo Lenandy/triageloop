@@ -38,10 +38,22 @@ export function createUpdateTicketTool(tickets: TicketStore): AgentTool {
       if (!existing) {
         throw new Error(`Ticket ${args.ticketId} not found`);
       }
+      const targetStatus = args.status ?? existing.status;
+      const noteAlreadyPresent =
+        args.note === undefined || existing.notes.includes(args.note);
+      if (existing.status === targetStatus && noteAlreadyPresent) {
+        return {
+          summary: `Ticket ${existing.id} already up to date: status=${existing.status}.`,
+          data: { ticket: existing },
+        };
+      }
       const updated = TicketSchema.parse({
         ...existing,
-        status: args.status ?? existing.status,
-        notes: args.note ? [...existing.notes, args.note] : existing.notes,
+        status: targetStatus,
+        notes:
+          args.note && !existing.notes.includes(args.note)
+            ? [...existing.notes, args.note]
+            : existing.notes,
         updatedAt: new Date().toISOString(),
       });
       await tickets.save(updated);

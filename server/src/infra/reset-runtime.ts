@@ -2,6 +2,7 @@ import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   ApprovalFileSchema,
+  PausedRunFileSchema,
   SCHEMA_VERSION,
   SandboxStateSchema,
   TicketSeedFileSchema,
@@ -38,6 +39,10 @@ export async function resetRuntimeData(
     schemaVersion: SCHEMA_VERSION,
     approvals: [],
   });
+  const pausedRunsFile = PausedRunFileSchema.parse({
+    schemaVersion: SCHEMA_VERSION,
+    runs: [],
+  });
 
   if (all) {
     await rm(runtimeDir, { recursive: true, force: true });
@@ -47,14 +52,21 @@ export async function resetRuntimeData(
   const sandboxPath = join(runtimeDir, 'sandbox.json');
   const ticketsPath = join(runtimeDir, 'tickets.json');
   const approvalsPath = join(runtimeDir, 'approvals.json');
+  const pausedRunsPath = join(runtimeDir, 'paused-runs.json');
 
   await writeJsonFileAtomic(sandboxPath, sandbox);
   await writeJsonFileAtomic(ticketsPath, ticketsFile);
   await writeJsonFileAtomic(approvalsPath, approvalsFile);
+  await writeJsonFileAtomic(pausedRunsPath, pausedRunsFile);
 
   return {
     runtimeDir,
-    resetFiles: [sandboxPath, ticketsPath, approvalsPath],
+    resetFiles: [
+      sandboxPath,
+      ticketsPath,
+      approvalsPath,
+      pausedRunsPath,
+    ],
     clearedTraces: all,
   };
 }

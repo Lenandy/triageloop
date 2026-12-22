@@ -12,15 +12,18 @@ import { join } from 'node:path';
 import {
   SCHEMA_VERSION,
   type ApprovalRequest,
+  type PausedRunSnapshot,
   type RunTrace,
   type Ticket,
 } from '../contracts';
 import {
   InMemoryApprovalStore,
+  InMemoryPausedRunStore,
   InMemoryRunStore,
   InMemorySandboxStore,
   InMemoryTicketStore,
   JsonApprovalStore,
+  JsonPausedRunStore,
   JsonRunStore,
   JsonSandboxStore,
   JsonTicketStore,
@@ -80,6 +83,26 @@ function makeApproval(overrides: Partial<ApprovalRequest> = {}): ApprovalRequest
   };
 }
 
+function makePausedSnapshot(runId: string): PausedRunSnapshot {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    runId,
+    ticketId: 'T-2001',
+    approvalId: 'APR-1',
+    tool: 'unlock_account',
+    args: { userId: 'U1008', reason: 'locked out' },
+    diagnosis: {
+      schemaVersion: SCHEMA_VERSION,
+      summary: 'Unlock verified user',
+      rootCause: 'Locked account',
+      evidenceRefs: ['RB-ACC-001#c1'],
+      outcome: 'resolve',
+    },
+    trace: makeTrace(runId),
+    pausedAt: NOW,
+  };
+}
+
 describe('infra adapters and reset semantics', () => {
   let seed: LoadedSandboxSeed;
   let tempRoot: string;
@@ -110,9 +133,12 @@ describe('infra adapters and reset semantics', () => {
   });
 
   it('make reset idempotent and preserve or clear traces as specified', async () => {
-    const runtimeFiles = ['sandbox.json', 'tickets.json', 'approvals.json'].map(
-      (name) => join(runtimeDir, name),
-    );
+    const runtimeFiles = [
+      'sandbox.json',
+      'tickets.json',
+      'approvals.json',
+      'paused-runs.json',
+    ].map((name) => join(runtimeDir, name));
     const first = await Promise.all(
       runtimeFiles.map((file) => readFile(file, 'utf8')),
     );
@@ -246,6 +272,43 @@ describe('infra adapters and reset semantics', () => {
     expect(await memory.list()).toHaveLength(1);
     await memory.reset();
     expect(await memory.list()).toEqual([]);
+  });
+
+  it('round-trips paused run snapshots through JSON and InMemory stores', async () => {
+    const store = new JsonPausedRunStore({ runtimeDir });
+    expect(await store.list()).toEqual([]);
+    const snapshot = makePausedSnapshot('run-paused');
+    await store.save(snapshot);
+    expect(await store.get('run-paused')).toEqual(snapshot);
+    expect(await store.list()).toHaveLength(1);
+    expect(
+      await new JsonPausedRunStore({ runtimeDir }).get('run-paused'),
+    ).toEqual(snapshot);
+
+    await store.delete('run-paused');
+    expect(await store.get('run-paused')).toBeUndefined();
+
+    await store.save(snapshot);
+    await resetRuntimeData({ runtimeDir, seedDir });
+    expect(await store.get('run-paused')).toBeUndefined();
+    expect(
+      JSON.parse(await readFile(join(runtimeDir, 'paused-runs.json'), 'utf8')),
+    ).toEqual({ schemaVersion: 1, runs: [] });
+
+    const memory = new InMemoryPausedRunStore();
+    await memory.save(snapshot);
+    const copy = await memory.get('run-paused');
+    if (copy) {
+      copy.tool = 'changed';
+    }
+    expect((await memory.get('run-paused'))?.tool).toBe('unlock_account');
+    await memory.delete('run-paused');
+    expect(await memory.list()).toEqual([]);
+
+    await writeFile(join(runtimeDir, 'paused-runs.json'), '{"runs":', 'utf8');
+    await expect(store.get('run-paused')).rejects.toBeInstanceOf(
+      JsonFileError,
+    );
   });
 
   it('keeps InMemory sandbox and ticket stores isolated and resettable', async () => {

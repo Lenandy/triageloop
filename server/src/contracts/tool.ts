@@ -55,6 +55,7 @@ export const ToolResultSchema = z.object({
   durationMs: z.number().nonnegative(),
   risk: ToolRiskSchema.optional(),
   approvalId: z.string().min(1).optional(),
+  idempotencyKey: z.string().min(1).optional(),
 });
 
 export type ToolKind = z.infer<typeof ToolKindSchema>;

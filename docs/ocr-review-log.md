@@ -15,6 +15,7 @@
 | S2 add-rag-retrieval / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 41 | 19 | 19 | 0 | 100%（19/19） | 0 Critical/High；2 项 Low 已修；真实检索报告已产出 | `4ead5ab` |
 | S3 add-structured-output-reliability / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 26 | 8 | 8 | 0 | 100%（8/8） | 0 Critical/High；1 项 Low 已修 | `dc3b03a` |
 | S4 add-llm-runtime-and-api / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 51 | 27 | 27 | 0 | 100%（27/27） | 0 Critical/High；1 项 Low 已修；真实模型冒烟待用户配置 `.env` | `a80391d` |
+| S5 add-durable-approvals / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 44 | 20 | 20 | 0 | 100%（20/20） | 0 Critical/High；未发现问题 | 待提交（随 S5 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -214,4 +215,35 @@ pnpm test:e2e         1 suite / 1 test passed
 ```
 
 - 真实模型冒烟：待用户配置 `.env` 后执行 `pnpm --dir server run:ticket -- --ticket T-2002` 或 API/`curl`；本轮未读取密钥、未调用网络、未编造模型输出或成本。
+- 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。
+
+## S5：add-durable-approvals——暂停快照、跨重启恢复与幂等（2026-12-22）
+
+- **关联变更**：`add-durable-approvals`（OpenSpec change，S5）
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=44`，其中 `reviewable_count=20`、`excluded_count=24`（使用 `--exclude 'docs/understand/**,.ua/**'` 排除用户生成产物；其余为 Markdown/OpenSpec 文档 `unsupported_ext` 与 `*.spec.ts` 等 `default_path`）
+- **coverage**：`total_files=20`（可审文件口径）、`reviewed_files=20`、`skipped_files=0`、`coverage_rate=100%`（20/20）
+- **规则来源**：`ocr delegate rule --format json` 对全部 20 个可审文件获取规则（YAML 键拼写、TS/JS 代码质量与安全规则）
+- **说明**：`.spec.ts` 测试文件由 OCR 默认排除，未计入 coverage；测试由人工审查并通过 `pnpm test` / `test:e2e` 验证。
+
+### 发现与处理
+
+- 本轮逐文件审查全部 20 个可审文件（快照 schema、paused-run 存储/reset、TicketAgent 从快照恢复、审批修改参数、API DTO、CLI `--modified-args`、工具幂等键与幂等保护），**未发现问题**（0 Critical / 0 High / 0 Medium / 0 Low），无延迟项。
+
+### 复验
+
+- 复跑命令（`server/` 内）：
+
+```text
+pnpm typecheck        通过
+pnpm lint             通过（无警告）
+pnpm test             22 suites / 141 tests passed
+pnpm validate:data    Golden data valid: 36 cases, 10 documents.
+pnpm check:boundaries Boundary check passed: 97 source files, 13 modules, 42 module edges, 0 cycles.
+pnpm build            通过
+pnpm test:e2e         1 suite / 1 test passed
+```
+
+- `openspec validate add-durable-approvals --strict`：valid，无问题。
+- 关键行为由测试证明：新 TicketAgent 实例 + JSON 存储跨重启恢复（批准/拒绝/修改参数）；终态 Trace 已保存但快照删除被跳过时再次恢复不重复执行动作/工单更新；工具同 `idempotencyKey` 重复调用不重复副作用；API/CLI 修改参数批准与重启后 runtime API 恢复。
 - 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。

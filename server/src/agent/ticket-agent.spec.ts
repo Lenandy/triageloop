@@ -13,6 +13,7 @@ import {
 } from '../contracts';
 import {
   JsonApprovalStore,
+  InMemoryPausedRunStore,
   JsonRunStore,
   JsonSandboxStore,
   JsonTicketStore,
@@ -91,6 +92,7 @@ describe('TicketAgent S1 walking skeleton (FakeLlm)', () => {
       tickets,
       approvals,
       runs,
+      pausedRuns: new InMemoryPausedRunStore(),
       retriever: options.retriever ?? retriever,
       maxToolSteps: options.maxToolSteps,
       runIdFactory: () => options.runId ?? 'run-s1',

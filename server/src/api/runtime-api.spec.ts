@@ -14,9 +14,13 @@ import {
 import {
   AppModule,
 } from '../app.module';
+import {
+  createDefaultTicketRuntimeService,
+} from '../app-runtime';
 import { formatEvidenceRef } from '../agent/citation-validator';
 import { TicketAgent } from '../agent/ticket-agent';
 import {
+  InMemoryPausedRunStore,
   JsonApprovalStore,
   JsonRunStore,
   JsonSandboxStore,
@@ -166,6 +170,7 @@ describe('Ticket runtime API', () => {
       tickets,
       approvals,
       runs,
+      pausedRuns: new InMemoryPausedRunStore(),
       retriever,
       runIdFactory: () => `run-api-${(runCounter += 1)}`,
       approvalIdFactory: () => 'APR-api-1',
@@ -392,6 +397,71 @@ describe('Ticket runtime API', () => {
     }
   });
 
+  it('approves with modifiedArgs and executes/verifies the modified action', async () => {
+    const { service, sandbox, tickets } = await createRuntime(
+      scriptFor(
+        'software_access',
+        'U1006',
+        'D-1006',
+        '申请为工号 U1006 的设备 D-1006 安装软件 SW-7ZIP',
+        diagnoseStep({
+          summary: '建议安装 SW-7ZIP。',
+          tool: 'install_software',
+          args: {
+            userId: 'U1006',
+            deviceId: 'D-1006',
+            softwareId: 'SW-7ZIP',
+          },
+        }),
+      ),
+    );
+    const app = await createApp(service);
+    try {
+      const paused = await request(app.getHttpServer())
+        .post('/tickets/T-2003/run')
+        .expect(200);
+      const modifiedArgs = {
+        userId: 'U1006',
+        deviceId: 'D-1006',
+        softwareId: 'SW-OTHER',
+      };
+      const decided = await request(app.getHttpServer())
+        .post('/approvals/APR-api-1/decide')
+        .send({
+          decision: 'approved',
+          decidedBy: 'manager',
+          modifiedArgs,
+        })
+        .expect(200);
+      expect(decided.body).toMatchObject({
+        status: 'approved',
+        args: modifiedArgs,
+        originalArgs: {
+          userId: 'U1006',
+          deviceId: 'D-1006',
+          softwareId: 'SW-7ZIP',
+        },
+        modified: true,
+      });
+
+      const resumed = await request(app.getHttpServer())
+        .post(`/runs/${paused.body.runId}/resume`)
+        .expect(200);
+      expect(resumed.body).toMatchObject({
+        state: 'Closed',
+        outcome: 'resolved',
+      });
+      const device = (await sandbox.read()).devices.find(
+        (item) => item.deviceId === 'D-1006',
+      );
+      expect(device?.installedSoftware).toContain('SW-OTHER');
+      expect(device?.installedSoftware).not.toContain('SW-7ZIP');
+      expect((await tickets.get('T-2003'))?.status).toBe('closed');
+    } finally {
+      await app.close();
+    }
+  });
+
   it('maps rejected approval to escalated without sandbox side effects', async () => {
     const { service, sandbox, tickets } = await createRuntime(
       scriptFor(
@@ -470,6 +540,83 @@ describe('Ticket runtime API', () => {
         .expect(409);
     } finally {
       await app.close();
+    }
+  });
+
+  it('resumes a paused run after a runtime restart using persisted JSON stores', async () => {
+    const tempRoot = await mkdtemp(join(tmpdir(), 'triageloop-restart-'));
+    tempRoots.push(tempRoot);
+    const runtimeDir = join(tempRoot, 'runtime');
+    const seedDir = getDefaultSeedDir();
+    const docsDir = getDefaultDocsDir();
+    await resetRuntimeData({ runtimeDir, seedDir });
+    const now = () => new Date(NOW);
+
+    const serviceA = await createDefaultTicketRuntimeService({
+      runtimeDir,
+      seedDir,
+      docsDir,
+      llm: new FakeLlm(
+        scriptFor(
+          'account_lock',
+          'U1008',
+          'D-1008',
+          '账号被锁了，工号 U1008',
+          diagnoseStep({
+            summary: '核验通过，建议解锁 U1008。',
+            tool: 'unlock_account',
+            args: { userId: 'U1008', reason: 'identity verified' },
+          }),
+        ),
+      ),
+      retriever: new LexicalRetriever(docChunks),
+      now,
+      runIdFactory: () => 'run-restart',
+      approvalIdFactory: () => 'APR-restart',
+      idFactory: () => 'ticket-restart',
+    });
+    const appA = await createApp(serviceA);
+    const paused = await request(appA.getHttpServer())
+      .post('/tickets/T-2001/run')
+      .expect(200);
+    expect(paused.body).toMatchObject({
+      runId: 'run-restart',
+      outcome: 'awaiting_approval',
+    });
+    await appA.close();
+
+    const serviceB = await createDefaultTicketRuntimeService({
+      runtimeDir,
+      seedDir,
+      docsDir,
+      llm: new FakeLlm({}),
+      retriever: new LexicalRetriever(docChunks),
+      now,
+    });
+    const appB = await createApp(serviceB);
+    try {
+      await request(appB.getHttpServer())
+        .post('/approvals/APR-restart/decide')
+        .send({ decision: 'approved', decidedBy: 'manager' })
+        .expect(200);
+      const resumed = await request(appB.getHttpServer())
+        .post('/runs/run-restart/resume')
+        .expect(200);
+      expect(resumed.body).toMatchObject({
+        state: 'Closed',
+        outcome: 'resolved',
+      });
+      expect(
+        (await new JsonSandboxStore({ runtimeDir, seedDir }).read()).users.find(
+          (user) => user.userId === 'U1008',
+        )?.locked,
+      ).toBe(false);
+      expect(
+        (await new JsonTicketStore({ runtimeDir, seedDir }).get('T-2001'))
+          ?.status,
+      ).toBe('closed');
+    } finally {
+      await appB.close();
     }
   });
 

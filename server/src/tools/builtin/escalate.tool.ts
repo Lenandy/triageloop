@@ -29,10 +29,19 @@ export function createEscalateTool(tickets: TicketStore): AgentTool {
       if (!existing) {
         throw new Error(`Ticket ${args.ticketId} not found`);
       }
+      const note = `Escalated: ${args.reason}`;
+      if (existing.status === 'escalated' && existing.notes.includes(note)) {
+        return {
+          summary: `Ticket ${existing.id} already escalated to human: ${args.reason}`,
+          data: { ticket: existing },
+        };
+      }
       const updated = TicketSchema.parse({
         ...existing,
         status: 'escalated',
-        notes: [...existing.notes, `Escalated: ${args.reason}`],
+        notes: existing.notes.includes(note)
+          ? existing.notes
+          : [...existing.notes, note],
         updatedAt: new Date().toISOString(),
       });
       await tickets.save(updated);

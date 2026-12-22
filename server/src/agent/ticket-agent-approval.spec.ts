@@ -14,6 +14,7 @@ import {
   type ApprovalServiceOptions,
 } from '../approvals';
 import {
+  InMemoryPausedRunStore,
   JsonApprovalStore,
   JsonRunStore,
   JsonSandboxStore,
@@ -231,6 +232,7 @@ describe('TicketAgent approval gate and resume (FakeLlm)', () => {
       tickets,
       approvals,
       runs,
+      pausedRuns: new InMemoryPausedRunStore(),
       retriever,
       maxToolSteps: 6,
       runIdFactory: () => options.runId ?? 'run-approval',

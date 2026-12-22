@@ -334,6 +334,108 @@ describe('built-in mock tools and ToolRegistry', () => {
     expect(ticket?.notes).toContain('Escalated: Needs human review');
   });
 
+  it('keeps repeated calls with the same idempotency key side-effect safe', async () => {
+    const installArgs = {
+      userId: 'U1006',
+      deviceId: 'D-1006',
+      softwareId: 'SW-7ZIP',
+    };
+    const installApproval = approved('install_software', installArgs);
+    const firstInstall = await registry.invoke(
+      'install_software',
+      installArgs,
+      {
+        phase: 'Act',
+        approval: installApproval,
+        idempotencyKey: 'run-1:APR-install:install_software',
+      },
+    );
+    const secondInstall = await registry.invoke(
+      'install_software',
+      installArgs,
+      {
+        phase: 'Act',
+        approval: installApproval,
+        idempotencyKey: 'run-1:APR-install:install_software',
+      },
+    );
+    expect(firstInstall.ok).toBe(true);
+    expect(secondInstall.ok).toBe(true);
+    expect(firstInstall.idempotencyKey).toBe(
+      'run-1:APR-install:install_software',
+    );
+    expect(
+      dataOf<{ alreadyInstalled: boolean }>(secondInstall).alreadyInstalled,
+    ).toBe(true);
+    expect(secondInstall.idempotencyKey).toBe(
+      'run-1:APR-install:install_software',
+    );
+    const afterInstall = await sandbox.read();
+    expect(
+      afterInstall.devices
+        .find((device) => device.deviceId === 'D-1006')
+        ?.installedSoftware.filter((item) => item === 'SW-7ZIP'),
+    ).toEqual(['SW-7ZIP']);
+
+    const grantArgs = {
+      userId: 'U1009',
+      system: 'finance',
+      permission: 'read',
+      justification: 'needs report',
+    };
+    const grantApproval = approved('grant_permission', grantArgs);
+    await registry.invoke('grant_permission', grantArgs, {
+      phase: 'Act',
+      approval: grantApproval,
+      idempotencyKey: 'run-1:APR-grant:grant_permission',
+    });
+    const secondGrant = await registry.invoke('grant_permission', grantArgs, {
+      phase: 'Act',
+      approval: grantApproval,
+      idempotencyKey: 'run-1:APR-grant:grant_permission',
+    });
+    expect(
+      dataOf<{ alreadyGranted: boolean }>(secondGrant).alreadyGranted,
+    ).toBe(true);
+    const afterGrant = await sandbox.read();
+    expect(
+      afterGrant.users
+        .find((user) => user.userId === 'U1009')
+        ?.permissions.filter((item) => item === 'finance:read'),
+    ).toEqual(['finance:read']);
+
+    await registry.invoke(
+      'update_ticket',
+      { ticketId: 'T-2001', status: 'closed', note: 'Resolved' },
+      { phase: 'lifecycle' },
+    );
+    await registry.invoke(
+      'update_ticket',
+      { ticketId: 'T-2001', status: 'closed', note: 'Resolved' },
+      { phase: 'lifecycle' },
+    );
+    await registry.invoke(
+      'escalate',
+      { ticketId: 'T-2001', reason: 'Needs human review' },
+      { phase: 'lifecycle' },
+    );
+    await registry.invoke(
+      'escalate',
+      { ticketId: 'T-2001', reason: 'Needs human review' },
+      { phase: 'lifecycle' },
+    );
+    const ticket = await tickets.get('T-2001');
+    expect(ticket?.status).toBe('escalated');
+    expect(
+      ticket?.notes.filter((note) => note === 'Resolved'),
+    ).toHaveLength(1);
+    expect(
+      ticket?.notes.filter(
+        (note) => note === 'Escalated: Needs human review',
+      ),
+    ).toHaveLength(1);
+  });
+
   it('high-risk tools are flagged as requiring approval', () => {
     for (const name of HIGH_RISK_TOOL_NAMES) {
       const tool = registry.get(name);

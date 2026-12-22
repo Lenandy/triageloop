@@ -10,6 +10,7 @@ export type ToolPhase = 'Investigate' | 'Act' | 'Verify' | 'lifecycle';
 export interface ToolExecutionContext {
   phase: ToolPhase;
   approval?: ApprovalRequest;
+  idempotencyKey?: string;
 }
 
 export interface ToolOutcome<TData = unknown> {

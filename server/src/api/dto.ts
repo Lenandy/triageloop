@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { z } from 'zod';
-import { TicketChannelSchema } from '../contracts';
+import { JsonObjectSchema, TicketChannelSchema } from '../contracts';
 
 export const CreateTicketBodySchema = z.object({
   id: z.string().min(1).optional(),
@@ -16,6 +16,7 @@ export const DecideApprovalBodySchema = z.object({
   decision: z.enum(['approved', 'rejected']),
   decidedBy: z.string().min(1),
   reason: z.string().min(1).optional(),
+  modifiedArgs: JsonObjectSchema.optional(),
 });
 
 export type DecideApprovalBody = z.infer<

@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import {
   ApprovalRequestSchema,
+  JsonObjectSchema,
   SCHEMA_VERSION,
   type ApprovalRequest,
   type JsonObject,
@@ -29,6 +31,7 @@ const DecideApprovalInputSchema = z.object({
   decision: z.enum(['approved', 'rejected']),
   decidedBy: z.string().min(1),
   reason: z.string().min(1).optional(),
+  modifiedArgs: JsonObjectSchema.optional(),
 });
 
 export type DecideApprovalInput = z.infer<typeof DecideApprovalInputSchema>;
@@ -114,8 +117,37 @@ export class ApprovalService {
       );
     }
 
+    const modifiedArgs = parsed.data.modifiedArgs;
+    if (
+      parsed.data.decision === 'rejected' &&
+      modifiedArgs !== undefined
+    ) {
+      throw new ApprovalServiceError(
+        'INVALID_INPUT',
+        'modifiedArgs is only allowed when approving an approval request',
+      );
+    }
+
+    const argsWereModified =
+      parsed.data.decision === 'approved' &&
+      modifiedArgs !== undefined &&
+      !isDeepStrictEqual(modifiedArgs, existing.args);
     const decided = ApprovalRequestSchema.parse({
       ...existing,
+      args: argsWereModified ? modifiedArgs : existing.args,
+      ...(argsWereModified
+        ? {
+            originalArgs: existing.originalArgs ?? existing.args,
+            modified: true,
+          }
+        : {
+            ...(existing.originalArgs !== undefined
+              ? { originalArgs: existing.originalArgs }
+              : {}),
+            ...(existing.modified !== undefined
+              ? { modified: existing.modified }
+              : {}),
+          }),
       status: parsed.data.decision,
       decidedBy: parsed.data.decidedBy,
       ...(parsed.data.reason ? { reason: parsed.data.reason } : {}),

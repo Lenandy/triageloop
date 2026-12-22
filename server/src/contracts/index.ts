@@ -7,5 +7,6 @@ export * from './agent';
 export * from './diagnosis';
 export * from './approval';
 export * from './trace';
+export * from './run-snapshot';
 export * from './sandbox';
 export * from './golden';

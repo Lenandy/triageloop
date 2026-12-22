@@ -13,6 +13,7 @@
 | S2 add-rag-retrieval / 2026-12-22 | 0（局部模块讲解） | 已补充 S2 局部模块理解 | `4ead5ab` |
 | S3 add-structured-output-reliability / 2026-12-22 | 0（局部模块讲解） | 已补充 S3 局部模块理解 | `dc3b03a` |
 | S4 add-llm-runtime-and-api / 2026-12-22 | 0（局部模块讲解） | 已补充 S4 局部模块理解 | `a80391d` |
+| S5 add-durable-approvals / 2026-12-22 | 0（局部模块讲解） | 已补充 S5 局部模块理解 | 待提交（随 S5 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -188,3 +189,35 @@
 2. **真实 usage 从哪来**：只看 `OpenAiCompatibleLlmClient.generate` 与 `TicketAgent.generate`，说明 `inputTokens/outputTokens/costUsd` 如何进入 `llm_call` 事件与 RunTrace 顶层 usage；什么时候 `costUsd` 是 null。
 3. **未配置模型为什么不是崩溃**：只看 `app-runtime.ts`、`UnavailableLlmClient` 与 `api-errors.ts`，说明 `GET /health` 为什么 200、运行接口为什么 503。
 4. **CLI 默认为什么安全**：只看 `ticket-cli.ts` 的默认值与审批分支，说明为什么未传 `--decision approve` 时不会自动执行高风险动作。
+
+## 局部模块理解：S5 add-durable-approvals（2026-12-22）
+
+- **背景**：延续“一路做到底 + 局部模块讲解”；S5 让审批暂停不再依赖进程内闭包，支持跨重启恢复、批准时修改参数，以及重复恢复/重复执行的幂等。
+- **状态**：已补充 S5 局部模块讲解。
+
+### 只看这 5 个文件就懂 S5
+
+| 文件 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/contracts/run-snapshot.ts` | 暂停快照 schema | `PausedRunSnapshot { runId,ticketId,approvalId,tool,args,diagnosis,trace,pausedAt }`，文件为 `{schemaVersion:1, runs:[...]}` |
+| `server/src/infra/json-paused-run-store.ts` | 快照持久化 | 原子写 `.data/runtime/paused-runs.json`；`save/get/delete/list/reset`；`resetRuntimeData` 清空该文件 |
+| `server/src/agent/ticket-agent.ts` | 从快照恢复 | 暂停时保存快照；`resume` 读快照+审批+工单，从 Trace 推导当前阶段：已有终态→直接收尾，已有 `action_executed`→跳过动作，已有 `verification.passed`→跳过验证，最后删除快照 |
+| `server/src/approvals/approval-service.ts` | 审批修改参数 | 仅 `approved` 允许 `modifiedArgs`；保存 `args=modifiedArgs`、`originalArgs`、`modified=true`；`rejected+modifiedArgs` 抛 `INVALID_INPUT`；执行与验证用批准后的 `args` |
+| `server/src/tools/tool-registry.ts` + `builtin/*` | 幂等键与幂等工具 | `idempotencyKey = runId:approvalId:tool` 传入工具并记录 Trace；`install_software`/`grant_permission` 不重复追加，`escalate`/`update_ticket` 对相同状态/备注不重复追加 |
+
+### 一条 S5 恢复数据流
+
+1. `runTicket` 在 `AwaitApproval`：保存 pending 审批、工单置 `awaiting_approval`、记录 `approval_requested`、finalize 暂停 Trace，再把 `PausedRunSnapshot` 写入 `paused-runs.json`，返回 `pendingApprovalId`；
+2. 审批人通过 `ApprovalService.decide`/API/CLI 决定：批准（可带 `modifiedArgs`）或拒绝；决定写入 `approvals.json`；
+3. 进程重启后新建 `TicketAgent` 与 JSON 存储，`resume(runId)` 读取 `paused-runs.json` 快照、审批、工单与 Trace；
+4. 从 Trace 找最后一个 `state_transition` 恢复 `currentState`，重置 `endedAt/latencyMs`；
+5. 若已有终态（`Closed`/`Escalated`）→ 只 finalize 并删除快照，不重放动作；
+6. 否则记录一次 `approval_decision`（已存在则跳过），拒绝则 `escalateRun`；批准则校验工具一致，以 `approval.args` 执行（已有成功 `action_executed` 则跳过），再验证（已有通过则跳过），再关闭工单，最终保存 Trace、删除快照；
+7. 重复恢复在快照删除后返回 `RUN_NOT_PAUSED`；模拟删除失败时，第二次恢复走终态短路，不会再执行动作或追加备注。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么能跨重启**：只看 `PausedRunSnapshot` 与 `TicketAgent.resume`，说出恢复所需的 3 份持久化数据（快照、审批、Trace/工单）分别从哪里读。
+2. **重复恢复为什么不重复动作**：只看 `resumeFromSnapshot` 的 `traceHasSuccessfulAction` / `traceTerminalState` 分支，解释“动作已执行但快照未删”时第二次恢复会发生什么。
+3. **修改参数如何生效**：只看 `ApprovalService.decide` 与 `resumeFromSnapshot` 的 `actionArgs = approval.args`，说明修改后的参数保存在哪里、拒绝时为什么不能带 `modifiedArgs`。
+4. **幂等键解决什么问题**：只看 `invokeTool` 与工具实现，说明同一个 `runId:approvalId:tool` 重复调用时为什么不会重复添加软件/权限/备注。

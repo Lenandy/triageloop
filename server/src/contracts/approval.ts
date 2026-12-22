@@ -11,6 +11,8 @@ export const ApprovalRequestSchema = z.object({
   ticketId: z.string().min(1),
   tool: z.string().min(1),
   args: JsonObjectSchema,
+  originalArgs: JsonObjectSchema.optional(),
+  modified: z.boolean().optional(),
   summary: z.string().min(1),
   risk: ToolRiskSchema,
   status: ApprovalStatusSchema,
