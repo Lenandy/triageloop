@@ -21,4 +21,4 @@
 - [x] 4.1 写 `docs/adr/0003-structured-output-pipeline.md`，更新 README 说明有限修复与 Trace 事件/配置
 - [x] 4.2 跑 `typecheck`/`lint`/`test`/`validate:data`/`check:boundaries`/`build`/`test:e2e`/`openspec validate add-structured-output-reliability --strict`
 - [x] 4.3 执行 OCR delegation 审查，修复 Critical/High 与必要 Medium/Low，复跑门禁；追加 S3 报告到 `docs/ocr-review-log.md`、S3 局部模块理解到 `docs/understanding-gates.md`
-- [ ] 4.4 提交推送并归档 `add-structured-output-reliability`，同步主规格（新增 `structured-output-reliability`），更新 `HANDOFF.md`
+- [x] 4.4 提交推送并归档 `add-structured-output-reliability`，同步主规格（新增 `structured-output-reliability`），更新 `HANDOFF.md`

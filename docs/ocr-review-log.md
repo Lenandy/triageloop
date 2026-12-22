@@ -13,7 +13,7 @@
 | S1 / 2026-12-17 | delegation / workspace | 96 | 74 | 74 | 0 | 100%（74/74） | 4 项已修，无 Critical/High 遗留 | `02db522` |
 | bootstrap 2.1–4.2 / 2026-12-22 | delegation / workspace（排除用户生成的 `docs/understand/**`、`.ua/**`） | 37 | 17 | 17 | 0 | 100%（17/17） | 0 Critical/High；5 项 Medium/Low 已修 | `ed5f7bc` |
 | S2 add-rag-retrieval / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 41 | 19 | 19 | 0 | 100%（19/19） | 0 Critical/High；2 项 Low 已修；真实检索报告已产出 | `4ead5ab` |
-| S3 add-structured-output-reliability / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 26 | 8 | 8 | 0 | 100%（8/8） | 0 Critical/High；1 项 Low 已修 | 待提交（随 S3 交付） |
+| S3 add-structured-output-reliability / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 26 | 8 | 8 | 0 | 100%（8/8） | 0 Critical/High；1 项 Low 已修 | `dc3b03a` |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -144,6 +144,7 @@ hybrid-gguf:          Recall@5=1.0000, MRR=0.7796
 ## S3：add-structured-output-reliability——结构化输出校验、有限修复与安全升级（2026-12-22）
 
 - **关联变更**：`add-structured-output-reliability`（OpenSpec change，S3）
+- **提交**：`dc3b03a feat: add structured output validation and bounded repair (S3)`（随后变更归档至 `openspec/changes/archive/2026-12-22-add-structured-output-reliability/`）
 - **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
 - **preview**：`total_files=26`，其中 `reviewable_count=8`、`excluded_count=18`（使用 `--exclude 'docs/understand/**,.ua/**'` 排除用户生成产物；其余为 Markdown/OpenSpec 文档 `unsupported_ext` 与 `*.spec.ts` `default_path`）
 - **coverage**：`total_files=8`（可审文件口径）、`reviewed_files=8`、`skipped_files=0`、`coverage_rate=100%`（8/8）
