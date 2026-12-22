@@ -24,4 +24,4 @@
 - [x] 4.3 写 `docs/adr/0004-real-llm-runtime-api.md`，更新 README（API/CLI/env/S4 状态）与 `docs/pitfall-log.md`（如遇真实踩坑）
 - [x] 4.4 跑全量门禁（typecheck/lint/test/validate:data/check:boundaries/build/test:e2e/openspec validate add-llm-runtime-and-api --strict）
 - [x] 4.5 执行 OCR delegation 审查并修复问题，追加 S4 报告到 `docs/ocr-review-log.md`、S4 局部模块理解到 `docs/understanding-gates.md`
-- [ ] 4.6 提交推送并归档 `add-llm-runtime-and-api`，同步主规格（`llm-provider`、`token-budgeting`、`ticket-runtime-api`），更新 `HANDOFF.md`
+- [x] 4.6 提交推送并归档 `add-llm-runtime-and-api`，同步主规格（`llm-provider`、`token-budgeting`、`ticket-runtime-api`），更新 `HANDOFF.md`
