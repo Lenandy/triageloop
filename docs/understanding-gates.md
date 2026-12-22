@@ -11,6 +11,7 @@
 | S1 / 2026-12-17 | 5      | 待回答 | `02db522` |
 | bootstrap 2.1–4.2 / 2026-12-22 | 0（改为局部模块讲解） | 已补充局部模块理解 | `ed5f7bc` |
 | S2 add-rag-retrieval / 2026-12-22 | 0（局部模块讲解） | 已补充 S2 局部模块理解 | `4ead5ab` |
+| S3 add-structured-output-reliability / 2026-12-22 | 0（局部模块讲解） | 已补充 S3 局部模块理解 | 待提交（随 S3 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -117,3 +118,38 @@
 2. **真实模型在哪一层**：只看 `rag/index.ts`、`infra/llama-embedding-provider.ts` 与 `check-boundaries.mjs`，说出为什么 `rag` 不能 import `node-llama-cpp`、为什么真实模型必须放在 `infra` 且懒加载。
 3. **指标怎么算**：只看 `retrieval-metrics.ts`，说明为什么 36 条里只评 31 条、重复 retrievedDocId 为什么要先去重再取 top5。
 4. **怎么复现评测**：只看 `evaluate-retrieval.ts` 的 `parseCliOptions` 与 main，说明不传 `--model-path` 时报告里会少哪个策略、为什么不能编造它的指标。
+
+## 局部模块理解：S3 add-structured-output-reliability（2026-12-22）
+
+- **背景**：延续“一路做到底 + 局部模块理解”，S3 只改造模型输出的校验/修复/失败升级，不改检索、工具或审批逻辑。
+- **状态**：已补充 S3 局部模块讲解。
+
+### 只看这 5 个文件就懂 S3
+
+| 文件 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/llm/llm-client.ts` | 模型端口 | `generate` 只返回原始 `output: unknown`，不再在适配层做 Zod 解析 |
+| `server/src/llm/fake-llm.ts` | 测试用脚本模型 | 按脚本返回原始输出；脚本耗尽抛普通错误（非校验错误，不触发修复） |
+| `server/src/llm/structured-output.ts` | 校验/修复核心管线 | `callLlm → withValidation → withRepair`；默认最多 2 次修复（3 次尝试）；失败把 `repair.previousErrors` 放进下一次上下文；耗尽抛 `StructuredOutputError` |
+| `server/src/llm/usage.ts` | usage 合并 | 把多次尝试的 token/成本按字段累加；`FakeLlm` 仍保持 `source=fake` 与 null |
+| `server/src/agent/ticket-agent.ts` | Agent 接入与安全升级 | `maxRepairAttempts` 配置；observer 写 `structured_output` 事件；捕获耗尽错误 → 记录 `error(STRUCTURED_OUTPUT_EXHAUSTED)` → `escalateAndFinish` |
+| `server/src/contracts/trace.ts` | Trace 事件类型 | 新增 `structured_output`；`schemaVersion` 保持 1，无迁移 |
+
+### 一条 S3 数据流
+
+1. TicketAgent 在 `Triage` / `Investigate` / `Diagnose` 调 `generate(task, context, outputSchema)`；
+2. `callLlm` 只把 `task/promptVersion/schemaVersion/context` 传给 `LlmClient`，拿回原始 `output` 与 usage；
+3. `withValidation` 用 Zod `safeParse`：成功返回解析后的数据；失败返回 `path: message` 错误列表；
+4. `withRepair` 失败时：
+   - 第 1 次失败：记录 `validation_failed(attempt=1, willRetry=true)`，把 `repair` 反馈放进下一次 context；
+   - 第 2 次成功：记录 `recovered(attempt=2)`，返回修复后的 output 并累计 usage/latency；
+   - 第 3 次仍失败：记录 `validation_failed(willRetry=false)` + `exhausted`，抛 `StructuredOutputError`；
+5. TicketAgent 捕获 `StructuredOutputError`：合并累计 usage，写 `error(STRUCTURED_OUTPUT_EXHAUSTED)`，调用 `escalateAndFinish`，工单变 `escalated`，不执行任何写动作；
+6. 非校验错误（例如脚本耗尽/未来网络错误）直接上抛，不进入 repair 循环，也不会产生虚假的 `recovered` 事件。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么把校验移出适配器**：只看 `llm-client.ts` 与 `structured-output.ts`，说出 `LlmClient` 返回 `unknown` 后哪一层负责校验、哪一层负责重试、哪一层负责升级。
+2. **有限重试怎么保证**：只看 `withRepair`，说明 `maxRepairAttempts=2` 时最多调用模型几次、`maxRepairAttempts=0` 时会发生什么、第 4 次为什么不会发生。
+3. **失败反馈长什么样**：只看 `withRepair` 中 `attachRepairFeedback`，说明第二次调用上下文多了什么字段、`previousErrors` 从哪来。
+4. **耗尽后为什么安全**：只看 `TicketAgent.generate` 的 catch 分支，说明如何保证工单不留在 `in_progress`、不执行动作、Trace 中有哪几类事件。

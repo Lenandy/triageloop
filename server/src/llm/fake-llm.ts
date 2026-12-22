@@ -5,9 +5,7 @@ import {
 } from '../contracts';
 import type { LlmClient, LlmRequest, LlmResult, LlmTask } from './llm-client';
 
-export type FakeLlmScriptFunction = (
-  request: LlmRequest<unknown>,
-) => unknown;
+export type FakeLlmScriptFunction = (request: LlmRequest) => unknown;
 
 export type FakeLlmScriptStep =
   | FakeLlmScriptFunction
@@ -43,7 +41,7 @@ export class FakeLlm implements LlmClient {
     };
   }
 
-  async generate<T>(request: LlmRequest<T>): Promise<LlmResult<T>> {
+  async generate(request: LlmRequest): Promise<LlmResult> {
     const queue = this.scripts[request.task];
     const step = queue.shift();
     if (step === undefined) {
@@ -55,12 +53,11 @@ export class FakeLlm implements LlmClient {
     const startedAt = performance.now();
     const raw =
       typeof step === 'function'
-        ? (step as FakeLlmScriptFunction)(request as LlmRequest<unknown>)
+        ? (step as FakeLlmScriptFunction)(request)
         : step;
-    const output = request.outputSchema.parse(raw);
 
     return {
-      output,
+      output: raw,
       model: this.model,
       promptVersion: request.promptVersion || this.promptVersion,
       schemaVersion: request.schemaVersion,

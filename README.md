@@ -23,7 +23,15 @@ S2 `add-rag-retrieval` 已完成：
 - `VectorIndex`（内存懒加载向量索引、余弦相似度、阈值）与 `HybridRetriever`（BM25 + 向量加权 RRF、去重、阈值过滤）；
 - 离线检索评测 `evals/evaluate-retrieval.ts` 与真实报告 `evals/reports/retrieval-report.json`（Recall@5 / MRR）。
 
-尚未实现（后续 OpenSpec change）：真实模型（AI SDK）、结构化输出修复重试链、跨进程审批恢复与幂等加固、完整评测 harness、REST/SSE、React 工作台、SQLite、MCP/Docker。
+S3 `add-structured-output-reliability` 已完成：
+
+- `LlmClient` 返回原始输出，Zod 校验移动到核心结构化输出管线：`callLlm → withValidation → withRepair`；
+- 校验失败时把格式化错误通过 `repair` 上下文反馈给下一次调用，默认最多 2 次修复（最多 3 次尝试，`TicketAgentOptions.maxRepairAttempts` 可配置，0 表示不修复）；
+- 错误模型 `StructuredOutputError`（`code=VALIDATION_EXHAUSTED`、逐次 attempts、errors、累计 usage、lastRawOutput）；
+- RunTrace 增加 `structured_output` 事件（`validation_failed` / `recovered` / `exhausted`）；耗尽时记录 `error(STRUCTURED_OUTPUT_EXHAUSTED)`，在 Triage / Investigate / Diagnose 任一阶段安全升级人工，不留下 `in_progress` 或执行动作；
+- 非校验类模型错误不进入修复重试。
+
+尚未实现（后续 OpenSpec change）：真实模型（AI SDK）与传输错误重试、跨进程审批恢复与幂等加固、完整评测 harness、REST/SSE、React 工作台、SQLite、MCP/Docker。
 
 ## 默认场景：内部 IT 服务台（MVP）
 

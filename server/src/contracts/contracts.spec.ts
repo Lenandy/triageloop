@@ -8,6 +8,7 @@ import {
   TicketAssessmentSchema,
   TicketSchema,
   ToolResultSchema,
+  TraceEventTypeSchema,
 } from './index';
 
 const NOW = '2026-12-17T02:00:00.000Z';
@@ -145,6 +146,15 @@ describe('contracts schemas', () => {
     expect(
       RunTraceSchema.safeParse({ ...trace, schemaVersion: 0 }).success,
     ).toBe(false);
+  });
+
+  it('accepts the additive structured_output trace event type', () => {
+    expect(TraceEventTypeSchema.safeParse('structured_output').success).toBe(
+      true,
+    );
+    expect(TraceEventTypeSchema.safeParse('state_transition').success).toBe(
+      true,
+    );
   });
 
   it('validates the golden case shape', () => {

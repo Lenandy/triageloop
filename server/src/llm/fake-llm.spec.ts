@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import {
   FAKE_LLM_MODEL_ID,
   PROMPT_VERSION,
@@ -6,13 +5,8 @@ import {
 } from '../contracts';
 import { FakeLlm } from './fake-llm';
 
-const OutputSchema = z.object({
-  schemaVersion: z.literal(SCHEMA_VERSION),
-  value: z.string().min(1),
-});
-
 describe('FakeLlm', () => {
-  it('returns scripted output with fake usage placeholders', async () => {
+  it('returns raw scripted output with fake usage placeholders', async () => {
     const llm = new FakeLlm({
       triage: [{ schemaVersion: 1, value: 'first' }],
     });
@@ -22,7 +16,6 @@ describe('FakeLlm', () => {
       promptVersion: PROMPT_VERSION,
       schemaVersion: SCHEMA_VERSION,
       context: { ticketId: 'T-1' },
-      outputSchema: OutputSchema,
     });
 
     expect(result.output).toEqual({ schemaVersion: 1, value: 'first' });
@@ -54,21 +47,32 @@ describe('FakeLlm', () => {
       promptVersion: PROMPT_VERSION,
       schemaVersion: SCHEMA_VERSION,
       context: { next: 'computed' },
-      outputSchema: OutputSchema,
     });
     const second = await llm.generate({
       task: 'investigate',
       promptVersion: PROMPT_VERSION,
       schemaVersion: SCHEMA_VERSION,
       context: {},
-      outputSchema: OutputSchema,
     });
 
-    expect(first.output.value).toBe('computed');
-    expect(second.output.value).toBe('second');
+    expect(first.output).toEqual({ schemaVersion: 1, value: 'computed' });
+    expect(second.output).toEqual({ schemaVersion: 1, value: 'second' });
   });
 
-  it('fails when the script is exhausted or output violates the schema', async () => {
+  it('returns raw output without schema validation (validation lives in the core pipeline)', async () => {
+    const llm = new FakeLlm({
+      triage: [{ schemaVersion: 1, value: '' }],
+    });
+    const result = await llm.generate({
+      task: 'triage',
+      promptVersion: PROMPT_VERSION,
+      schemaVersion: SCHEMA_VERSION,
+      context: {},
+    });
+    expect(result.output).toEqual({ schemaVersion: 1, value: '' });
+  });
+
+  it('fails when the script is exhausted', async () => {
     const empty = new FakeLlm({});
     await expect(
       empty.generate({
@@ -76,21 +80,7 @@ describe('FakeLlm', () => {
         promptVersion: PROMPT_VERSION,
         schemaVersion: SCHEMA_VERSION,
         context: {},
-        outputSchema: OutputSchema,
       }),
     ).rejects.toThrow('no scripted response left');
-
-    const invalid = new FakeLlm({
-      triage: [{ schemaVersion: 1, value: '' }],
-    });
-    await expect(
-      invalid.generate({
-        task: 'triage',
-        promptVersion: PROMPT_VERSION,
-        schemaVersion: SCHEMA_VERSION,
-        context: {},
-        outputSchema: OutputSchema,
-      }),
-    ).rejects.toThrow();
   });
 });

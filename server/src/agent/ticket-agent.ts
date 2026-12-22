@@ -22,10 +22,18 @@ import {
   type TicketAssessment,
   type ToolResult,
   type TraceEventType,
-  type TraceUsage,
 } from '../contracts';
 import type { ApprovalStore } from '../approvals';
-import type { LlmClient, LlmTask } from '../llm';
+import {
+  createStructuredOutput,
+  createUnavailableUsage,
+  DEFAULT_MAX_REPAIR_ATTEMPTS,
+  mergeTraceUsage,
+  StructuredOutputError,
+  type LlmClient,
+  type LlmTask,
+  type StructuredOutputEvent,
+} from '../llm';
 import {
   buildRetrievalQuery,
   type Retriever,
@@ -51,6 +59,7 @@ export interface TicketAgentOptions {
   runs: RunStore;
   retriever: Retriever;
   maxToolSteps?: number;
+  maxRepairAttempts?: number;
   contextMaxChars?: number;
   promptVersion?: string;
   runIdFactory?: () => string;
@@ -73,6 +82,10 @@ interface PausedApprovalRun {
   approvalId: string;
   resume: (approval: ApprovalRequest) => Promise<AgentRunResult>;
 }
+
+type StructuredCallOutcome<T> =
+  | { ok: true; output: T }
+  | { ok: false; result: AgentRunResult };
 
 interface VerificationOutcome {
   passed: boolean;
@@ -98,31 +111,13 @@ interface DeviceToolData {
   };
 }
 
-function addNullable(
-  left: number | null,
-  right: number | null,
-): number | null {
-  if (left === null && right === null) {
-    return null;
-  }
-  return (left ?? 0) + (right ?? 0);
-}
-
-function mergeUsage(current: TraceUsage, next: TraceUsage): TraceUsage {
-  return {
-    source: next.source === 'unavailable' ? current.source : next.source,
-    inputTokens: addNullable(current.inputTokens, next.inputTokens),
-    outputTokens: addNullable(current.outputTokens, next.outputTokens),
-    costUsd: addNullable(current.costUsd, next.costUsd),
-  };
-}
-
 function asString(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
 export class TicketAgent {
   private readonly maxToolSteps: number;
+  private readonly maxRepairAttempts: number;
   private readonly promptVersion: string;
   private readonly runIdFactory: () => string;
   private readonly approvalIdFactory: () => string;
@@ -133,6 +128,16 @@ export class TicketAgent {
     this.maxToolSteps = options.maxToolSteps ?? 6;
     if (!Number.isInteger(this.maxToolSteps) || this.maxToolSteps < 1) {
       throw new Error('maxToolSteps must be a positive integer');
+    }
+    this.maxRepairAttempts =
+      options.maxRepairAttempts ?? DEFAULT_MAX_REPAIR_ATTEMPTS;
+    if (
+      !Number.isInteger(this.maxRepairAttempts) ||
+      this.maxRepairAttempts < 0
+    ) {
+      throw new Error(
+        'maxRepairAttempts must be a non-negative integer',
+      );
     }
     this.promptVersion = options.promptVersion ?? PROMPT_VERSION;
     this.runIdFactory = options.runIdFactory ?? (() => randomUUID());
@@ -188,12 +193,7 @@ export class TicketAgent {
       ticketId: ticket.id,
       promptVersion: this.promptVersion,
       model: this.options.llm.model,
-      usage: {
-        source: 'unavailable',
-        inputTokens: null,
-        outputTokens: null,
-        costUsd: null,
-      },
+      usage: createUnavailableUsage(),
       latencyMs: null,
       startedAt: this.now().toISOString(),
       events: [],
@@ -235,22 +235,6 @@ export class TicketAgent {
       const from = currentState;
       currentState = to;
       await record('state_transition', { from, to, ...extra });
-    };
-
-    const generate = async <T>(
-      task: LlmTask,
-      context: unknown,
-      outputSchema: z.ZodType<T>,
-    ): Promise<T> => {
-      const result = await this.options.llm.generate({
-        task,
-        promptVersion: this.promptVersion,
-        schemaVersion: SCHEMA_VERSION,
-        context,
-        outputSchema,
-      });
-      trace.usage = mergeUsage(trace.usage, result.usage);
-      return result.output;
     };
 
     const invokeTool = async (
@@ -343,6 +327,66 @@ export class TicketAgent {
     ): Promise<AgentRunResult> => {
       await record('error', { code, message });
       return escalateAndFinish(message, extra);
+    };
+
+    const structured = createStructuredOutput(this.options.llm, {
+      maxRepairAttempts: this.maxRepairAttempts,
+      onEvent: async (event: StructuredOutputEvent) => {
+        const payload: JsonObject = {
+          phase: event.type,
+          task: event.task,
+          attempt: event.attempt,
+          maxAttempts: event.maxAttempts,
+          errors: event.errors,
+          promptVersion: this.promptVersion,
+          schemaVersion: SCHEMA_VERSION,
+        };
+        if (event.willRetry !== undefined) {
+          payload.willRetry = event.willRetry;
+        }
+        await record('structured_output', payload);
+      },
+    });
+
+    const generate = async <T>(
+      task: LlmTask,
+      context: unknown,
+      outputSchema: z.ZodType<T>,
+    ): Promise<StructuredCallOutcome<T>> => {
+      try {
+        const result = await structured({
+          task,
+          promptVersion: this.promptVersion,
+          schemaVersion: SCHEMA_VERSION,
+          context,
+          outputSchema,
+        });
+        trace.usage = mergeTraceUsage(trace.usage, result.usage);
+        return { ok: true, output: result.output };
+      } catch (error) {
+        if (error instanceof StructuredOutputError) {
+          trace.usage = mergeTraceUsage(trace.usage, error.usage);
+          await record('error', {
+            code: 'STRUCTURED_OUTPUT_EXHAUSTED',
+            task: error.task,
+            attempts: error.attempts.length,
+            maxAttempts: 1 + this.maxRepairAttempts,
+            errors: error.errors,
+          });
+          const result = await escalateAndFinish(
+            `Structured output validation failed for task "${error.task}" after ${error.attempts.length} attempt(s)`,
+            {
+              structuredOutputFailure: {
+                task: error.task,
+                attempts: error.attempts.length,
+                errors: error.errors,
+              },
+            },
+          );
+          return { ok: false, result };
+        }
+        throw error;
+      }
     };
 
     const verifyApprovedAction = async (
@@ -486,11 +530,15 @@ export class TicketAgent {
       maxChars: this.options.contextMaxChars,
       promptVersion: this.promptVersion,
     });
-    const assessment: TicketAssessment = await generate(
+    const triageResult = await generate(
       'triage',
       triageContext,
       TicketAssessmentSchema,
     );
+    if (!triageResult.ok) {
+      return triageResult.result;
+    }
+    const assessment: TicketAssessment = triageResult.output;
     board.openQuestions = assessment.missingInfo.map(
       (field) => `Missing required information: ${field}`,
     );
@@ -541,11 +589,15 @@ export class TicketAgent {
         maxChars: this.options.contextMaxChars,
         promptVersion: this.promptVersion,
       });
-      const decision = await generate(
+      const investigateResult = await generate(
         'investigate',
         investigateContext,
         InvestigateDecisionSchema,
       );
+      if (!investigateResult.ok) {
+        return investigateResult.result;
+      }
+      const decision = investigateResult.output;
 
       if (decision.type === 'finish') {
         break;
@@ -592,11 +644,15 @@ export class TicketAgent {
       maxChars: this.options.contextMaxChars,
       promptVersion: this.promptVersion,
     });
-    const diagnosis: Diagnosis = await generate(
+    const diagnosisResult = await generate(
       'diagnose',
       diagnoseContext,
       DiagnosisSchema,
     );
+    if (!diagnosisResult.ok) {
+      return diagnosisResult.result;
+    }
+    const diagnosis: Diagnosis = diagnosisResult.output;
     await record('diagnosis', { diagnosis, limitReached });
 
     const citationResult = validateDiagnosisCitations(
