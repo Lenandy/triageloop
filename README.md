@@ -183,7 +183,7 @@ pnpm --dir server reset:sandbox
 pnpm --dir server reset:sandbox --all   # 同时清空历史 Trace
 ```
 
-真实模型 / API / CLI（先在项目根目录复制 `.env.example` 为 `.env` 并按需填写 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`；`.env.example` 已给出 DeepSeek 示例：`LLM_PROVIDER=openai-compatible`、`LLM_BASE_URL=https://api.deepseek.com/v1`、`LLM_MODEL=deepseek-chat`，以及缓存命中/未命中输入价与输出价示例；`EMBEDDING_MODEL_PATH=bge-small-zh-v1.5-f16.gguf` 相对路径按进程工作目录解析，若文件不在 `server/` 下请改为绝对路径，或留空以使用 BM25。`.env` 不提交，密钥不会出现在文档或 Trace 中）：
+真实模型 / API / CLI（先在项目根目录复制 `.env.example` 为 `.env` 并按需填写 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`；`.env.example` 已给出 DeepSeek 示例：`LLM_PROVIDER=openai-compatible`、`LLM_BASE_URL=https://api.deepseek.com/v1`、`LLM_MODEL=deepseek-chat`，以及缓存命中/未命中输入价与输出价示例；`EMBEDDING_MODEL_PATH` 用绝对路径（示例为本机 `C:/Users/user/.cache/openviking/models/bge-small-zh-v1.5-f16.gguf`），留空则使用 BM25。`.env` 不提交，密钥不会出现在文档或 Trace 中）：
 
 ```bash
 # 启动 API（默认 http://localhost:3000，GET /health 可用于存活检查）
