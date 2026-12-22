@@ -117,7 +117,7 @@ pnpm --dir server reset:sandbox --all   # 同时清空历史 Trace
 
 ## 规划入口
 
-- 已归档 change：`openspec/changes/archive/2026-12-22-bootstrap-ticket-agent/`
+- 已归档 change：`openspec/changes/archive/2026-12-22-bootstrap-ticket-agent/`、`openspec/changes/archive/2026-12-22-add-rag-retrieval/`
 - 主规格：`openspec/specs/`
 - 变更流程：`propose → 用户审阅 → apply → 验证 → archive`
 - 设计原则：模块化单体 + 端口适配器；NestJS 做组合根；核心逻辑保持纯 TypeScript。

@@ -28,4 +28,4 @@
 - [x] 5.1 写 `docs/adr/0002-hybrid-retrieval.md`，更新 README（状态、命令、真实检索指标/报告入口）与 `.env.example`
 - [x] 5.2 跑 `typecheck`/`lint`/`test`/`validate:data`/`check:boundaries`/`build`/`test:e2e`/`openspec validate add-rag-retrieval --strict`
 - [x] 5.3 执行 OCR delegation 审查，修复 Critical/High 与必要 Medium/Low，复跑门禁；把 S2 报告追加到 `docs/ocr-review-log.md`、S2 局部模块理解追加到 `docs/understanding-gates.md`
-- [ ] 5.4 提交推送并归档 `add-rag-retrieval`，同步主规格（`evidence-gathering`、`retrieval-evaluation`），更新 `HANDOFF.md`
+- [x] 5.4 提交推送并归档 `add-rag-retrieval`，同步主规格（`evidence-gathering`、`retrieval-evaluation`），更新 `HANDOFF.md`

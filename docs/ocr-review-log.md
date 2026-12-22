@@ -12,7 +12,7 @@
 |---|---|---|---|---|---|---|---|---|
 | S1 / 2026-12-17 | delegation / workspace | 96 | 74 | 74 | 0 | 100%（74/74） | 4 项已修，无 Critical/High 遗留 | `02db522` |
 | bootstrap 2.1–4.2 / 2026-12-22 | delegation / workspace（排除用户生成的 `docs/understand/**`、`.ua/**`） | 37 | 17 | 17 | 0 | 100%（17/17） | 0 Critical/High；5 项 Medium/Low 已修 | `ed5f7bc` |
-| S2 add-rag-retrieval / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 41 | 19 | 19 | 0 | 100%（19/19） | 0 Critical/High；2 项 Low 已修；真实检索报告已产出 | 待提交（随 S2 交付） |
+| S2 add-rag-retrieval / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 41 | 19 | 19 | 0 | 100%（19/19） | 0 Critical/High；2 项 Low 已修；真实检索报告已产出 | `4ead5ab` |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -95,6 +95,7 @@ pnpm test:e2e         1 suite / 1 test passed
 ## S2：add-rag-retrieval——BM25、本地 GGUF 混合检索与检索评测（2026-12-22）
 
 - **关联变更**：`add-rag-retrieval`（OpenSpec change，S2）
+- **提交**：`4ead5ab feat: add BM25 hybrid retrieval and retrieval evaluation (S2)`（随后变更归档至 `openspec/changes/archive/2026-12-22-add-rag-retrieval/`）
 - **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
 - **preview**：`total_files=41`，其中 `reviewable_count=19`、`excluded_count=22`（使用 `--exclude 'docs/understand/**,.ua/**'` 排除用户用 understand 工具生成的非本次变更产物；其余排除为 Markdown/`openspec` 文档 `unsupported_ext` 与 `*.spec.ts` 等 `default_path`）
 - **coverage**：`total_files=19`（可审文件口径）、`reviewed_files=19`、`skipped_files=0`、`coverage_rate=100%`（19/19）
