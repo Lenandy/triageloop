@@ -12,6 +12,7 @@
     "reset:sandbox": "ts-node --transpile-only src/cli/reset.ts",
     "validate:data": "ts-node --transpile-only --project tsconfig.json ../evals/validate-golden.ts",
     "eval:retrieval": "ts-node --transpile-only --project tsconfig.json ../evals/evaluate-retrieval.ts",
+    "eval:agent": "ts-node --transpile-only --project tsconfig.json ../evals/evaluate-agent.ts",
     "run:ticket": "ts-node --transpile-only src/cli/run-ticket.ts",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "deploy": "nest deploy",

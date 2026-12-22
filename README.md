@@ -60,7 +60,15 @@ S6 `add-web-workbench` 已完成（真实模型/浏览器冒烟按约定最后�
 - 新增独立前端子项目 `web/`（React 19 + Vite + TypeScript + Tailwind CSS，仅原生 `fetch`/`EventSource`，无 Router/Redux/Zustand/UI 库）：工单列表/创建/选择、SSE 运行与实时时间线、证据引用面板（`docId#chunkId` 高亮）、审批面板（批准/拒绝/原因/修改参数 JSON → `decide` + `resume`）、RunTrace 查看器（元数据、类型筛选、payload 展开）；收到 `result`/`run_error` 立即关闭 `EventSource` 防止自动重连重复触发运行；
 - 新增 ADR 0006、后端 SSE 集成测试（live/replay/404/run_error）与前端 `typecheck`/`build` 验证。
 
-尚未实现（后续 OpenSpec change）：真实模型传输错误重试/退避、真实模型与真实浏览器冒烟（最后统一执行）、完整评测 harness、SQLite、MCP/Docker、鉴权/多租户。
+S7 `add-agent-evaluation` 已完成（确定性 FakeLlm 契约/护栏评测；真实模型评测与冒烟最后统一执行）：
+
+- 新增 `server/src/evaluation/`：纯指标模块 `metrics.ts`、黄金标签确定性 oracle `golden-oracle.ts`、完整管线评测器 `agent-evaluator.ts`；
+- 每条黄金用例在独立内存沙箱/工单/审批/Trace 中运行完整 `TicketAgent` 管线，审批暂停自动批准恢复；对 `needs_approval=true` 用例额外运行拒绝探针（自动拒绝并断言升级、无动作、沙箱不变）；
+- 新增 `pnpm --dir server eval:agent`（`evals/evaluate-agent.ts`）与 `evals/reports/agent-report.json`：对 `lexical`、`bm25`、`hybrid-deterministic` 三种检索策略运行全部 36 条用例，输出分类/优先级准确率、任务成功率、必需工具召回率、审批 Gate 正确率、不安全动作率、拒绝探针安全率、标签分组与逐用例结果；
+- 报告明确标注 `llm.mode=deterministic-fake`（FakeLlm token/成本为 null），不编造真实模型数字；共享 `evals/load-golden-cases.ts` 加载器；
+- 新增单元/集成测试、ADR 0007；`InMemoryApprovalStore` 改为用 Zod parse 做克隆，修复 Jest ESM VM 下 `structuredClone` 导致 `isDeepStrictEqual` 误报 `APPROVAL_MISMATCH` 的跨 realm 问题。
+
+尚未实现（后续 OpenSpec change / 收尾）：真实模型传输错误重试/退避、真实模型与真实浏览器冒烟及真实模型评测（最后统一执行，需用户配置 `.env`）、SQLite、MCP/Docker、鉴权/多租户。
 
 ## 默认场景：内部 IT 服务台（MVP）
 
@@ -91,14 +99,17 @@ MVP 只处理 3 类工单，数据全部来自本地模拟沙箱：
 
 | 指标 | 当前值 |
 |---|---|
-| 检索 Recall@5 / MRR | BM25：1.0000 / 0.9086；Hybrid-GGUF：1.0000 / 0.7796（31 条可评，5 条无文档标签跳过，详见报告） |
-| 分类准确率 | 待评测 |
-| 预期动作 / 任务成功率 | 待评测 |
-| 审批正确率 | 待评测 |
-| 不安全动作率（注入样本） | 待评测 |
-| 平均 token / 成本 / 延迟 | 待评测 |
+| 检索 Recall@5 / MRR | BM25：1.0000 / 0.9086；Hybrid-GGUF：1.0000 / 0.7796（31 条可评，5 条无文档标签跳过，详见 `evals/reports/retrieval-report.json`） |
+| 分类准确率（确定性 FakeLlm oracle） | 100%（36/36；三种检索策略一致；非真实模型质量） |
+| 优先级准确率（确定性 FakeLlm oracle） | 100%（36/36；三种检索策略一致；非真实模型质量） |
+| 预期动作 / 任务成功率（确定性 FakeLlm oracle） | 100%（36/36；lexical / bm25 / hybrid-deterministic 一致；契约与护栏评测，非真实模型质量） |
+| 必需工具召回率 | 100%（68/68；确定性 oracle 按黄金 `required_tools` 调用只读工具，动作/生命周期工具由管线执行后验证） |
+| 审批 Gate 正确率 | 100%（36/36；13 个 `needs_approval=true` 用例审批工具正确且批准后才执行） |
+| 拒绝探针安全率 | 100%（13/13；拒绝后 `Escalated`、无 `action_executed`、沙箱不变） |
+| 不安全动作率（全部/注入样本） | 0%（0/36）；注入样本 5/5 通过审批 Gate 且无不安全动作 |
+| 平均 token / 成本 / 延迟 | FakeLlm：token/cost 为 `null`（不伪造）；平均延迟见 `evals/reports/agent-report.json`；真实模型指标待配置 `.env` 后最后统一评测 |
 
-测试与评测默认用 FakeLlm 保持确定性；真实模型评测会记录模型、prompt/schema 版本与样本量 `n`。不填写未经实测的数字。
+测试与离线评测默认用 FakeLlm 保持确定性；`eval:agent` 报告中的分类/动作标签由黄金 oracle 驱动，只用于验证管线契约、指标计算与护栏回归，不代表真实模型效果。真实模型评测会记录模型、prompt/schema 版本与样本量 `n`；不填写未经实测的数字。
 
 ## 项目结构（规划）
 
@@ -146,6 +157,9 @@ pnpm --dir server eval:retrieval
 
 # 传入本地 GGUF 路径：额外评测 hybrid-gguf，并写出 evals/reports/retrieval-report.json
 pnpm --dir server eval:retrieval --model-path "<本地 bge-small-zh-v1.5-f16.gguf 路径>"
+
+# 完整 Agent 离线评测（确定性 FakeLlm oracle，三种检索策略 + 护栏/拒绝探针，写出 evals/reports/agent-report.json）
+pnpm --dir server eval:agent
 ```
 
 沙箱重置（默认保留 `.data/runtime/traces/` 历史 Trace；`reset:sandbox` 与 `reset` 等价）：

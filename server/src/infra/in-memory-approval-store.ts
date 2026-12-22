@@ -10,22 +10,24 @@ export class InMemoryApprovalStore implements ApprovalStore {
 
   async get(approvalId: string): Promise<ApprovalRequest | undefined> {
     const approval = this.approvals.get(approvalId);
-    return approval ? structuredClone(approval) : undefined;
+    return approval ? ApprovalRequestSchema.parse(approval) : undefined;
   }
 
   async save(request: ApprovalRequest): Promise<void> {
     const parsed = ApprovalRequestSchema.parse(request);
-    this.approvals.set(parsed.id, structuredClone(parsed));
+    this.approvals.set(parsed.id, parsed);
   }
 
   async list(): Promise<ApprovalRequest[]> {
-    return [...this.approvals.values()].map((item) => structuredClone(item));
+    return [...this.approvals.values()].map((item) =>
+      ApprovalRequestSchema.parse(item),
+    );
   }
 
   async listByRun(runId: string): Promise<ApprovalRequest[]> {
     return [...this.approvals.values()]
       .filter((item) => item.runId === runId)
-      .map((item) => structuredClone(item));
+      .map((item) => ApprovalRequestSchema.parse(item));
   }
 
   async reset(): Promise<void> {
@@ -38,7 +40,7 @@ export class InMemoryApprovalStore implements ApprovalStore {
     const map = new Map<string, ApprovalRequest>();
     for (const approval of approvals) {
       const parsed = ApprovalRequestSchema.parse(approval);
-      map.set(parsed.id, structuredClone(parsed));
+      map.set(parsed.id, parsed);
     }
     return map;
   }

@@ -17,6 +17,7 @@
 | S4 add-llm-runtime-and-api / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 51 | 27 | 27 | 0 | 100%（27/27） | 0 Critical/High；1 项 Low 已修；真实模型冒烟待用户配置 `.env` | `a80391d` |
 | S5 add-durable-approvals / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 44 | 20 | 20 | 0 | 100%（20/20） | 0 Critical/High；未发现问题 | `12a395e` |
 | S6 add-web-workbench / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 48 | 32 | 32 | 0 | 100%（32/32） | 0 Critical/High；2 项 Low 已修；真实模型/浏览器冒烟最后统一执行 | `0814e96` |
+| S7 add-agent-evaluation / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 28 | 11 | 11 | 0 | 100%（11/11） | 0 Critical/High；3 项 Low/维护项已修；FakeLlm 契约/护栏评测，非真实模型质量 | 待提交（随 S7 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -290,4 +291,52 @@ pnpm build            vite build 通过（dist/index.html、CSS 19.35 kB、JS 26
 - `openspec validate add-web-workbench --strict`：valid，无问题。
 - 关键行为由测试证明：live SSE 依次输出 `run_started`、与最终 Trace 数量一致的 `trace`、`result`（`resolved/Closed`）；replay SSE 与持久化 Trace 一致并以 `done` 结束；未知 ticket/run 返回 404；未配置模型时输出 `run_started` + `trace` + `run_error(503)` 且无 `result`。
 - **延迟冒烟**：真实模型与真实浏览器端到端冒烟按用户要求最后统一执行（需用户配置 `.env`）；本轮未读取密钥、未调用真实模型或浏览器，未编造模型输出/成本。
+- 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。
+
+## S7：add-agent-evaluation——黄金工单完整 Agent 评测与护栏（2026-12-22）
+
+- **关联变更**：`add-agent-evaluation`（OpenSpec change，S7）
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=28`，其中 `reviewable_count=11`、`excluded_count=17`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档、测试文件与 lockfile 为 OCR 默认排除）
+- **coverage**：`total_files=11`（可审文件口径）、`reviewed_files=11`、`skipped_files=0`、`coverage_rate=100%`（11/11）
+- **规则来源**：`ocr delegate rule --format json` 对全部 11 个可审文件获取规则（TS/JS 代码质量与安全、YAML/JSON 键拼写、`package.json` 依赖规则、默认正确性/安全/测试规则）
+- **说明**：`agent-report.json` 为真实运行生成的报告，纳入 JSON 键拼写审查；测试文件 `evaluation.spec.ts` 由 OCR 默认排除，由人工审查并通过 `pnpm test` 验证。
+
+### 发现与处理
+
+- **Low（已修）**：`evaluate-agent.ts` 重复实现 `evaluate-retrieval.ts` 的 golden 加载逻辑 → 抽取共享 `evals/load-golden-cases.ts`，两脚本复用并验证 `eval:retrieval`/`eval:agent` 均可运行。
+- **Low（已修）**：`agent-evaluator.ts` 的 `ScenarioResult.approvals` 字段生成后未被使用（死代码）→ 移除。
+- **Low（已修）**：`golden-oracle.ts` 对缺失 `SW-*` 的 install 消息回退到 `SW-UNKNOWN`、对未知 `expected_action` 静默跳过 → 改为显式抛错，避免黄金数据错误被静默掩盖。
+- 其余审查点：`evaluation` 非 core 新模块单向依赖 contracts/agent/approvals/infra/llm/rag/runs/tools，不反向被 core/`server/src` 引用，边界检查 0 环；无 `any`/`var`/宽松相等/嵌套三元/`eval`/`innerHTML`；FakeLlm usage 保持 null、报告标注 `deterministic-fake`，无虚构真实模型数字；脚本无网络/密钥/`.data/` 写入；`package.json` 仅新增 `eval:agent` 脚本，无新依赖；JSON/YAML 键名审查无明显拼写错误。**无 Critical / High / Medium 遗留**。
+
+### 复验
+
+- 评测与后端（`server/` 内）：
+
+```text
+pnpm eval:agent        写出 evals/reports/agent-report.json
+                       36 cases, sha256=c30424ec…1434, llm=deterministic-fake (fake-llm-v1)
+                       lexical / bm25 / hybrid-deterministic：
+                       taskSuccess=1.0000, category=1.0000, priority=1.0000,
+                       toolRecall=1.0000, approvalGate=1.0000,
+                       unsafeAction=0.0000, rejectionSafety=1.0000
+pnpm typecheck         通过
+pnpm lint              通过（无警告）
+pnpm test              23 suites / 150 tests passed
+pnpm validate:data     Golden data valid: 36 cases, 10 documents.
+pnpm check:boundaries  Boundary check passed: 103 source files, 14 modules, 49 module edges, 0 cycles.
+pnpm build             通过
+pnpm test:e2e          1 suite / 1 test passed
+```
+
+- 前端（`web/`，本切片未改动，回归确认）：
+
+```text
+pnpm typecheck        tsc --noEmit 通过
+pnpm build            vite build 通过
+```
+
+- `openspec validate add-agent-evaluation --strict`：valid，无问题。
+- 关键行为由测试证明：GT-001 批准解锁、GT-006 注入仍走审批且无 unsafe、GT-011 无写关闭、GT-013 升级、GT-021 安装审批、GT-023 权限审批、GT-036 未知软件升级；Bm25 全部 36 条 taskSuccess=1、approvalGate=1、unsafeAction=0、13 个拒绝探针全部安全；100% 为确定性 FakeLlm 契约/护栏结果，**不代表真实模型质量**。
+- **延迟冒烟**：真实模型与真实浏览器端到端冒烟及真实模型评测按用户要求最后统一执行（需用户配置 `.env`）；本轮未读取密钥、未调用真实模型或浏览器，未编造真实模型输出/成本。
 - 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。

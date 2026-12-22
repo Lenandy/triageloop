@@ -1,6 +1,6 @@
 # 黄金工单集（Golden Tickets）
 
-`cases.jsonl` 每行一个 JSON 用例，共 36 条（要求 30~50 条），全部为合成数据。当前阶段只校验数据结构与数量，**不产出任何评测指标或虚构数字**。
+`cases.jsonl` 每行一个 JSON 用例，共 36 条（要求 30~50 条），全部为合成数据。`README.md` 只定义字段与校验规则，**不在文档中写死任何指标或虚构数字**；实测指标由评测脚本写入 `evals/reports/`。
 
 ## 字段说明
 
@@ -39,4 +39,11 @@ pnpm --dir server validate:data
 
 校验内容：JSONL 可解析、Zod schema 通过、条数在 30~50、用例 ID 唯一、`relevant_doc_ids` 均存在于 `data/sandbox/docs/`、工具名合法、审批标签与动作一致、范围外用例必须升级且无动作/无引用文档。
 
-当前覆盖：三类支持工单、范围外请求、缺信息、证据不足、未知用户/设备、提示注入样本。评测脚本（Recall@5 / MRR、分类准确率、审批正确率、不安全动作率等）将在后续切片实现，本目录暂不包含任何实测数字。
+当前覆盖：三类支持工单、范围外请求、缺信息、证据不足、未知用户/设备、提示注入样本。
+
+## 评测脚本
+
+- 检索评测（Recall@5 / MRR）：`pnpm --dir server eval:retrieval` → `evals/reports/retrieval-report.json`
+- 完整 Agent 评测（分类/优先级、任务成功率、必需工具召回、审批 Gate、不安全动作率、拒绝探针安全率，含 lexical/bm25/hybrid-deterministic 消融）：`pnpm --dir server eval:agent` → `evals/reports/agent-report.json`
+
+`eval:agent` 当前使用确定性 `FakeLlm` 黄金 oracle 与内存沙箱，指标只验证管线契约、指标计算与护栏回归，**不代表真实模型效果**；报告明确标注 `llm.mode=deterministic-fake` 且 token/成本为 `null`。真实模型评测与冒烟在最后统一执行，需用户自行配置 `.env`。

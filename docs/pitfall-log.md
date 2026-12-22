@@ -48,3 +48,12 @@
 - **验证**：使用本机 `bge-small-zh-v1.5-f16.gguf` 加载并生成 512 维向量，`账号被锁了，工号 U1008` 与账号锁定 runbook 余弦约 0.6355、与无关查询约 0.3758；`pnpm eval:retrieval` 成功输出真实报告。
 - **预防**：pnpm 12 安装带 postinstall 的原生依赖前先确认并只放行该包；模型加载慢/有 tokenizer 警告时先验证维度与相似度排序，再把推理运行时放在 `infra` 适配器并懒加载，避免单测依赖本地模型。
 - **60 秒 STAR**：Situation：S2 需要本地 GGUF embedding，但 pnpm 拦截 node-llama-cpp 构建脚本；Task：在最小放行范围内让本地模型适配器可用；Action：只放行 `node-llama-cpp` 并重新安装，实测 512 维向量与相似度排序；Result：真实模型评测成功产出可复现报告。
+
+## 2026-12-22：Jest ESM VM 下 InMemoryApprovalStore 的 structuredClone 触发 APPROVAL_MISMATCH
+
+- **现象原文**：`evaluation.spec.ts` 中 GT-001 自动批准后 `tool_result` 返回 `APPROVAL_MISMATCH: Approval record does not match tool "unlock_account" or its arguments`，而 `pnpm eval:agent`（ts-node）同样用例通过。
+- **上下文**：Node 26 + Jest 30 `--experimental-vm-modules` + ESM；`ToolRegistry` 用 `node:util` 的 `isDeepStrictEqual(approval.args, parsed.data)` 校验批准参数；S7 评测器使用 `InMemoryApprovalStore`。
+- **根因**：Jest VM 模块环境中，`InMemoryApprovalStore` 通过全局 `structuredClone` 取出的 `args` 对象原型与 ToolRegistry 当前 realm 中 Zod parse 生成的对象原型不同；`isDeepStrictEqual` 会比较原型，导致内容相同也判不相等（ts-node 单 realm 不触发）。
+- **修复**：`InMemoryApprovalStore` 的 `save/get/list/listByRun` 改为 `ApprovalRequestSchema.parse(...)` 完成校验与克隆（审批记录只含 JSON 值），对象由当前 realm 的 Zod 构造；保持存储与外部对象隔离。
+- **验证**：`evaluation.spec.ts` 7 tests 通过；Bm25 全 36 条 taskSuccess=1、unsafeAction=0、13/13 拒绝探针安全；全量 `pnpm test` 23 suites / 150 tests 通过。
+- **预防**：测试/E2E 中跨 VM realm 传递的对象不要混用宿主 `structuredClone` 与严格原型比较；优先用同一 schema parse 生成/克隆，或比较同 realm 的规范化 JSON 值。

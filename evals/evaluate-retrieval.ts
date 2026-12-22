@@ -1,8 +1,6 @@
-import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import {
-  GoldenCaseSchema,
   SCHEMA_VERSION,
   TicketAssessmentSchema,
   TicketSchema,
@@ -25,6 +23,7 @@ import {
   type Retriever,
   type RetrievalMetricCase,
 } from '../server/src/rag';
+import { loadGoldenCases } from './load-golden-cases';
 
 const TOP_K = 5;
 const FIXED_EVAL_TIMESTAMP = '2026-12-17T00:00:00.000Z';
@@ -135,41 +134,6 @@ function parseCliOptions(argv: string[], projectRoot: string): CliOptions {
     modelPath: modelPath?.trim() || undefined,
     outPath,
   };
-}
-
-async function loadGoldenCases(
-  casesPath: string,
-): Promise<{ cases: GoldenCase[]; sha256: string }> {
-  const raw = await readFile(casesPath);
-  const sha256 = createHash('sha256').update(raw).digest('hex');
-  const lines = raw
-    .toString('utf8')
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
-
-  const cases = lines.map((line, index) => {
-    let parsedJson: unknown;
-    try {
-      parsedJson = JSON.parse(line) as unknown;
-    } catch (error) {
-      throw new Error(
-        `Invalid golden JSON at line ${index + 1}: ${String(error)}`,
-      );
-    }
-    const parsed = GoldenCaseSchema.safeParse(parsedJson);
-    if (!parsed.success) {
-      const issues = parsed.error.issues
-        .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
-        .join('; ');
-      throw new Error(
-        `Golden case schema error at line ${index + 1}: ${issues}`,
-      );
-    }
-    return parsed.data;
-  });
-
-  return { cases, sha256 };
 }
 
 function buildCaseQuery(golden: GoldenCase): string {

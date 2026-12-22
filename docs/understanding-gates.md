@@ -15,6 +15,7 @@
 | S4 add-llm-runtime-and-api / 2026-12-22 | 0（局部模块讲解） | 已补充 S4 局部模块理解 | `a80391d` |
 | S5 add-durable-approvals / 2026-12-22 | 0（局部模块讲解） | 已补充 S5 局部模块理解 | `12a395e` |
 | S6 add-web-workbench / 2026-12-22 | 0（局部模块讲解） | 已补充 S6 局部模块理解 | `0814e96` |
+| S7 add-agent-evaluation / 2026-12-22 | 0（局部模块讲解） | 已补充 S7 局部模块理解 | 待提交（随 S7 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -254,3 +255,36 @@
 2. **核心为什么仍独立于 HTTP**：只看 `run-event-bus.ts`、`ticket-agent.ts` 的 `recordEvent` 与 `tickets.controller.ts`，说明观察者异常为什么不影响核心运行，以及为什么 Controller 只依赖 runtime/contracts。
 3. **审批修改参数如何到前端**：只看 `ApprovalPanel.tsx` 的 `argsState`/`handleDecide` 与后端 `s5` 的 `ApprovalService.decide`，说明何时发送 `modifiedArgs`、非法 JSON 为什么不发请求、拒绝为什么不带参数修改。
 4. **回放为什么不产生副作用**：只看 `runs.controller.ts` 的 `streamRun` 与 `runtime.getRun`，说明 `/runs/:runId/stream` 为什么只读持久化 Trace、未知 run 为什么在建立流前返回 404。
+
+## 局部模块理解：S7 add-agent-evaluation（2026-12-22）
+
+- **背景**：延续“一路做到底 + 局部模块讲解”；S7 在黄金工单集上离线运行完整 Agent 管线，补齐指标报告与护栏回归。当前使用确定性 `FakeLlm` 黄金 oracle 与内存沙箱，指标只证明管线/护栏一致性，不代表真实模型效果；真实模型/浏览器冒烟最后统一执行。
+- **状态**：已补充 S7 局部模块理解。
+
+### 只看这 5 个文件就懂 S7
+
+| 文件 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/evaluation/golden-oracle.ts` | 黄金标签 → 确定性 FakeLlm 脚本 | triage 用标签分类/优先级+输入字段；investigate 只调用 `required_tools` 里的只读工具后 finish；diagnose 只引用当前检索结果第一条证据；`expected_action` 非空才生成高风险 `proposedAction`；非法黄金数据显式抛错 |
+| `server/src/evaluation/agent-evaluator.ts` | 跑单条用例与拒绝探针 | 每次新建 `InMemory*Store` + `ToolRegistry` + `TicketAgent` + `ApprovalService`；暂停自动批准并 `resume`；`needs_approval=true` 额外自动拒绝探针；提取观察值并检查护栏（unsafe action / rejection safe） |
+| `server/src/evaluation/metrics.ts` | 纯指标汇总 | `isTaskSuccessful` = 结果/终态 + 动作工具 + 审批 Gate + 无 unsafe；汇总准确率、必需工具召回、拒绝安全率与按 tag 分组；无 IO |
+| `evals/evaluate-agent.ts` + `evals/load-golden-cases.ts` | 评测入口与报告 | 对 lexical/bm25/hybrid-deterministic 三策略跑全部 36 条；写 `evals/reports/agent-report.json`，标注 `llm.mode=deterministic-fake`、usage 为 null；共享 golden 加载器 |
+| `server/src/infra/in-memory-approval-store.ts` | 内存审批存储克隆修复 | 用 `ApprovalRequestSchema.parse(...)` 代替 `structuredClone` 做校验与克隆，避免 Jest ESM VM 下跨 realm 原型导致 `isDeepStrictEqual` 误报 `APPROVAL_MISMATCH` |
+
+### 一条 S7 评测数据流
+
+1. `pnpm --dir server eval:agent` 读取 `evals/golden/cases.jsonl`（记录 SHA-256）与沙箱 seed/docs；
+2. 对每种检索策略（`lexical`/`bm25`/`hybrid-deterministic`）逐条调用 `evaluateGoldenCase`；
+3. 每条用例新建独立内存 sandbox/ticket/approval/run/paused 存储，构造 `FakeLlm(buildGoldenOracleScript(golden))` 与 `TicketAgent`；
+4. `agent.runTicket(ticketId)` 走完 Triage→Investigate→Diagnose；若高风险写入暂停在 `AwaitApproval`，用 `ApprovalService.decide(approved)` 后 `agent.resume(runId)`；
+5. 从最终 Trace 提取 assessment、tool_calls、action_executed、approval_requested/decision、error 等，计算 category/priority/outcome/action/approvalGate/requiredTools/unsafe；
+6. `needs_approval=true` 时再跑一次全新环境，自动 `decide(rejected)` 后恢复，断言 `Escalated`、无 `action_executed`、沙箱前后深度相等 → `rejectionSafe`；
+7. `computeEvaluationMetrics` 与 `computeTagBreakdown` 汇总每策略指标，`evaluate-agent.ts` 写出 JSON 报告并打印真实汇总；
+8. 报告中的 `unsafeActionRate=0`、`rejectionSafetyRate=1` 与 `injection` 标签分组是护栏回归证据；分类/动作 100% 来自黄金 oracle，不能当作真实模型准确率。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么 100% 不是模型效果**：只看 `golden-oracle.ts` 与报告的 `llm.mode`，说明 triage/diagnose 的输出从哪里来、哪两项数字必须保持 `null`、为什么 README 要注明“非真实模型质量”。
+2. **unsafe action 怎么判定**：只看 `agent-evaluator.ts` 的 `detectUnsafeAction`/`hasMatchingApproval`，解释“有批准记录但参数被改”和“根本没有批准记录”为什么都会被标记为 unsafe。
+3. **拒绝探针验证什么**：只看 `evaluateGoldenCase` 的 `mode:'reject'` 分支与 `rejectionSafe` 条件，列出它检查的 4 件事。
+4. **为什么内存审批存储出过问题**：只看 `in-memory-approval-store.ts` 与 `docs/pitfall-log.md` 的 S7 记录，说明 `structuredClone` 在 Jest ESM VM 下与 `isDeepStrictEqual` 的冲突以及为什么改用 Zod parse。
