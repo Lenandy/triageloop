@@ -17,7 +17,7 @@
 | S4 add-llm-runtime-and-api / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 51 | 27 | 27 | 0 | 100%（27/27） | 0 Critical/High；1 项 Low 已修；真实模型冒烟待用户配置 `.env` | `a80391d` |
 | S5 add-durable-approvals / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 44 | 20 | 20 | 0 | 100%（20/20） | 0 Critical/High；未发现问题 | `12a395e` |
 | S6 add-web-workbench / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 48 | 32 | 32 | 0 | 100%（32/32） | 0 Critical/High；2 项 Low 已修；真实模型/浏览器冒烟最后统一执行 | `0814e96` |
-| S7 add-agent-evaluation / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 28 | 11 | 11 | 0 | 100%（11/11） | 0 Critical/High；3 项 Low/维护项已修；FakeLlm 契约/护栏评测，非真实模型质量 | 待提交（随 S7 交付） |
+| S7 add-agent-evaluation / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 28 | 11 | 11 | 0 | 100%（11/11） | 0 Critical/High；3 项 Low/维护项已修；FakeLlm 契约/护栏评测，非真实模型质量 | `8d7075e` |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -296,6 +296,7 @@ pnpm build            vite build 通过（dist/index.html、CSS 19.35 kB、JS 26
 ## S7：add-agent-evaluation——黄金工单完整 Agent 评测与护栏（2026-12-22）
 
 - **关联变更**：`add-agent-evaluation`（OpenSpec change，S7）
+- **提交**：`8d7075e feat: add golden agent evaluation harness and guardrail metrics (S7)`（随后变更归档至 `openspec/changes/archive/2026-12-22-add-agent-evaluation/`）
 - **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
 - **preview**：`total_files=28`，其中 `reviewable_count=11`、`excluded_count=17`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档、测试文件与 lockfile 为 OCR 默认排除）
 - **coverage**：`total_files=11`（可审文件口径）、`reviewed_files=11`、`skipped_files=0`、`coverage_rate=100%`（11/11）
