@@ -11,7 +11,7 @@
 | 切片 / 日期 | 模式 | preview 总文件 | 可审文件 | 已审 | 跳过 | coverage_rate | 结论 | 提交 |
 |---|---|---|---|---|---|---|---|---|
 | S1 / 2026-12-17 | delegation / workspace | 96 | 74 | 74 | 0 | 100%（74/74） | 4 项已修，无 Critical/High 遗留 | `02db522` |
-| bootstrap 2.1–4.2 / 2026-12-22 | delegation / workspace（排除用户生成的 `docs/understand/**`、`.ua/**`） | 37 | 17 | 17 | 0 | 100%（17/17） | 0 Critical/High；5 项 Medium/Low 已修 | 随本次交付提交 |
+| bootstrap 2.1–4.2 / 2026-12-22 | delegation / workspace（排除用户生成的 `docs/understand/**`、`.ua/**`） | 37 | 17 | 17 | 0 | 100%（17/17） | 0 Critical/High；5 项 Medium/Low 已修 | `ed5f7bc` |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -53,7 +53,7 @@ pnpm test:e2e        1 suite / 1 test passed
 ## bootstrap 2.1–4.2：检索、上下文隔离、审批恢复与质量门禁（2026-12-22）
 
 - **关联变更**：`bootstrap-ticket-agent` tasks 2.1–4.2（OpenSpec apply 9/9）
-- **提交**：随本次交付提交（代码、测试、ADR、README 与本记录同次提交）
+- **提交**：`ed5f7bc feat: complete bootstrap ticket agent slices 2.1-4.2`（随后变更归档至 `openspec/changes/archive/2026-12-22-bootstrap-ticket-agent/`）
 - **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
 - **preview**：`total_files=37`，其中 `reviewable_count=17`、`excluded_count=20`（使用 `--exclude 'docs/understand/**,.ua/**'` 排除用户用 understand 工具生成的非本次变更产物；其余排除为 Markdown `unsupported_ext` 与 `*.spec.ts` `default_path`）
 - **coverage**：`total_files=17`（可审文件口径）、`reviewed_files=17`、`skipped_files=0`、`coverage_rate=100%`（17/17）
