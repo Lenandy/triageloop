@@ -24,6 +24,7 @@ import {
   type Ticket,
   type TicketAssessment,
   type ToolResult,
+  type TraceEvent,
   type TraceEventType,
 } from '../contracts';
 import type { ApprovalStore } from '../approvals';
@@ -71,6 +72,12 @@ export interface TicketAgentOptions {
   runIdFactory?: () => string;
   approvalIdFactory?: () => string;
   now?: () => Date;
+  onTraceEvent?: (notification: {
+    runId: string;
+    ticketId: string;
+    trace: RunTrace;
+    event: TraceEvent;
+  }) => void;
 }
 
 export interface AgentRunResult {
@@ -687,17 +694,26 @@ export class TicketAgent {
     type: TraceEventType,
     payload: JsonObject,
   ): Promise<void> {
-    run.trace.events.push(
-      TraceEventSchema.parse({
-        schemaVersion: SCHEMA_VERSION,
-        seq: run.trace.events.length + 1,
-        at: this.now().toISOString(),
-        type,
-        state: run.currentState,
-        payload,
-      }),
-    );
+    const event = TraceEventSchema.parse({
+      schemaVersion: SCHEMA_VERSION,
+      seq: run.trace.events.length + 1,
+      at: this.now().toISOString(),
+      type,
+      state: run.currentState,
+      payload,
+    });
+    run.trace.events.push(event);
     await this.options.runs.save(run.trace);
+    try {
+      this.options.onTraceEvent?.({
+        runId: run.runId,
+        ticketId: run.ticket.id,
+        trace: structuredClone(run.trace),
+        event: structuredClone(event),
+      });
+    } catch {
+      // Observability hooks must never break the core agent run.
+    }
   }
 
   private async moveState(

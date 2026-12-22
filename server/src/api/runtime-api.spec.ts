@@ -32,6 +32,7 @@ import {
 } from '../infra';
 import {
   FakeLlm,
+  UnavailableLlmClient,
   type FakeLlmScript,
 } from '../llm';
 import {
@@ -129,6 +130,33 @@ function scriptFor(
     ],
     diagnose: [diagnose],
   };
+}
+
+interface SseMessage {
+  event: string;
+  data: unknown;
+}
+
+function parseSse(text: string): SseMessage[] {
+  return text
+    .split(/\n\n/)
+    .map((block) => block.trim())
+    .filter((block) => block.length > 0)
+    .map((block) => {
+      let event = '';
+      const dataLines: string[] = [];
+      for (const line of block.split('\n')) {
+        if (line.startsWith('event:')) {
+          event = line.slice('event:'.length).trim();
+        } else if (line.startsWith('data:')) {
+          dataLines.push(line.slice('data:'.length).trim());
+        }
+      }
+      return {
+        event,
+        data: JSON.parse(dataLines.join('\n')) as unknown,
+      };
+    });
 }
 
 describe('Ticket runtime API', () => {
@@ -617,6 +645,140 @@ describe('Ticket runtime API', () => {
       ).toBe('closed');
     } finally {
       await appB.close();
+    }
+  });
+
+  it('streams a live run over SSE and replays the persisted trace', async () => {
+    const tempRoot = await mkdtemp(join(tmpdir(), 'triageloop-sse-'));
+    tempRoots.push(tempRoot);
+    const runtimeDir = join(tempRoot, 'runtime');
+    const seedDir = getDefaultSeedDir();
+    const docsDir = getDefaultDocsDir();
+    await resetRuntimeData({ runtimeDir, seedDir });
+
+    const service = await createDefaultTicketRuntimeService({
+      runtimeDir,
+      seedDir,
+      docsDir,
+      llm: new FakeLlm(
+        scriptFor(
+          'vpn_issue',
+          'U1005',
+          'D-1005',
+          'VPN 连不上，工号 U1005，设备 D-1005',
+          diagnoseStep({ summary: 'VPN 服务正常，重连即可。' }),
+        ),
+      ),
+      retriever: new LexicalRetriever(docChunks),
+      now: () => new Date(NOW),
+      runIdFactory: () => 'run-sse',
+      idFactory: () => 'ticket-sse',
+    });
+    const app = await createApp(service);
+    try {
+      const liveResponse = await request(app.getHttpServer())
+        .get('/tickets/T-2002/stream')
+        .expect(200)
+        .expect('Content-Type', /text\/event-stream/);
+      const liveMessages = parseSse(liveResponse.text);
+      expect(liveMessages[0]).toEqual({
+        event: 'run_started',
+        data: { runId: 'run-sse', ticketId: 'T-2002' },
+      });
+      expect(liveMessages.at(-1)?.event).toBe('result');
+      const liveTraceMessages = liveMessages.filter(
+        (message) => message.event === 'trace',
+      );
+      const resultMessage = liveMessages.at(-1);
+      if (!resultMessage) {
+        throw new Error('expected result SSE message');
+      }
+      expect(resultMessage.data).toMatchObject({
+        runId: 'run-sse',
+        ticketId: 'T-2002',
+        state: 'Closed',
+        outcome: 'resolved',
+      });
+      const resultTrace = (
+        resultMessage.data as {
+          trace: { events: Array<{ seq: number }> };
+        }
+      ).trace;
+      expect(liveTraceMessages).toHaveLength(resultTrace.events.length);
+
+      const replayResponse = await request(app.getHttpServer())
+        .get('/runs/run-sse/stream')
+        .expect(200)
+        .expect('Content-Type', /text\/event-stream/);
+      const replayMessages = parseSse(replayResponse.text);
+      expect(replayMessages.at(-1)).toEqual({
+        event: 'done',
+        data: { runId: 'run-sse', ticketId: 'T-2002' },
+      });
+      const replayTraceMessages = replayMessages.filter(
+        (message) => message.event === 'trace',
+      );
+      expect(
+        replayTraceMessages.map(
+          (message) => (message.data as { event: unknown }).event,
+        ),
+      ).toEqual(resultTrace.events);
+
+      await request(app.getHttpServer())
+        .get('/tickets/T-2002')
+        .expect(200)
+        .expect((response) => {
+          expect(response.body.status).toBe('closed');
+        });
+      await request(app.getHttpServer())
+        .get('/tickets/T-NOPE/stream')
+        .expect(404);
+      await request(app.getHttpServer())
+        .get('/runs/run-nope/stream')
+        .expect(404);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('ends the SSE stream with run_error when the LLM is not configured', async () => {
+    const tempRoot = await mkdtemp(join(tmpdir(), 'triageloop-sse-error-'));
+    tempRoots.push(tempRoot);
+    const runtimeDir = join(tempRoot, 'runtime');
+    const seedDir = getDefaultSeedDir();
+    await resetRuntimeData({ runtimeDir, seedDir });
+    const service = await createDefaultTicketRuntimeService({
+      runtimeDir,
+      seedDir,
+      docsDir: getDefaultDocsDir(),
+      llm: new UnavailableLlmClient(),
+      retriever: new LexicalRetriever(docChunks),
+      now: () => new Date(NOW),
+      runIdFactory: () => 'run-sse-error',
+    });
+    const app = await createApp(service);
+    try {
+      const response = await request(app.getHttpServer())
+        .get('/tickets/T-2002/stream')
+        .expect(200)
+        .expect('Content-Type', /text\/event-stream/);
+      const messages = parseSse(response.text);
+      expect(messages[0]?.event).toBe('run_started');
+      expect(messages.some((message) => message.event === 'trace')).toBe(true);
+      const last = messages.at(-1);
+      if (!last) {
+        throw new Error('expected run_error SSE message');
+      }
+      expect(last.event).toBe('run_error');
+      expect(last.data).toMatchObject({ statusCode: 503 });
+      expect(
+        (last.data as { message?: string }).message,
+      ).toContain('LLM_');
+      expect(
+        messages.some((message) => message.event === 'result'),
+      ).toBe(false);
+    } finally {
+      await app.close();
     }
   });
 

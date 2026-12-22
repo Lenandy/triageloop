@@ -30,7 +30,10 @@ import {
   type KnowledgeChunk,
   type Retriever,
 } from './rag';
-import { TicketRuntimeService } from './runtime';
+import {
+  InMemoryRunEventBus,
+  TicketRuntimeService,
+} from './runtime';
 import {
   createBuiltinTools,
   ToolRegistry,
@@ -114,6 +117,7 @@ export async function createDefaultTicketRuntimeService(
     }
   }
 
+  const runEventBus = new InMemoryRunEventBus();
   const agent = new TicketAgent({
     llm,
     tools,
@@ -127,6 +131,9 @@ export async function createDefaultTicketRuntimeService(
     runIdFactory: options.runIdFactory,
     approvalIdFactory: options.approvalIdFactory,
     now: options.now,
+    onTraceEvent: (notification) => {
+      runEventBus.publishTrace(notification);
+    },
   });
   const approvalService = new ApprovalService({
     store: approvals,
@@ -139,6 +146,7 @@ export async function createDefaultTicketRuntimeService(
     runs,
     agent,
     approvalService,
+    runEventBus,
     now: options.now,
     idFactory: options.idFactory,
   });

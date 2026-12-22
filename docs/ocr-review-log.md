@@ -16,6 +16,7 @@
 | S3 add-structured-output-reliability / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 26 | 8 | 8 | 0 | 100%（8/8） | 0 Critical/High；1 项 Low 已修 | `dc3b03a` |
 | S4 add-llm-runtime-and-api / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 51 | 27 | 27 | 0 | 100%（27/27） | 0 Critical/High；1 项 Low 已修；真实模型冒烟待用户配置 `.env` | `a80391d` |
 | S5 add-durable-approvals / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 44 | 20 | 20 | 0 | 100%（20/20） | 0 Critical/High；未发现问题 | `12a395e` |
+| S6 add-web-workbench / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 48 | 32 | 32 | 0 | 100%（32/32） | 0 Critical/High；2 项 Low 已修；真实模型/浏览器冒烟最后统一执行 | 待提交（随 S6 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -247,4 +248,45 @@ pnpm test:e2e         1 suite / 1 test passed
 
 - `openspec validate add-durable-approvals --strict`：valid，无问题。
 - 关键行为由测试证明：新 TicketAgent 实例 + JSON 存储跨重启恢复（批准/拒绝/修改参数）；终态 Trace 已保存但快照删除被跳过时再次恢复不重复执行动作/工单更新；工具同 `idempotencyKey` 重复调用不重复副作用；API/CLI 修改参数批准与重启后 runtime API 恢复。
+- 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。
+
+## S6：add-web-workbench——SSE 事件流与最小 React 工作台（2026-12-22）
+
+- **关联变更**：`add-web-workbench`（OpenSpec change，S6）
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=48`，其中 `reviewable_count=32`、`excluded_count=16`（使用 `--exclude 'docs/understand/**,.ua/**'` 排除用户生成产物；Markdown/OpenSpec 文档、`pnpm-lock.yaml` 与测试文件为 OCR 默认排除）
+- **coverage**：`total_files=32`（可审文件口径）、`reviewed_files=32`、`skipped_files=0`、`coverage_rate=100%`（32/32）
+- **规则来源**：`ocr delegate rule --format json` 对全部 32 个可审文件获取规则（TS/JS/TSX 代码质量与安全、React 最佳实践、异步处理、YAML 键拼写、JSON 键拼写、`package.json` 依赖规则、默认正确性/安全/测试规则）
+- **说明**：前端由子 agent（`opencode-go/minimax-m4#high`）在 `web/` 构建，主会话逐文件复核源码与 API/SSE 契约；后端 SSE 测试通过 `pnpm test` 验证，前端以 `tsc --noEmit` 与 Vite 生产构建验证（按设计不引入前端测试框架）。
+
+### 发现与处理
+
+- **Low（已修）**：`web/src/App.tsx` 与 `web/src/lib/trace.ts` 使用嵌套三元表达式（违反 OCR React/TS 规则）→ 改为独立 `switch` 辅助函数 `healthBadgeClass`/`healthLabel`/`decisionLabel`。
+- **Low（已修）**：`web/src/lib/sse.ts` 导出未被 UI 使用的 `subscribeRunReplay` 回放封装（死代码）→ 移除该封装及其导入；后端 `/runs/:runId/stream` 回放能力与集成测试保留。
+- 其余审查点：后端 `RunEventBus` 仅依赖 contracts、`TicketAgent.onTraceEvent` 异常隔离、SSE 404 前置与 `run_error` 分支、Controller 不 import `infra`；前端 EventSource 在 `result`/`run_error`/error/切换工单/卸载时立即 `close()`，审批 `modifiedArgs` 仅在批准且 JSON 与原始参数不同时发送、非法 JSON 阻止提交，无 `any`/`innerHTML`/`dangerouslySetInnerHTML`/`eval`/`var`/宽松相等，无硬编码密钥；`package.json` 版本为明确范围（`^`），未引入 Router/Redux/Zustand/UI 库。**无 Critical / High / Medium 遗留**。
+
+### 复验
+
+- 后端（`server/` 内）：
+
+```text
+pnpm typecheck        通过
+pnpm lint             通过（无警告）
+pnpm test             22 suites / 143 tests passed
+pnpm validate:data    Golden data valid: 36 cases, 10 documents.
+pnpm check:boundaries Boundary check passed: 99 source files, 13 modules, 42 module edges, 0 cycles.
+pnpm build            通过
+pnpm test:e2e         1 suite / 1 test passed
+```
+
+- 前端（`web/` 内）：
+
+```text
+pnpm typecheck        tsc --noEmit 通过
+pnpm build            vite build 通过（dist/index.html、CSS 19.35 kB、JS 261.66 kB / gzip 79.53 kB）
+```
+
+- `openspec validate add-web-workbench --strict`：valid，无问题。
+- 关键行为由测试证明：live SSE 依次输出 `run_started`、与最终 Trace 数量一致的 `trace`、`result`（`resolved/Closed`）；replay SSE 与持久化 Trace 一致并以 `done` 结束；未知 ticket/run 返回 404；未配置模型时输出 `run_started` + `trace` + `run_error(503)` 且无 `result`。
+- **延迟冒烟**：真实模型与真实浏览器端到端冒烟按用户要求最后统一执行（需用户配置 `.env`）；本轮未读取密钥、未调用真实模型或浏览器，未编造模型输出/成本。
 - 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。

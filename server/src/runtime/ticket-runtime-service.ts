@@ -22,6 +22,10 @@ import {
   RuntimeConflictError,
   RuntimeNotFoundError,
 } from './runtime-errors';
+import type {
+  RunEventBus,
+  RunTraceListener,
+} from './run-event-bus';
 
 export interface CreateTicketInput {
   id?: string;
@@ -42,6 +46,7 @@ export interface TicketRuntimeDependencies {
   runs: RunStore;
   agent: TicketAgent;
   approvalService: ApprovalService;
+  runEventBus?: RunEventBus;
   now?: () => Date;
   idFactory?: () => string;
 }
@@ -126,5 +131,15 @@ export class TicketRuntimeService {
 
   async resumeRun(runId: string): Promise<AgentRunResult> {
     return this.deps.agent.resume(runId);
+  }
+
+  subscribeToTicketEvents(
+    ticketId: string,
+    listener: RunTraceListener,
+  ): () => void {
+    if (!this.deps.runEventBus) {
+      return () => undefined;
+    }
+    return this.deps.runEventBus.subscribeTicket(ticketId, listener);
   }
 }

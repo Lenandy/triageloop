@@ -51,7 +51,16 @@ S5 `add-durable-approvals` 已完成：
 - 动作执行携带确定性 `idempotencyKey`（`runId:approvalId:tool`）并写入 Trace；`escalate`/`update_ticket` 与高风险工具对重复调用保持幂等，不重复副作用；
 - 新增 ADR 0005 与重启恢复/终态重放/参数修改/工具幂等测试。
 
-尚未实现（后续 OpenSpec change）：真实模型传输错误重试/退避与真实模型冒烟、SSE/React 工作台、完整评测 harness、SQLite、MCP/Docker、鉴权/多租户。
+S6 `add-web-workbench` 已完成（真实模型/浏览器冒烟按约定最后统一执行）：
+
+- 后端新增进程内 `RunEventBus`（`runtime`，不依赖 Nest）与 `TicketAgentOptions.onTraceEvent` 观察者：Trace 事件落盘后通知订阅者，观察者异常被隔离，不改变 FSM/工具/持久化语义；
+- 新增 SSE：
+  - `GET /tickets/:id/stream`：校验工单存在后启动运行并流式推送 `run_started` → 多条 `trace` → `result`（或 `run_error`）后关闭；未知工单建立流前返回 404；客户端断开取消订阅；
+  - `GET /runs/:runId/stream`：按序回放已持久化 Trace（`trace` → `done`），不重新执行 Agent；未知 run 返回 404；
+- 新增独立前端子项目 `web/`（React 19 + Vite + TypeScript + Tailwind CSS，仅原生 `fetch`/`EventSource`，无 Router/Redux/Zustand/UI 库）：工单列表/创建/选择、SSE 运行与实时时间线、证据引用面板（`docId#chunkId` 高亮）、审批面板（批准/拒绝/原因/修改参数 JSON → `decide` + `resume`）、RunTrace 查看器（元数据、类型筛选、payload 展开）；收到 `result`/`run_error` 立即关闭 `EventSource` 防止自动重连重复触发运行；
+- 新增 ADR 0006、后端 SSE 集成测试（live/replay/404/run_error）与前端 `typecheck`/`build` 验证。
+
+尚未实现（后续 OpenSpec change）：真实模型传输错误重试/退避、真实模型与真实浏览器冒烟（最后统一执行）、完整评测 harness、SQLite、MCP/Docker、鉴权/多租户。
 
 ## 默认场景：内部 IT 服务台（MVP）
 
@@ -95,8 +104,8 @@ MVP 只处理 3 类工单，数据全部来自本地模拟沙箱：
 
 ```text
 triageloop/
-├─ server/                 # NestJS：API/SSE + agent + tools + rag + infra 适配器
-├─ web/                    # 核心服务端与评测跑通后再加的最小工作台
+├─ server/                 # NestJS：REST/SSE + agent + tools + rag + infra 适配器
+├─ web/                    # 最小 React 工作台（React + Vite + TypeScript + Tailwind）
 ├─ data/sandbox/           # 沙箱 seed：runbook、政策、工单、用户/设备/服务
 ├─ evals/                  # 黄金工单 + 评测脚本 + reports
 ├─ docs/                   # ADR、踩坑记录、OCR 审查记录、理解关记录
@@ -122,6 +131,11 @@ pnpm --dir server test:e2e
 pnpm --dir server build
 pnpm --dir server validate:data
 pnpm --dir server check:boundaries
+
+# 前端工作台（独立 package.json / lockfile）
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web typecheck
+pnpm --dir web build
 ```
 
 检索评测（本地 GGUF 模型路径只通过命令行参数或 `EMBEDDING_MODEL_PATH` 传入，不写入仓库）：
@@ -166,9 +180,23 @@ curl -X POST http://localhost:3000/approvals/<approvalId>/decide -H "Content-Typ
 # 可选：批准时修改参数
 # -d '{"decision":"approved","decidedBy":"manager","modifiedArgs":{"userId":"U1008","reason":"verified by manager"}}'
 curl -X POST http://localhost:3000/runs/<runId>/resume
+
+# SSE：启动运行并实时推送事件（run_started/trace/result/run_error）
+curl -N http://localhost:3000/tickets/T-2002/stream
+# SSE：回放已持久化 Trace（trace/done，不重新运行）
+curl -N http://localhost:3000/runs/<runId>/stream
 ```
 
-沙箱数据说明见 [`data/sandbox/README.md`](data/sandbox/README.md)，黄金集字段与校验说明见 [`evals/golden/README.md`](evals/golden/README.md)。当前 `GET /health` 仅返回服务存活信息，业务 API / SSE 与前端将在后续切片接入。
+前端工作台（另开终端，先启动 API；Vite dev proxy 将 `/tickets`、`/approvals`、`/runs`、`/health` 转发到 `http://localhost:3000`）：
+
+```bash
+pnpm --dir web dev
+# 打开 http://localhost:5173
+```
+
+工作台包含：左侧工单列表与新建表单；右侧工单详情/对话/时间线、证据引用面板、审批 Gate 面板（批准 / 拒绝 / 原因 / 可编辑参数 JSON 后批准）与 RunTrace 查看器。真实模型与真实浏览器端到端冒烟按约定最后统一执行（需先配置 `.env`）。
+
+沙箱数据说明见 [`data/sandbox/README.md`](data/sandbox/README.md)，黄金集字段与校验说明见 [`evals/golden/README.md`](evals/golden/README.md)。`GET /health` 返回服务存活文本；业务 REST 与 SSE 接口已全部接入。
 
 ## 规划入口
 

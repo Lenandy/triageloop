@@ -14,6 +14,7 @@
 | S3 add-structured-output-reliability / 2026-12-22 | 0（局部模块讲解） | 已补充 S3 局部模块理解 | `dc3b03a` |
 | S4 add-llm-runtime-and-api / 2026-12-22 | 0（局部模块讲解） | 已补充 S4 局部模块理解 | `a80391d` |
 | S5 add-durable-approvals / 2026-12-22 | 0（局部模块讲解） | 已补充 S5 局部模块理解 | `12a395e` |
+| S6 add-web-workbench / 2026-12-22 | 0（局部模块讲解） | 已补充 S6 局部模块理解 | 待提交（随 S6 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -221,3 +222,35 @@
 2. **重复恢复为什么不重复动作**：只看 `resumeFromSnapshot` 的 `traceHasSuccessfulAction` / `traceTerminalState` 分支，解释“动作已执行但快照未删”时第二次恢复会发生什么。
 3. **修改参数如何生效**：只看 `ApprovalService.decide` 与 `resumeFromSnapshot` 的 `actionArgs = approval.args`，说明修改后的参数保存在哪里、拒绝时为什么不能带 `modifiedArgs`。
 4. **幂等键解决什么问题**：只看 `invokeTool` 与工具实现，说明同一个 `runId:approvalId:tool` 重复调用时为什么不会重复添加软件/权限/备注。
+
+## 局部模块理解：S6 add-web-workbench（2026-12-22）
+
+- **背景**：延续“一路做到底 + 局部模块讲解”；S6 在不改变现有 REST/FSM/工具/审批契约的前提下，增加 NestJS SSE 实时流与最小 React 工作台，把已有能力变成可演示、可观察的本地界面。
+- **状态**：已补充 S6 局部模块理解；前端由子 agent（`opencode-go/minimax-m4#high`）构建，主会话复核并补齐后端 SSE。
+
+### 只看这 5 个文件就懂 S6
+
+| 文件 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/runtime/run-event-bus.ts` | 进程内事件总线（core） | `InMemoryRunEventBus` 按 `ticketId` 订阅 `{runId,ticketId,trace,event}` 通知；发布时监听器异常被隔离；不 import Nest |
+| `server/src/agent/ticket-agent.ts`（`recordEvent` + `onTraceEvent`） | 观察者出口 | 每次事件保存到 `RunStore` 后调用可选 `onTraceEvent`；回调异常被吞掉，不影响运行/FSM/落盘 |
+| `server/src/api/tickets.controller.ts` + `runs.controller.ts` + `sse.ts` | SSE 路由 | `/tickets/:id/stream` 先校验存在（404 前置）→ 订阅 → `runTicket`，推 `run_started`/`trace`/`result` 或 `run_error` 后 `end`；`/runs/:runId/stream` 重放持久化 Trace 并 `done`，不重跑 Agent |
+| `web/src/App.tsx` + `web/src/lib/sse.ts` | 前端状态与流控制 | 选择/创建工单；`EventSource` 订阅运行流，收到 `result`/`run_error`/连接错误/切换/卸载立即 `close()`，避免自动重连再次触发运行 |
+| `web/src/components/ApprovalPanel.tsx` + `web/src/lib/trace.ts` | 审批与 Trace 展示 | 审批面板加载 `GET /approvals/:id`，参数 JSON 非法或非对象阻止提交；仅批准且与原 args 不同才发送 `modifiedArgs`；决定后调用 `resume`；证据引用由 `retrieval.results` 与 `diagnosis.evidenceRefs` 关联 |
+
+### 一条 S6 实时数据流
+
+1. 浏览器点击「运行工单」，`EventSource` 打开 `GET /tickets/:id/stream`（Vite dev proxy 转发到 `localhost:3000`）；
+2. Controller 先 `runtime.getTicket(id)` 校验工单，未知直接 404；随后设置 SSE headers 并先订阅 `subscribeToTicketEvents(id)`；
+3. Controller `await runtime.runTicket(id)`；Agent 每个 `state_transition`/`retrieval`/`tool_call`/`tool_result`/诊断/审批/动作/验证事件落盘后，经 `onTraceEvent` → `RunEventBus` 广播；
+4. Controller 收到首个通知时发 `run_started`，每条通知发 `trace`；运行成功发 `result`（完整 `AgentRunResult`）并 `res.end()`，异常发 `run_error {statusCode,message}`；
+5. 前端 `sse.ts` 解析 `run_started`/`trace`/`result`/`run_error`，在终态或错误时先 `close()` 再更新状态；`App` 刷新结果、Trace、工单详情与列表；
+6. 高风险工单在 `result.outcome === 'awaiting_approval'` 时渲染 `ApprovalPanel`：展示工具/参数/摘要/风险，批准/拒绝后调 `POST /approvals/:id/decide` 与 `POST /runs/:runId/resume`，用返回的最终 `AgentRunResult` 刷新界面；
+7. 刷新页面后通过 `sessionStorage` 中保存的 ticketId/runId 重新拉取列表/详情与 `GET /runs/:runId`，若 Trace 中有未决定的 `approval_requested` 则恢复审批面板；后端另有 `GET /runs/:runId/stream` 可回放持久化 Trace。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **SSE 为什么不重复运行**：只看 `web/src/lib/sse.ts` 与 `web/src/App.tsx` 的 `onResult`/`onRunError`/`onStreamError`，解释 EventSource 自动重连机制下为什么必须在收到终态或错误后立刻 `close()`。
+2. **核心为什么仍独立于 HTTP**：只看 `run-event-bus.ts`、`ticket-agent.ts` 的 `recordEvent` 与 `tickets.controller.ts`，说明观察者异常为什么不影响核心运行，以及为什么 Controller 只依赖 runtime/contracts。
+3. **审批修改参数如何到前端**：只看 `ApprovalPanel.tsx` 的 `argsState`/`handleDecide` 与后端 `s5` 的 `ApprovalService.decide`，说明何时发送 `modifiedArgs`、非法 JSON 为什么不发请求、拒绝为什么不带参数修改。
+4. **回放为什么不产生副作用**：只看 `runs.controller.ts` 的 `streamRun` 与 `runtime.getRun`，说明 `/runs/:runId/stream` 为什么只读持久化 Trace、未知 run 为什么在建立流前返回 404。
