@@ -23,4 +23,4 @@
 - [x] 4.3 API/CLI 测试：修改参数批准执行、拒绝带 modifiedArgs 400/`INVALID_INPUT`、重启后的 runtime/API 恢复（如适用）
 - [x] 4.4 写 `docs/adr/0005-durable-approvals.md`，更新 README；跑全量门禁 + `openspec validate add-durable-approvals --strict`
 - [x] 4.5 OCR delegation 审查并修复问题，追加 S5 报告到 `docs/ocr-review-log.md`、S5 局部模块理解到 `docs/understanding-gates.md`
-- [ ] 4.6 提交推送并归档 `add-durable-approvals`，同步主规格（新增 `durable-approvals`，更新 `guarded-resolution`），更新 `HANDOFF.md`
+- [x] 4.6 提交推送并归档 `add-durable-approvals`，同步主规格（新增 `durable-approvals`，更新 `guarded-resolution`），更新 `HANDOFF.md`

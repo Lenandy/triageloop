@@ -15,7 +15,7 @@
 | S2 add-rag-retrieval / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 41 | 19 | 19 | 0 | 100%（19/19） | 0 Critical/High；2 项 Low 已修；真实检索报告已产出 | `4ead5ab` |
 | S3 add-structured-output-reliability / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 26 | 8 | 8 | 0 | 100%（8/8） | 0 Critical/High；1 项 Low 已修 | `dc3b03a` |
 | S4 add-llm-runtime-and-api / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 51 | 27 | 27 | 0 | 100%（27/27） | 0 Critical/High；1 项 Low 已修；真实模型冒烟待用户配置 `.env` | `a80391d` |
-| S5 add-durable-approvals / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 44 | 20 | 20 | 0 | 100%（20/20） | 0 Critical/High；未发现问题 | 待提交（随 S5 交付） |
+| S5 add-durable-approvals / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 44 | 20 | 20 | 0 | 100%（20/20） | 0 Critical/High；未发现问题 | `12a395e` |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -220,6 +220,7 @@ pnpm test:e2e         1 suite / 1 test passed
 ## S5：add-durable-approvals——暂停快照、跨重启恢复与幂等（2026-12-22）
 
 - **关联变更**：`add-durable-approvals`（OpenSpec change，S5）
+- **提交**：`12a395e feat: persist approvals, support modified args and idempotent resume (S5)`（随后变更归档至 `openspec/changes/archive/2026-12-22-add-durable-approvals/`）
 - **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
 - **preview**：`total_files=44`，其中 `reviewable_count=20`、`excluded_count=24`（使用 `--exclude 'docs/understand/**,.ua/**'` 排除用户生成产物；其余为 Markdown/OpenSpec 文档 `unsupported_ext` 与 `*.spec.ts` 等 `default_path`）
 - **coverage**：`total_files=20`（可审文件口径）、`reviewed_files=20`、`skipped_files=0`、`coverage_rate=100%`（20/20）
