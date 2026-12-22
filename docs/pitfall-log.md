@@ -38,3 +38,13 @@
 - **验证**：`pnpm validate:data` 输出 `Golden data valid: 36 cases, 10 documents.`。
 - **预防**：跨目录运行 TS 脚本时显式传 `--project`，不要让工具按脚本位置猜测 tsconfig；业务源码保持严格 `tsc --noEmit`，脚本入口可使用 `--transpile-only` 提速。
 - **60 秒 STAR**：Situation：黄金集校验脚本放在 `evals/`，在 TS 6 + ts-node 下无法编译；Task：让校验命令稳定运行且不破坏 server 的严格类型检查；Action：为 `validate:data` 显式指定 `--project tsconfig.json --transpile-only`；Result：校验通过并输出 36 条用例、10 份文档。
+
+## 2026-12-22：pnpm 安装 node-llama-cpp 报 ERR_PNPM_IGNORED_BUILDS
+
+- **现象原文**：`Error: ERR_PNPM_IGNORED_BUILDS ... Ignored build scripts: node-llama-cpp@3.22.4 ... Run "pnpm approve-builds" to pick which dependencies should be allowed to run scripts.`
+- **上下文**：Windows；Node 26.15.0；pnpm 12.5.1；`pnpm add node-llama-cpp@^3.22.4`（已被用户批准的新增依赖）；不涉及 prompt/模型密钥。
+- **根因**：pnpm 12 默认阻止未显式放行的依赖构建脚本；`node-llama-cpp` 需要 postinstall 配置本地推理二进制，`pnpm-workspace.yaml` 自动写入的 `allowBuilds` 仍是占位提示值。
+- **修复**：在 `server/pnpm-workspace.yaml` 将 `node-llama-cpp` 明确设为 `true`，执行 `pnpm install`；postinstall 输出“未找到 GPU 预编译二进制，回退 no GPU”，但 CPU 模式可正常加载本地 GGUF。
+- **验证**：使用本机 `bge-small-zh-v1.5-f16.gguf` 加载并生成 512 维向量，`账号被锁了，工号 U1008` 与账号锁定 runbook 余弦约 0.6355、与无关查询约 0.3758；`pnpm eval:retrieval` 成功输出真实报告。
+- **预防**：pnpm 12 安装带 postinstall 的原生依赖前先确认并只放行该包；模型加载慢/有 tokenizer 警告时先验证维度与相似度排序，再把推理运行时放在 `infra` 适配器并懒加载，避免单测依赖本地模型。
+- **60 秒 STAR**：Situation：S2 需要本地 GGUF embedding，但 pnpm 拦截 node-llama-cpp 构建脚本；Task：在最小放行范围内让本地模型适配器可用；Action：只放行 `node-llama-cpp` 并重新安装，实测 512 维向量与相似度排序；Result：真实模型评测成功产出可复现报告。

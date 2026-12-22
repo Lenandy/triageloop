@@ -12,6 +12,7 @@
 |---|---|---|---|---|---|---|---|---|
 | S1 / 2026-12-17 | delegation / workspace | 96 | 74 | 74 | 0 | 100%（74/74） | 4 项已修，无 Critical/High 遗留 | `02db522` |
 | bootstrap 2.1–4.2 / 2026-12-22 | delegation / workspace（排除用户生成的 `docs/understand/**`、`.ua/**`） | 37 | 17 | 17 | 0 | 100%（17/17） | 0 Critical/High；5 项 Medium/Low 已修 | `ed5f7bc` |
+| S2 add-rag-retrieval / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 41 | 19 | 19 | 0 | 100%（19/19） | 0 Critical/High；2 项 Low 已修；真实检索报告已产出 | 待提交（随 S2 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -89,4 +90,51 @@ pnpm test:e2e         1 suite / 1 test passed
 ```
 
 - 额外手工验证（临时 `TRIAGELOOP_RUNTIME_DIR`）：`reset` 两次后模拟 Trace 仍保留（`keep-after-default=True`）；`reset --all` 后模拟 Trace 被清除（`keep-after-all=False`），仅重建 `sandbox.json`、`tickets.json`、`approvals.json`。
+- 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。
+
+## S2：add-rag-retrieval——BM25、本地 GGUF 混合检索与检索评测（2026-12-22）
+
+- **关联变更**：`add-rag-retrieval`（OpenSpec change，S2）
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=41`，其中 `reviewable_count=19`、`excluded_count=22`（使用 `--exclude 'docs/understand/**,.ua/**'` 排除用户用 understand 工具生成的非本次变更产物；其余排除为 Markdown/`openspec` 文档 `unsupported_ext` 与 `*.spec.ts` 等 `default_path`）
+- **coverage**：`total_files=19`（可审文件口径）、`reviewed_files=19`、`skipped_files=0`、`coverage_rate=100%`（19/19）
+- **规则来源**：`ocr delegate rule --format json` 对全部 19 个可审文件获取规则（`package.json` 依赖规则、YAML 键拼写、JSON 键拼写、TS/JS 代码质量与安全规则）
+- **说明**：`.spec.ts` 测试文件由 OCR 默认排除，未计入 coverage；测试已由人工审查并通过 `pnpm test` / `test:e2e` 验证。
+
+### 发现与处理
+
+| # | 路径:行 | 严重度 | 类别 | 问题 | 处理 | 状态 |
+|---|---|---|---|---|---|---|
+| 1 | `server/src/rag/retrieval-metrics.ts:34` | Low | correctness / 健壮性 | `computeRetrievalMetrics` 最初直接对传入的 retrievedDocIds 切片，若调用方传入重复文档 ID 会把重复项当作多个名次 | 先按首次出现去重再取 top-K，并补重复文档 ID 的边界单测 | 已修复 |
+| 2 | `server/src/rag/lexical-retriever.ts:18`、`evals/evaluate-retrieval.ts:233` | Low | maintainability | `LexicalRetriever` 缺少稳定 `id`，评测脚本手写 `'lexical-overlap-v1'` 字符串，存在与实际实现漂移风险 | 为 `LexicalRetriever` 增加 `readonly id = 'lexical-overlap-v1'`，评测脚本改用 `lexical.id` | 已修复 |
+
+- **延迟项**：无。
+- **Critical/High 遗留**：无。
+- **观察记录（非缺陷）**：本机真实 GGUF 模型报告显示 hybrid-gguf 的 MRR（0.7796）低于 BM25（0.9086），Recall@5 两者均为 1.0000；这反映当前小黄金集以关键词型查询为主且 RRF 权重尚未调优，已如实记录在报告与 ADR 0002，不在 S2 内擅自调参修饰结果。
+
+### 修复后复验
+
+- 再次执行 `ocr delegate preview --format json --exclude 'docs/understand/**,.ua/**'`：`mode=workspace total=41 reviewable=19 excluded=22`；对 4 个受影响文件重新获取规则并复审，确认问题关闭，无新增问题。
+- 复跑命令（`server/` 内）：
+
+```text
+pnpm typecheck        通过
+pnpm lint             通过（无警告）
+pnpm test             16 suites / 92 tests passed
+pnpm validate:data    Golden data valid: 36 cases, 10 documents.
+pnpm check:boundaries Boundary check passed: 75 source files, 11 modules, 21 module edges, 0 cycles.
+pnpm build            通过
+pnpm test:e2e         1 suite / 1 test passed
+```
+
+- 检索评测（真实本机 GGUF `bge-small-zh-v1.5-f16.gguf`，报告 `evals/reports/retrieval-report.json`，36 条中 31 条可评、5 条无文档标签跳过，dataset sha256 前 8 位 `c30424ec`）：
+
+```text
+lexical:              Recall@5=0.9677, MRR=0.8118
+bm25:                 Recall@5=1.0000, MRR=0.9086
+hybrid-deterministic: Recall@5=1.0000, MRR=0.8925
+hybrid-gguf:          Recall@5=1.0000, MRR=0.7796
+```
+
+- 不带模型路径运行时验证：仅输出 lexical / bm25 / hybrid-deterministic，`hybrid-gguf` 记录跳过原因，不生成虚假指标。
 - 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。

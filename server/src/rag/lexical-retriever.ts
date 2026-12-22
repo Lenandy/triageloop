@@ -5,6 +5,10 @@ import {
 import type { KnowledgeChunk } from './knowledge';
 import { LEXICAL_RETRIEVER_NOTE } from './knowledge';
 import type { RetrievalOptions, Retriever } from './retriever';
+import { truncateEvidenceSnippet } from './text';
+import { tokenizeText } from './tokenizer';
+
+export { tokenizeText as tokenizeForLexicalSearch }; // backward-compatible alias
 
 const DEFAULT_TOP_K = 5;
 const DEFAULT_MIN_SCORE = 0.2;
@@ -22,6 +26,7 @@ export interface LexicalRetrieverOptions {
  * hybrid retriever in the next slice.
  */
 export class LexicalRetriever implements Retriever {
+  readonly id = 'lexical-overlap-v1';
   readonly note = LEXICAL_RETRIEVER_NOTE;
   private readonly chunks: KnowledgeChunk[];
   private readonly defaultTopK: number;
@@ -43,7 +48,7 @@ export class LexicalRetriever implements Retriever {
     query: string,
     options: RetrievalOptions = {},
   ): Promise<RetrievedEvidence[]> {
-    const queryTokens = new Set(tokenizeForLexicalSearch(query));
+    const queryTokens = new Set(tokenizeText(query));
     if (queryTokens.size === 0) {
       return [];
     }
@@ -56,7 +61,7 @@ export class LexicalRetriever implements Retriever {
 
     const scored = this.chunks
       .map((chunk) => {
-        const chunkTokens = new Set(tokenizeForLexicalSearch(chunk.text));
+        const chunkTokens = new Set(tokenizeText(chunk.text));
         let overlap = 0;
         for (const token of queryTokens) {
           if (chunkTokens.has(token)) {
@@ -94,7 +99,10 @@ export class LexicalRetriever implements Retriever {
         chunkId: item.chunk.chunkId,
         title: item.chunk.title,
         docType: item.chunk.docType,
-        snippet: truncateSnippet(item.chunk.text, this.snippetMaxChars),
+        snippet: truncateEvidenceSnippet(
+          item.chunk.text,
+          this.snippetMaxChars,
+        ),
         score: Number(item.score.toFixed(4)),
       });
       if (results.length >= topK) {
@@ -105,29 +113,4 @@ export class LexicalRetriever implements Retriever {
   }
 }
 
-export function tokenizeForLexicalSearch(text: string): string[] {
-  const lower = text.toLowerCase();
-  const tokens: string[] = [];
-  const asciiWords = lower.match(/[a-z0-9_]+/g) ?? [];
-  tokens.push(...asciiWords);
 
-  const cjkRuns = lower.match(/[\u3400-\u9fff]+/g) ?? [];
-  for (const run of cjkRuns) {
-    if (run.length === 1) {
-      tokens.push(run);
-      continue;
-    }
-    for (let index = 0; index < run.length - 1; index += 1) {
-      tokens.push(run.slice(index, index + 2));
-    }
-  }
-  return tokens;
-}
-
-function truncateSnippet(text: string, maxChars: number): string {
-  const trimmed = text.trim();
-  if (trimmed.length <= maxChars) {
-    return trimmed;
-  }
-  return `${trimmed.slice(0, Math.max(0, maxChars - 1))}…`;
-}

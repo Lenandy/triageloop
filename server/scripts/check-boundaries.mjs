@@ -28,6 +28,10 @@ const CORE_FORBIDDEN_SPECIFIERS = [
     reason: 'core must not import database drivers',
   },
   {
+    pattern: /^node-llama-cpp(\/|$)/,
+    reason: 'core must not import the local inference runtime',
+  },
+  {
     pattern: /^(express|fastify|koa)$/,
     reason: 'core must not import HTTP frameworks',
   },

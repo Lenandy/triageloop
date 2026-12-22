@@ -10,6 +10,7 @@
 | --------------- | ------ | ------ | --------- |
 | S1 / 2026-12-17 | 5      | 待回答 | `02db522` |
 | bootstrap 2.1–4.2 / 2026-12-22 | 0（改为局部模块讲解） | 已补充局部模块理解 | `ed5f7bc` |
+| S2 add-rag-retrieval / 2026-12-22 | 0（局部模块讲解） | 已补充 S2 局部模块理解 | 待提交（随 S2 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -80,3 +81,39 @@
 3. **检索引用**：只看 `agent/citation-validator.ts`，说出 `RB-ACC-001#c1` 和 `RB-ACC-001` 哪个能通过校验，以及 `resolve` 但无引用时系统怎么处理。
 4. **审批恢复**：只看 `agent/ticket-agent.ts` 的 `AwaitApproval` 分支和 `resume`，说出为什么同一个 run 不能恢复两次、拒绝时为什么沙箱不变。
 5. **持久化与重置**：只看 `infra/reset-runtime.ts` 与 `infra/json-run-store.ts`，说出默认 `reset` 与 `--all` 的区别、空/损坏 Trace 文件会报什么错误。
+
+## 局部模块理解：S2 add-rag-retrieval（2026-12-22）
+
+- **背景**：延续“一路做到底 + 局部模块理解”，不要求一次性回答；S2 只增加检索策略与评测，不改状态机/工具/审批。
+- **状态**：已补充 S2 局部模块讲解。
+
+### 只看这 6 个文件就懂 S2
+
+| 文件 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/rag/tokenizer.ts` | 共享确定性分词 | ASCII 小写词 + 中文二元组；`LexicalRetriever`、`Bm25Retriever`、确定性 embedding 都复用它 |
+| `server/src/rag/bm25-retriever.ts` | BM25 基线 | 统计词频/文档频率/平均长度；`k1=1.5`、`b=0.75`；分数降序 + `docId#chunkId` 稳定排序 + 去重 |
+| `server/src/rag/deterministic-embedding.ts` | 测试用 512 维哈希 embedding | FNV-1a 特征哈希 + L2 归一化；**不是语义模型**，只用于单测和离线可重复性 |
+| `server/src/rag/vector-index.ts` | 本地内存向量索引 | 第一次查询时懒加载并缓存 chunk 向量；余弦相似度；默认阈值 0.45；过滤低相关候选 |
+| `server/src/rag/hybrid-retriever.ts` | 混合检索融合 | 同时取 BM25 与向量候选；按 `docId#chunkId` 去重；加权 RRF（k=60，权重 0.5/0.5）；最终分数归一化到 0..1 |
+| `server/src/infra/llama-embedding-provider.ts` | 真实本地 GGUF 适配器 | 懒加载 `node-llama-cpp`；路径来自参数或 `EMBEDDING_MODEL_PATH`；默认 512 维；`dispose()` 释放；缺失路径明确报错 |
+| `evals/evaluate-retrieval.ts` | 离线检索评测 | 读黄金集 → 拼查询 → 跑各策略 → 用 `computeRetrievalMetrics` 算 Recall@5 / MRR → 写 `evals/reports/retrieval-report.json` |
+
+### 一条 S2 数据流
+
+1. `loadSandboxDocs` 把 10 份文档切成 chunks；
+2. `tokenizeText` 把 query/chunk 转成词项；
+3. `Bm25Retriever` 用 BM25 打分排序；`VectorIndex` 用 `EmbeddingProvider` 生成向量并按余弦相似度排序；
+4. `HybridRetriever` 把两路候选按排名做 RRF 融合、去重、阈值过滤；
+5. `evaluate-retrieval.ts` 对每条黄金工单用 `buildRetrievalQuery` 生成查询，取 top5 中**去重后的文档 ID**，交给 `computeRetrievalMetrics`：
+   - `relevant_doc_ids=[]` 的用例计入 `skippedCases`，不进分母；
+   - Recall@5 = 有任一相关文档进 top5 的可评用例比例；
+   - MRR = 首个相关文档排名倒数的平均值；
+6. 报告记录数据集 SHA-256、总数/可评/跳过、策略名、模型标识（只记文件名，不含本地绝对路径）与实际数字。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **会不会返回不相关文档**：只看 `hybrid-retriever.ts` 与 `vector-index.ts`，解释无 BM25 命中且向量低于阈值时为什么返回 `[]`。
+2. **真实模型在哪一层**：只看 `rag/index.ts`、`infra/llama-embedding-provider.ts` 与 `check-boundaries.mjs`，说出为什么 `rag` 不能 import `node-llama-cpp`、为什么真实模型必须放在 `infra` 且懒加载。
+3. **指标怎么算**：只看 `retrieval-metrics.ts`，说明为什么 36 条里只评 31 条、重复 retrievedDocId 为什么要先去重再取 top5。
+4. **怎么复现评测**：只看 `evaluate-retrieval.ts` 的 `parseCliOptions` 与 main，说明不传 `--model-path` 时报告里会少哪个策略、为什么不能编造它的指标。

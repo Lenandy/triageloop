@@ -1,2 +1,3 @@
 allowBuilds:
   '@parcel/watcher': true
+  node-llama-cpp: true

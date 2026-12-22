@@ -11,6 +11,7 @@
     "reset": "ts-node --transpile-only src/cli/reset.ts",
     "reset:sandbox": "ts-node --transpile-only src/cli/reset.ts",
     "validate:data": "ts-node --transpile-only --project tsconfig.json ../evals/validate-golden.ts",
+    "eval:retrieval": "ts-node --transpile-only --project tsconfig.json ../evals/evaluate-retrieval.ts",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
@@ -29,6 +30,7 @@
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",
     "@nestjs/platform-express": "^12.0.1",
+    "node-llama-cpp": "^3.22.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "zod": "^4.6.7"

@@ -16,7 +16,14 @@
 - RunTrace 落盘（prompt/schema 版本、模型、检索、工具、诊断、审批、动作、验证、usage/延迟），FakeLlm 的 token/成本明确记录为 `null`；
 - 质量门禁：typecheck / lint / test / e2e / build / 数据校验 / 模块边界检查。
 
-尚未实现（后续 OpenSpec change）：BM25 + embedding 混合检索与 Recall@5/MRR 评测、真实模型（AI SDK）、结构化输出修复重试链、跨进程审批恢复与幂等加固、完整评测 harness、REST/SSE、React 工作台、SQLite、MCP/Docker。
+S2 `add-rag-retrieval` 已完成：
+
+- 共享分词器 + `Bm25Retriever`（`k1=1.5`、`b=0.75`），保留 `LexicalRetriever` 作为对照；
+- `EmbeddingProvider` 端口、`DeterministicEmbeddingProvider`（单测用特征哈希）与本地 `LlamaGgufEmbeddingProvider`（经用户批准的 `node-llama-cpp` 懒加载本地 GGUF，不需要 Ollama 或密钥）；
+- `VectorIndex`（内存懒加载向量索引、余弦相似度、阈值）与 `HybridRetriever`（BM25 + 向量加权 RRF、去重、阈值过滤）；
+- 离线检索评测 `evals/evaluate-retrieval.ts` 与真实报告 `evals/reports/retrieval-report.json`（Recall@5 / MRR）。
+
+尚未实现（后续 OpenSpec change）：真实模型（AI SDK）、结构化输出修复重试链、跨进程审批恢复与幂等加固、完整评测 harness、REST/SSE、React 工作台、SQLite、MCP/Docker。
 
 ## 默认场景：内部 IT 服务台（MVP）
 
@@ -47,7 +54,7 @@ MVP 只处理 3 类工单，数据全部来自本地模拟沙箱：
 
 | 指标 | 当前值 |
 |---|---|
-| 检索 Recall@5 / MRR | 待评测 |
+| 检索 Recall@5 / MRR | BM25：1.0000 / 0.9086；Hybrid-GGUF：1.0000 / 0.7796（31 条可评，5 条无文档标签跳过，详见报告） |
 | 分类准确率 | 待评测 |
 | 预期动作 / 任务成功率 | 待评测 |
 | 审批正确率 | 待评测 |
@@ -87,6 +94,16 @@ pnpm --dir server test:e2e
 pnpm --dir server build
 pnpm --dir server validate:data
 pnpm --dir server check:boundaries
+```
+
+检索评测（本地 GGUF 模型路径只通过命令行参数或 `EMBEDDING_MODEL_PATH` 传入，不写入仓库）：
+
+```bash
+# 不传模型路径：只评测 lexical / bm25 / hybrid-deterministic，并记录 hybrid-gguf 跳过原因
+pnpm --dir server eval:retrieval
+
+# 传入本地 GGUF 路径：额外评测 hybrid-gguf，并写出 evals/reports/retrieval-report.json
+pnpm --dir server eval:retrieval --model-path "<本地 bge-small-zh-v1.5-f16.gguf 路径>"
 ```
 
 沙箱重置（默认保留 `.data/runtime/traces/` 历史 Trace；`reset:sandbox` 与 `reset` 等价）：

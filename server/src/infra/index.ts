@@ -11,3 +11,4 @@ export * from './in-memory-approval-store';
 export * from './json-approval-store';
 export * from './in-memory-run-store';
 export * from './json-run-store';
+export * from './llama-embedding-provider';
