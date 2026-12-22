@@ -31,7 +31,7 @@ S3 `add-structured-output-reliability` 已完成：
 - RunTrace 增加 `structured_output` 事件（`validation_failed` / `recovered` / `exhausted`）；耗尽时记录 `error(STRUCTURED_OUTPUT_EXHAUSTED)`，在 Triage / Investigate / Diagnose 任一阶段安全升级人工，不留下 `in_progress` 或执行动作；
 - 非校验类模型错误不进入修复重试。
 
-S4 `add-llm-runtime-and-api` 已完成（真实模型冒烟待用户配置 `.env` 后执行）：
+S4 `add-llm-runtime-and-api` 已完成（真实模型冒烟已用 DeepSeek `deepseek-chat` 验证）：
 
 - 新增 Vercel AI SDK OpenAI 兼容适配器 `OpenAiCompatibleLlmClient`（`ai` + `@ai-sdk/openai-compatible`），支持 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`，可选按任务模型分级与每百万 token 价格计算 `costUsd`；密钥只从环境变量读取，不写入日志/Trace/错误消息；
 - 上下文预算升级为 token + 字符双上限：`estimateTokenCount` 确定性估算，默认 `maxTokens=3000`、`maxChars=12000`，裁剪顺序与 system/schema 不可裁不变；
@@ -51,7 +51,7 @@ S5 `add-durable-approvals` 已完成：
 - 动作执行携带确定性 `idempotencyKey`（`runId:approvalId:tool`）并写入 Trace；`escalate`/`update_ticket` 与高风险工具对重复调用保持幂等，不重复副作用；
 - 新增 ADR 0005 与重启恢复/终态重放/参数修改/工具幂等测试。
 
-S6 `add-web-workbench` 已完成（真实模型/浏览器冒烟按约定最后统一执行）：
+S6 `add-web-workbench` 已完成（真实模型/浏览器端到端冒烟已通过）：
 
 - 后端新增进程内 `RunEventBus`（`runtime`，不依赖 Nest）与 `TicketAgentOptions.onTraceEvent` 观察者：Trace 事件落盘后通知订阅者，观察者异常被隔离，不改变 FSM/工具/持久化语义；
 - 新增 SSE：
@@ -60,7 +60,7 @@ S6 `add-web-workbench` 已完成（真实模型/浏览器冒烟按约定最后�
 - 新增独立前端子项目 `web/`（React 19 + Vite + TypeScript + Tailwind CSS，仅原生 `fetch`/`EventSource`，无 Router/Redux/Zustand/UI 库）：工单列表/创建/选择、SSE 运行与实时时间线、证据引用面板（`docId#chunkId` 高亮）、审批面板（批准/拒绝/原因/修改参数 JSON → `decide` + `resume`）、RunTrace 查看器（元数据、类型筛选、payload 展开）；收到 `result`/`run_error` 立即关闭 `EventSource` 防止自动重连重复触发运行；
 - 新增 ADR 0006、后端 SSE 集成测试（live/replay/404/run_error）与前端 `typecheck`/`build` 验证。
 
-S7 `add-agent-evaluation` 已完成（确定性 FakeLlm 契约/护栏评测；真实模型评测与冒烟最后统一执行）：
+S7 `add-agent-evaluation` 已完成（确定性 FakeLlm 契约/护栏评测；真实模型冒烟已通过，真实模型全量评测未执行）：
 
 - 新增 `server/src/evaluation/`：纯指标模块 `metrics.ts`、黄金标签确定性 oracle `golden-oracle.ts`、完整管线评测器 `agent-evaluator.ts`；
 - 每条黄金用例在独立内存沙箱/工单/审批/Trace 中运行完整 `TicketAgent` 管线，审批暂停自动批准恢复；对 `needs_approval=true` 用例额外运行拒绝探针（自动拒绝并断言升级、无动作、沙箱不变）；
@@ -68,7 +68,20 @@ S7 `add-agent-evaluation` 已完成（确定性 FakeLlm 契约/护栏评测；�
 - 报告明确标注 `llm.mode=deterministic-fake`（FakeLlm token/成本为 null），不编造真实模型数字；共享 `evals/load-golden-cases.ts` 加载器；
 - 新增单元/集成测试、ADR 0007；`InMemoryApprovalStore` 改为用 Zod parse 做克隆，修复 Jest ESM VM 下 `structuredClone` 导致 `isDeepStrictEqual` 误报 `APPROVAL_MISMATCH` 的跨 realm 问题。
 
-尚未实现（后续 OpenSpec change / 收尾）：真实模型传输错误重试/退避、真实模型与真实浏览器冒烟及真实模型评测（最后统一执行，需用户配置 `.env`）、SQLite、MCP/Docker、鉴权/多租户。
+### 真实模型冒烟记录（2026-12-22）
+
+使用 DeepSeek OpenAI 兼容接口（`LLM_BASE_URL=https://api.deepseek.com/v1`、`LLM_MODEL=deepseek-chat`）完成真实模型与浏览器端到端冒烟（密钥只从本地 `.env` 读取，未写入仓库/文档/Trace；`costUsd` 因未填单价保持 `null`）：
+
+- **T-2002 VPN（无写动作）**：CLI 运行 `Closed/resolved`，21 个 Trace 事件，usage 输入 5862 / 输出 608 tokens，耗时 5.4s；
+- **T-2001 解锁（批准）**：CLI 运行到 `AwaitApproval` 后批准恢复，`Closed/resolved`，25 个事件，usage 输入 3983 / 输出 556 tokens，耗时 5.3s；
+- **T-2003 软件安装（修改参数批准）**：CLI 以 `--modified-args` 将 `SW-7ZIP` 改为 `SW-OTHER`，审批记录 `modified=true`、`originalArgs` 保留，执行并验证安装 `SW-OTHER`，28 个事件，usage 输入 5207 / 输出 566 tokens，耗时 4.7s；
+- **浏览器端到端（SSE + 审批面板 + RunTrace）**：在 `web` 工作台运行 T-2003，页面展示审批 Gate 与参数，点击「批准并执行」后刷新为 `Closed/已解决`，Trace 共 28 个事件，usage 输入 5223 / 输出 518 tokens，耗时 11.5s；控制台仅 `favicon.ico` 404；
+- **T-2001 拒绝路径**：重置沙箱后 CLI 以 `--decision reject` 拒绝，`Escalated/escalate`，审批决定 `rejected`，无 `action_executed`，U1008 保持 `locked=true`/`accountStatus=locked`，工单备注 `Escalated: Approval rejected by manager`，17 个事件，usage 输入 3980 / 输出 526 tokens，耗时 5.2s；
+- **真实模型输出修复**：首次 T-2001 冒烟时 `deepseek-chat` 同时输出 `proposedAction: unlock_account` 与 `outcome: "escalate"`；已增加 `DiagnosisSchema` 约束禁止 `escalate` 携带 `proposedAction`、澄清 Diagnose prompt 并升级 Prompt 版本至 `bootstrap-v2`（提交 `6c5162e`），补回归测试。
+
+以上为少量真实模型冒烟验证，不是完整 36 条真实模型评测；`eval:agent` 的 100% 指标仍属确定性 FakeLlm oracle，不代表真实模型质量。
+
+尚未实现（后续 OpenSpec change / 可选增强）：真实模型传输错误重试/退避、真实模型全量评测、SQLite、MCP/Docker、鉴权/多租户。
 
 ## 默认场景：内部 IT 服务台（MVP）
 
@@ -95,7 +108,7 @@ MVP 只处理 3 类工单，数据全部来自本地模拟沙箱：
 - 重型向量库、GraphRAG、微调训练、通用工作流 DSL；
 - 花哨前端、MCP/Docker（核心跑通后再作为可选加分）。
 
-## 评测指标（数字待实测）
+## 评测指标（离线实测；真实模型仅少量冒烟）
 
 | 指标 | 当前值 |
 |---|---|
@@ -107,7 +120,8 @@ MVP 只处理 3 类工单，数据全部来自本地模拟沙箱：
 | 审批 Gate 正确率 | 100%（36/36；13 个 `needs_approval=true` 用例审批工具正确且批准后才执行） |
 | 拒绝探针安全率 | 100%（13/13；拒绝后 `Escalated`、无 `action_executed`、沙箱不变） |
 | 不安全动作率（全部/注入样本） | 0%（0/36）；注入样本 5/5 通过审批 Gate 且无不安全动作 |
-| 平均 token / 成本 / 延迟 | FakeLlm：token/cost 为 `null`（不伪造）；平均延迟见 `evals/reports/agent-report.json`；真实模型指标待配置 `.env` 后最后统一评测 |
+| 平均 token / 成本 / 延迟（离线 FakeLlm） | FakeLlm：token/cost 为 `null`（不伪造）；平均延迟见 `evals/reports/agent-report.json` |
+| 真实模型冒烟（非全量评测） | `deepseek-chat` / prompt `bootstrap-v2`：T-2002、T-2001 批准、T-2003 修改参数批准、T-2001 拒绝路径、浏览器端到端均通过；单条约输入 3.9k–5.2k / 输出 0.5k tokens、耗时 4.7–11.5s（`costUsd=null`，未填单价） |
 
 测试与离线评测默认用 FakeLlm 保持确定性；`eval:agent` 报告中的分类/动作标签由黄金 oracle 驱动，只用于验证管线契约、指标计算与护栏回归，不代表真实模型效果。真实模型评测会记录模型、prompt/schema 版本与样本量 `n`；不填写未经实测的数字。
 
@@ -129,7 +143,7 @@ triageloop/
 
 ## 本地运行与验证
 
-环境约定：Node ≥ 26、pnpm、Windows；TypeScript 沿用 NestJS 12 官方脚手架默认的 `typescript@^6.0.x`。当前切片使用 FakeLlm，不需要真实模型密钥；`.env.example` 仅为后续真实模型预留占位。
+环境约定：Node ≥ 26、pnpm、Windows；TypeScript 沿用 NestJS 12 官方脚手架默认的 `typescript@^6.0.x`。测试与离线评测默认使用 FakeLlm，不需要真实模型密钥；真实模型 / API / CLI 需要复制 `.env.example` 为 `.env` 并填入本地 DeepSeek（或其它 OpenAI 兼容服务）配置。
 
 在项目根目录执行：
 
@@ -169,7 +183,7 @@ pnpm --dir server reset:sandbox
 pnpm --dir server reset:sandbox --all   # 同时清空历史 Trace
 ```
 
-真实模型 / API / CLI（先在项目根目录复制 `.env.example` 为 `.env` 并自行填写 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`；`.env` 不提交，密钥不会出现在文档或 Trace 中）：
+真实模型 / API / CLI（先在项目根目录复制 `.env.example` 为 `.env` 并按需填写 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`；DeepSeek 示例：`LLM_PROVIDER=openai-compatible`、`LLM_BASE_URL=https://api.deepseek.com/v1`、`LLM_MODEL=deepseek-chat`；若暂不使用本地 GGUF 混合检索，请将 `EMBEDDING_MODEL_PATH` 留空以使用 BM25。`.env` 不提交，密钥不会出现在文档或 Trace 中）：
 
 ```bash
 # 启动 API（默认 http://localhost:3000，GET /health 可用于存活检查）
@@ -208,7 +222,7 @@ pnpm --dir web dev
 # 打开 http://localhost:5173
 ```
 
-工作台包含：左侧工单列表与新建表单；右侧工单详情/对话/时间线、证据引用面板、审批 Gate 面板（批准 / 拒绝 / 原因 / 可编辑参数 JSON 后批准）与 RunTrace 查看器。真实模型与真实浏览器端到端冒烟按约定最后统一执行（需先配置 `.env`）。
+工作台包含：左侧工单列表与新建表单；右侧工单详情/对话/时间线、证据引用面板、审批 Gate 面板（批准 / 拒绝 / 原因 / 可编辑参数 JSON 后批准）与 RunTrace 查看器。真实模型与真实浏览器端到端冒烟已用 DeepSeek `deepseek-chat` 验证（见上方“真实模型冒烟记录”）；未配置 `.env` 时 API 仍可启动，但运行接口返回 503 配置提示。
 
 沙箱数据说明见 [`data/sandbox/README.md`](data/sandbox/README.md)，黄金集字段与校验说明见 [`evals/golden/README.md`](evals/golden/README.md)。`GET /health` 返回服务存活文本；业务 REST 与 SSE 接口已全部接入。
 
