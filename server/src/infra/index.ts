@@ -1,6 +1,7 @@
 export * from './json-file';
 export * from './paths';
 export * from './seed-loader';
+export * from './sandbox-doc-loader';
 export * from './reset-runtime';
 export * from './in-memory-sandbox-store';
 export * from './json-sandbox-store';

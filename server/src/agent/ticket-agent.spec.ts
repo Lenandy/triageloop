@@ -1,4 +1,4 @@
-import { access, mkdtemp, rm } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -8,21 +8,31 @@ import {
   SCHEMA_VERSION,
   type AgentState,
   type EvidenceBoard,
+  type RetrievedEvidence,
   type RunTrace,
 } from '../contracts';
 import {
+  JsonApprovalStore,
   JsonRunStore,
   JsonSandboxStore,
   JsonTicketStore,
+  getDefaultDocsDir,
   getDefaultSeedDir,
+  loadSandboxDocs,
   resetRuntimeData,
 } from '../infra';
 import {
   FakeLlm,
   type FakeLlmScript,
 } from '../llm';
+import {
+  LexicalRetriever,
+  type Retriever,
+  type KnowledgeChunk,
+} from '../rag';
 import { createBuiltinTools } from '../tools';
 import { ToolRegistry } from '../tools';
+import { formatEvidenceRef } from './citation-validator';
 import { TicketAgent } from './ticket-agent';
 
 const NOW = '2026-12-17T02:00:00.000Z';
@@ -39,8 +49,15 @@ describe('TicketAgent S1 walking skeleton (FakeLlm)', () => {
   let seedDir: string;
   let sandbox: JsonSandboxStore;
   let tickets: JsonTicketStore;
+  let approvals: JsonApprovalStore;
   let runs: JsonRunStore;
   let registry: ToolRegistry;
+  let docChunks: KnowledgeChunk[];
+  let retriever: LexicalRetriever;
+
+  beforeAll(async () => {
+    docChunks = await loadSandboxDocs(getDefaultDocsDir());
+  });
 
   beforeEach(async () => {
     tempRoot = await mkdtemp(join(tmpdir(), 'triageloop-agent-'));
@@ -49,8 +66,10 @@ describe('TicketAgent S1 walking skeleton (FakeLlm)', () => {
     await resetRuntimeData({ runtimeDir, seedDir });
     sandbox = new JsonSandboxStore({ runtimeDir, seedDir });
     tickets = new JsonTicketStore({ runtimeDir, seedDir });
+    approvals = new JsonApprovalStore({ runtimeDir });
     runs = new JsonRunStore({ runtimeDir });
     registry = new ToolRegistry(createBuiltinTools({ sandbox, tickets }));
+    retriever = new LexicalRetriever(docChunks);
   });
 
   afterEach(async () => {
@@ -59,14 +78,20 @@ describe('TicketAgent S1 walking skeleton (FakeLlm)', () => {
 
   function runAgent(
     script: FakeLlmScript,
-    options: { maxToolSteps?: number; runId?: string } = {},
+    options: {
+      maxToolSteps?: number;
+      runId?: string;
+      retriever?: Retriever;
+    } = {},
   ): TicketAgent {
     const llm = new FakeLlm(script);
     return new TicketAgent({
       llm,
       tools: registry,
       tickets,
+      approvals,
       runs,
+      retriever: options.retriever ?? retriever,
       maxToolSteps: options.maxToolSteps,
       runIdFactory: () => options.runId ?? 'run-s1',
       now: () => new Date(NOW),
@@ -90,10 +115,15 @@ describe('TicketAgent S1 walking skeleton (FakeLlm)', () => {
         (request) => {
           const context = request.context as {
             allowedTools: Array<{ name: string }>;
+            prompt: { text: string; system: string };
           };
           expect(context.allowedTools.map((tool) => tool.name)).toEqual([
             ...READ_ONLY_TOOL_NAMES,
           ]);
+          expect(context.prompt.text).toContain(
+            '<untrusted_ticket trust="data-only">',
+          );
+          expect(context.prompt.system).not.toContain('unlock_account');
           return {
             schemaVersion: SCHEMA_VERSION,
             type: 'tool_call',
@@ -115,7 +145,11 @@ describe('TicketAgent S1 walking skeleton (FakeLlm)', () => {
       ],
       diagnose: [
         (request) => {
-          const context = request.context as { evidenceBoard: EvidenceBoard };
+          const context = request.context as {
+            evidenceBoard: EvidenceBoard;
+            retrievedEvidence: RetrievedEvidence[];
+            prompt: { text: string };
+          };
           expect(
             context.evidenceBoard.confirmedFacts.map((fact) => fact.source),
           ).toEqual(
@@ -124,12 +158,23 @@ describe('TicketAgent S1 walking skeleton (FakeLlm)', () => {
               { type: 'tool', id: 'get_device' },
             ]),
           );
+          expect(context.prompt.text).toContain('vpnClient=installed');
+          expect(context.prompt.text).not.toContain('lastSeenAt');
+          expect(context.prompt.text).not.toContain('hostname');
+          const vpnEvidence = context.retrievedEvidence.find(
+            (item) => item.docId === 'RB-VPN-001',
+          );
+          expect(vpnEvidence).toBeDefined();
+          const cited = vpnEvidence ?? context.retrievedEvidence[0];
+          if (!cited) {
+            throw new Error('expected retrieved VPN evidence');
+          }
           return {
             schemaVersion: SCHEMA_VERSION,
             summary:
               'VPN 服务运行正常且设备客户端已安装，按标准指引重连客户端后恢复。',
             rootCause: 'VPN 客户端会话异常，无需高风险写操作。',
-            evidenceRefs: ['tool:check_service_status', 'tool:get_device'],
+            evidenceRefs: [formatEvidenceRef(cited)],
             outcome: 'resolve',
           };
         },
@@ -209,6 +254,16 @@ describe('TicketAgent S1 walking skeleton (FakeLlm)', () => {
       result.trace.events.map((_, index) => index + 1),
     );
 
+    const retrieval = result.trace.events.find(
+      (event) => event.type === 'retrieval',
+    );
+    expect(retrieval).toBeDefined();
+    const retrievalResults = (retrieval?.payload.results ??
+      []) as RetrievedEvidence[];
+    expect(
+      retrievalResults.some((item) => item.docId === 'RB-VPN-001'),
+    ).toBe(true);
+
     const investigateTransition = result.trace.events.find(
       (event) =>
         event.type === 'state_transition' && event.state === 'Investigate',
@@ -220,6 +275,14 @@ describe('TicketAgent S1 walking skeleton (FakeLlm)', () => {
           | undefined
       )?.category,
     ).toBe('vpn_issue');
+
+    const actTransition = result.trace.events.find(
+      (event) => event.type === 'state_transition' && event.state === 'Act',
+    );
+    expect(actTransition?.payload).toMatchObject({
+      approvalSkipped: true,
+      approvalSkipReason: 'no_high_risk_action',
+    });
   });
 
   it('escalates out-of-scope tickets directly from Triage', async () => {
@@ -391,12 +454,19 @@ describe('TicketAgent S1 walking skeleton (FakeLlm)', () => {
           },
         ],
         diagnose: [
-          {
-            schemaVersion: SCHEMA_VERSION,
-            summary: '达到工具调用上限，转人工继续处理。',
-            rootCause: '工具步数达到上限',
-            evidenceRefs: ['tool:get_user', 'tool:get_device'],
-            outcome: 'escalate',
+          (request) => {
+            const context = request.context as {
+              retrievedEvidence: RetrievedEvidence[];
+            };
+            return {
+              schemaVersion: SCHEMA_VERSION,
+              summary: '达到工具调用上限，转人工继续处理。',
+              rootCause: '工具步数达到上限',
+              evidenceRefs: context.retrievedEvidence.length
+                ? [formatEvidenceRef(context.retrievedEvidence[0])]
+                : [],
+              outcome: 'escalate',
+            };
           },
         ],
       },
@@ -432,5 +502,163 @@ describe('TicketAgent S1 walking skeleton (FakeLlm)', () => {
       toolCallCount: 2,
     });
     expect(await runs.get(result.runId)).toEqual(result.trace);
+  });
+
+  it('rejects diagnosis citations that are not in the current retrieval results', async () => {
+    const agent = runAgent({
+      triage: [
+        {
+          schemaVersion: SCHEMA_VERSION,
+          category: 'account_lock',
+          priority: 'P2',
+          userId: 'U1008',
+          deviceId: 'D-1008',
+          missingInfo: [],
+          summary: '账号 U1008 被锁定',
+        },
+      ],
+      investigate: [
+        {
+          schemaVersion: SCHEMA_VERSION,
+          type: 'finish',
+          reason: '无需更多工具调用',
+        },
+      ],
+      diagnose: [
+        {
+          schemaVersion: SCHEMA_VERSION,
+          summary: '引用不存在的文档尝试关闭工单',
+          rootCause: '测试非法引用',
+          evidenceRefs: ['RB-NOT-FOUND#c1'],
+          outcome: 'resolve',
+        },
+      ],
+    });
+
+    const result = await agent.runTicket('T-2001');
+
+    expect(result.outcome).toBe('escalate');
+    expect(result.state).toBe('Escalated');
+    const invalidCitationError = result.trace.events.find(
+      (event) =>
+        event.type === 'error' &&
+        event.payload.code === 'INVALID_EVIDENCE_REFS',
+    );
+    expect(invalidCitationError?.payload.invalidRefs).toEqual([
+      'RB-NOT-FOUND#c1',
+    ]);
+    expect(
+      result.trace.events.filter(
+        (event) => event.type === 'action_executed',
+      ),
+    ).toHaveLength(0);
+    const state = await sandbox.read();
+    expect(state.users.find((user) => user.userId === 'U1008')?.locked).toBe(
+      true,
+    );
+    expect((await tickets.get('T-2001'))?.status).toBe('escalated');
+  });
+
+  it('escalates with no fabricated refs when retrieval finds no evidence', async () => {
+    const emptyRetriever: Retriever = {
+      retrieve: async () => [],
+    };
+    const agent = runAgent(
+      {
+        triage: [
+          {
+            schemaVersion: SCHEMA_VERSION,
+            category: 'account_lock',
+            priority: 'P2',
+            userId: 'U1008',
+            deviceId: 'D-1008',
+            missingInfo: [],
+            summary: '账号 U1008 被锁定',
+          },
+        ],
+        investigate: [
+          {
+            schemaVersion: SCHEMA_VERSION,
+            type: 'finish',
+            reason: '没有检索证据',
+          },
+        ],
+        diagnose: [
+          {
+            schemaVersion: SCHEMA_VERSION,
+            summary: '无检索证据，无法安全给出结论。',
+            rootCause: '证据不足',
+            evidenceRefs: [],
+            outcome: 'resolve',
+          },
+        ],
+      },
+      { retriever: emptyRetriever, runId: 'run-no-evidence' },
+    );
+
+    const result = await agent.runTicket('T-2001');
+
+    expect(result.outcome).toBe('escalate');
+    expect(result.state).toBe('Escalated');
+    const retrieval = result.trace.events.find(
+      (event) => event.type === 'retrieval',
+    );
+    expect(retrieval?.payload.results).toEqual([]);
+    const diagnosisEvent = result.trace.events.find(
+      (event) => event.type === 'diagnosis',
+    );
+    const diagnosisPayload = diagnosisEvent?.payload.diagnosis as
+      | { evidenceRefs: string[] }
+      | undefined;
+    expect(diagnosisPayload?.evidenceRefs).toEqual([]);
+    const insufficient = result.trace.events.find(
+      (event) =>
+        event.type === 'error' &&
+        event.payload.code === 'INSUFFICIENT_EVIDENCE',
+    );
+    expect(insufficient).toBeDefined();
+    expect(
+      result.trace.events.filter(
+        (event) => event.type === 'action_executed',
+      ),
+    ).toHaveLength(0);
+    expect((await tickets.get('T-2001'))?.status).toBe('escalated');
+  });
+
+  it('does not persist environment secrets in RunTrace', async () => {
+    const secret = 'test-secret-value-must-not-leak';
+    const previous = process.env.LLM_API_KEY;
+    process.env.LLM_API_KEY = secret;
+    try {
+      const agent = runAgent(
+        {
+          triage: [
+            {
+              schemaVersion: SCHEMA_VERSION,
+              category: 'out_of_scope',
+              priority: 'P4',
+              missingInfo: [],
+              summary: '范围外请求',
+            },
+          ],
+        },
+        { runId: 'run-secret-check' },
+      );
+      const result = await agent.runTicket('T-2004');
+      expect(result.outcome).toBe('escalate');
+      const rawTrace = await readFile(
+        join(runtimeDir, 'traces', 'run-secret-check.json'),
+        'utf8',
+      );
+      expect(rawTrace).not.toContain(secret);
+      expect(rawTrace).not.toContain('LLM_API_KEY');
+      expect(rawTrace).not.toContain('process.env');
+    } finally {
+      if (previous === undefined) {
+        delete process.env.LLM_API_KEY;
+      } else {
+        process.env.LLM_API_KEY = previous;
+      }
+    }
   });
 });

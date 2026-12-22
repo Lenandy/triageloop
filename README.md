@@ -4,15 +4,19 @@
 
 ## 当前状态
 
-已完成首个切片 **S1**（`bootstrap-ticket-agent` 的 tasks 1.1–1.3）：
+`bootstrap-ticket-agent` 的 tasks 1.1–4.2 已完成，确定性行走骨架可运行：
 
 - 本地沙箱种子（10 个用户、10 台设备、3 个服务、6 张初始工单、6 条历史工单）与 10 份 runbook/政策/历史工单文档；
-- 36 条带标签黄金工单（`evals/golden/cases.jsonl`）；
-- 7 个 Agent 工具 + 2 个生命周期操作的确定性 mock 与注册表校验；
-- 核心 Zod contracts、端口接口、JSON / InMemory 适配器与原子写入；
-- 脚本化 FakeLlm 与有界状态机骨架（收单 → 只读调查 → 诊断 → 更新工单 → 验证 → 关闭/升级），落盘最小 RunTrace。
+- 36 条带标签黄金工单（`evals/golden/cases.jsonl`）及校验脚本；
+- 7 个 Agent 工具 + 2 个生命周期操作的确定性 mock、注册表阶段白名单与高风险审批校验；
+- 确定性词面检索基线 `LexicalRetriever`（明确标注**非 BM25**）、`docId#chunkId` 引用校验与 Evidence Board；
+- 按状态拼装上下文：系统策略/输出 schema → 不可信工单数据 → Evidence Board → 检索片段 → 工具摘要；带分隔标记、12,000 字符预算与优先级裁剪；
+- 审批 Gate：高风险动作在 `AwaitApproval` 暂停，批准/拒绝落盘，批准后恢复执行、只读工具验证后置条件、关闭或升级；同一 run 不可恢复两次；
+- 脚本化 FakeLlm + 有界状态机（`Triage → Investigate → Diagnose → AwaitApproval(按需) → Act → Verify → Closed / Escalated`）；
+- RunTrace 落盘（prompt/schema 版本、模型、检索、工具、诊断、审批、动作、验证、usage/延迟），FakeLlm 的 token/成本明确记录为 `null`；
+- 质量门禁：typecheck / lint / test / e2e / build / 数据校验 / 模块边界检查。
 
-尚未实现：词面/混合检索与引用校验、上下文隔离与预算、审批 Gate、真实模型、SSE/前端、完整评测报告。变更剩余任务见 [`bootstrap-ticket-agent/tasks.md`](openspec/changes/bootstrap-ticket-agent/tasks.md)，后续按 OpenSpec change 逐个切片推进。
+尚未实现（后续 OpenSpec change）：BM25 + embedding 混合检索与 Recall@5/MRR 评测、真实模型（AI SDK）、结构化输出修复重试链、跨进程审批恢复与幂等加固、完整评测 harness、REST/SSE、React 工作台、SQLite、MCP/Docker。
 
 ## 默认场景：内部 IT 服务台（MVP）
 
@@ -60,7 +64,7 @@ triageloop/
 ├─ web/                    # 核心服务端与评测跑通后再加的最小工作台
 ├─ data/sandbox/           # 沙箱 seed：runbook、政策、工单、用户/设备/服务
 ├─ evals/                  # 黄金工单 + 评测脚本 + reports
-├─ docs/                   # 范围说明、ADR、踩坑记录
+├─ docs/                   # ADR、踩坑记录、OCR 审查记录、理解关记录
 ├─ openspec/               # OpenSpec 规格与 change
 ├─ .env.example
 ├─ .gitignore
@@ -80,10 +84,12 @@ pnpm --dir server typecheck
 pnpm --dir server lint
 pnpm --dir server test
 pnpm --dir server test:e2e
+pnpm --dir server build
 pnpm --dir server validate:data
+pnpm --dir server check:boundaries
 ```
 
-沙箱重置（默认保留 `.data/runtime/traces/` 历史 Trace）：
+沙箱重置（默认保留 `.data/runtime/traces/` 历史 Trace；`reset:sandbox` 与 `reset` 等价）：
 
 ```bash
 pnpm --dir server reset:sandbox

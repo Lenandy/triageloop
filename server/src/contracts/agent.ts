@@ -26,7 +26,11 @@ export const InvestigateDecisionSchema = z.discriminatedUnion('type', [
   }),
 ]);
 
-export const AgentOutcomeSchema = z.enum(['resolved', 'escalate']);
+export const AgentOutcomeSchema = z.enum([
+  'resolved',
+  'escalate',
+  'awaiting_approval',
+]);
 
 export type AgentState = z.infer<typeof AgentStateSchema>;
 export type InvestigateDecision = z.infer<typeof InvestigateDecisionSchema>;

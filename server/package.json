@@ -8,8 +8,10 @@
   "scripts": {
     "build": "nest build",
     "typecheck": "tsc --noEmit",
+    "reset": "ts-node --transpile-only src/cli/reset.ts",
     "reset:sandbox": "ts-node --transpile-only src/cli/reset.ts",
     "validate:data": "ts-node --transpile-only --project tsconfig.json ../evals/validate-golden.ts",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",

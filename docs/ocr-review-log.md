@@ -11,6 +11,7 @@
 | 切片 / 日期 | 模式 | preview 总文件 | 可审文件 | 已审 | 跳过 | coverage_rate | 结论 | 提交 |
 |---|---|---|---|---|---|---|---|---|
 | S1 / 2026-12-17 | delegation / workspace | 96 | 74 | 74 | 0 | 100%（74/74） | 4 项已修，无 Critical/High 遗留 | `02db522` |
+| bootstrap 2.1–4.2 / 2026-12-22 | delegation / workspace（排除用户生成的 `docs/understand/**`、`.ua/**`） | 37 | 17 | 17 | 0 | 100%（17/17） | 0 Critical/High；5 项 Medium/Low 已修 | 随本次交付提交 |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -48,3 +49,44 @@ pnpm test:e2e        1 suite / 1 test passed
 ```
 
 - 文档类变更（Markdown）不在 OCR 可审范围内；本记录文件本身属于流程文档，后续变更继续追加记录即可。
+
+## bootstrap 2.1–4.2：检索、上下文隔离、审批恢复与质量门禁（2026-12-22）
+
+- **关联变更**：`bootstrap-ticket-agent` tasks 2.1–4.2（OpenSpec apply 9/9）
+- **提交**：随本次交付提交（代码、测试、ADR、README 与本记录同次提交）
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=37`，其中 `reviewable_count=17`、`excluded_count=20`（使用 `--exclude 'docs/understand/**,.ua/**'` 排除用户用 understand 工具生成的非本次变更产物；其余排除为 Markdown `unsupported_ext` 与 `*.spec.ts` `default_path`）
+- **coverage**：`total_files=17`（可审文件口径）、`reviewed_files=17`、`skipped_files=0`、`coverage_rate=100%`（17/17）
+- **规则来源**：`ocr delegate rule --format json` 对全部 17 个可审文件获取规则（`package.json` 依赖规则、TS/JS 代码质量与安全规则）
+- **说明**：`.spec.ts` 测试文件由 OCR 默认排除，未计入 coverage；测试已由人工审查并通过 `pnpm test` / `test:e2e` 验证。
+
+### 发现与处理
+
+| # | 路径:行 | 严重度 | 类别 | 问题 | 处理 | 状态 |
+|---|---|---|---|---|---|---|
+| 1 | `server/src/agent/context-builder.ts:260` | Medium | bug / 上下文预算 | 字符预算裁剪顺序最初把最新工具摘要排在低分检索片段之前裁掉，不符合“保留高分片段与最新工具摘要”的设计 | 改为分层裁剪：已排除假设 → 旧假设 → 低分片段 → 旧工具摘要 → 工单 → 最高分片段 → 最新摘要 → 未决问题 → 已确认事实；同步更新预算裁剪单测 | 已修复 |
+| 2 | `server/src/agent/context-builder.ts:95` | Medium | security / 提示隔离 | `escapeUntrusted` 最初只转义 `&`、`<`、`>`，未覆盖引号；在属性或引用上下文中不够稳健 | 增加 `"` 与 `'` 的实体转义，保留 DOM 标签/提示注入单测 | 已修复 |
+| 3 | `server/scripts/check-boundaries.mjs:228` | Low | maintainability / 边界规则 | 初版边界检查存在恒为真的 `targetInsideSrc` 变量，且未显式禁止核心模块 import 根级 `app` 文件 | 移除冗余变量，并把 `app` 加入核心模块禁止依赖目标（与 `infra`、`cli` 同级） | 已修复 |
+| 4 | `server/src/infra/sandbox-doc-loader.ts:68` | Low | robustness | 空正文的沙箱文档会生成空 chunk，后续可能在引用校验阶段才暴露 | 解析阶段直接抛出明确错误 `Sandbox document body is empty` | 已修复 |
+| 5 | `server/src/agent/ticket-agent.ts:120` | Low | correctness / maintainability | 验证阶段最初用 `String(args.x ?? '')` 读取审批参数，对 `unknown` 值可能得到 `[object Object]` | 改为 `asString` 仅接受字符串，非字符串返回空串，消除类型告警 | 已修复 |
+
+- **延迟项**：无。
+- **Critical/High 遗留**：无。
+
+### 修复后复验
+
+- 再次执行 `ocr delegate preview --format json --exclude 'docs/understand/**,.ua/**'`：`mode=workspace total=37 reviewable=17 excluded=20`；对受影响文件重新获取规则并复审，确认问题关闭，无新增问题。
+- 复跑命令（`server/` 内）：
+
+```text
+pnpm typecheck        通过
+pnpm lint             通过（无警告）
+pnpm test             12 suites / 74 tests passed
+pnpm validate:data    Golden data valid: 36 cases, 10 documents.
+pnpm check:boundaries Boundary check passed: 65 source files, 11 modules, 21 module edges, 0 cycles.
+pnpm build            通过
+pnpm test:e2e         1 suite / 1 test passed
+```
+
+- 额外手工验证（临时 `TRIAGELOOP_RUNTIME_DIR`）：`reset` 两次后模拟 Trace 仍保留（`keep-after-default=True`）；`reset --all` 后模拟 Trace 被清除（`keep-after-all=False`），仅重建 `sandbox.json`、`tickets.json`、`approvals.json`。
+- 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。

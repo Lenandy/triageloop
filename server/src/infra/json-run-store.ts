@@ -26,11 +26,12 @@ export class JsonRunStore implements RunStore {
   }
 
   async get(runId: string): Promise<RunTrace | undefined> {
-    const raw = await readOptionalJsonFile(this.pathFor(runId));
+    const filePath = this.pathFor(runId);
+    const raw = await readOptionalJsonFile(filePath);
     if (raw === undefined) {
       return undefined;
     }
-    return RunTraceSchema.parse(raw);
+    return this.parseTrace(raw, filePath);
   }
 
   async list(): Promise<RunTrace[]> {
@@ -53,9 +54,10 @@ export class JsonRunStore implements RunStore {
       if (!entry.endsWith('.json')) {
         continue;
       }
-      const raw = await readOptionalJsonFile(join(this.tracesDir, entry));
+      const filePath = join(this.tracesDir, entry);
+      const raw = await readOptionalJsonFile(filePath);
       if (raw !== undefined) {
-        traces.push(RunTraceSchema.parse(raw));
+        traces.push(this.parseTrace(raw, filePath));
       }
     }
     return traces.sort((left, right) =>
@@ -66,6 +68,18 @@ export class JsonRunStore implements RunStore {
   async reset(): Promise<void> {
     await rm(this.tracesDir, { recursive: true, force: true });
     await mkdir(this.tracesDir, { recursive: true });
+  }
+
+  private parseTrace(raw: unknown, filePath: string): RunTrace {
+    try {
+      return RunTraceSchema.parse(raw);
+    } catch (error) {
+      throw new JsonFileError(
+        `Invalid trace in file: ${filePath}`,
+        filePath,
+        error,
+      );
+    }
   }
 
   private pathFor(runId: string): string {

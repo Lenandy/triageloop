@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import {
+  ApprovalRequestSchema,
   DiagnosisSchema,
   InvestigateDecisionSchema,
   PROMPT_VERSION,
@@ -11,32 +12,49 @@ import {
   TraceEventSchema,
   type AgentOutcome,
   type AgentState,
+  type ApprovalRequest,
   type Diagnosis,
   type EvidenceBoard,
   type JsonObject,
   type ProposedAction,
+  type RetrievedEvidence,
   type RunTrace,
   type TicketAssessment,
   type ToolResult,
   type TraceEventType,
   type TraceUsage,
 } from '../contracts';
+import type { ApprovalStore } from '../approvals';
 import type { LlmClient, LlmTask } from '../llm';
+import {
+  buildRetrievalQuery,
+  type Retriever,
+} from '../rag';
 import type { RunStore } from '../runs';
 import type { TicketStore } from '../tickets';
 import type {
   ToolPhase,
   ToolRegistry,
 } from '../tools';
+import { AgentResumeError } from './agent-errors';
+import { validateDiagnosisCitations } from './citation-validator';
+import {
+  buildAgentContext,
+  type ToolSummary,
+} from './context-builder';
 
 export interface TicketAgentOptions {
   llm: LlmClient;
   tools: ToolRegistry;
   tickets: TicketStore;
+  approvals: ApprovalStore;
   runs: RunStore;
+  retriever: Retriever;
   maxToolSteps?: number;
+  contextMaxChars?: number;
   promptVersion?: string;
   runIdFactory?: () => string;
+  approvalIdFactory?: () => string;
   now?: () => Date;
 }
 
@@ -46,6 +64,38 @@ export interface AgentRunResult {
   state: AgentState;
   outcome: AgentOutcome;
   trace: RunTrace;
+  pendingApprovalId?: string;
+}
+
+interface PausedApprovalRun {
+  runId: string;
+  ticketId: string;
+  approvalId: string;
+  resume: (approval: ApprovalRequest) => Promise<AgentRunResult>;
+}
+
+interface VerificationOutcome {
+  passed: boolean;
+  verifyTool: string;
+  expected: JsonObject;
+  actual: JsonObject;
+  reason: string;
+}
+
+interface UserToolData {
+  found?: boolean;
+  user?: {
+    locked?: boolean;
+    accountStatus?: string;
+    permissions?: string[];
+  };
+}
+
+interface DeviceToolData {
+  found?: boolean;
+  device?: {
+    installedSoftware?: string[];
+  };
 }
 
 function addNullable(
@@ -67,11 +117,17 @@ function mergeUsage(current: TraceUsage, next: TraceUsage): TraceUsage {
   };
 }
 
+function asString(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
 export class TicketAgent {
   private readonly maxToolSteps: number;
   private readonly promptVersion: string;
   private readonly runIdFactory: () => string;
+  private readonly approvalIdFactory: () => string;
   private readonly now: () => Date;
+  private readonly pausedRuns = new Map<string, PausedApprovalRun>();
 
   constructor(private readonly options: TicketAgentOptions) {
     this.maxToolSteps = options.maxToolSteps ?? 6;
@@ -80,7 +136,35 @@ export class TicketAgent {
     }
     this.promptVersion = options.promptVersion ?? PROMPT_VERSION;
     this.runIdFactory = options.runIdFactory ?? (() => randomUUID());
+    this.approvalIdFactory =
+      options.approvalIdFactory ?? (() => `APR-${randomUUID()}`);
     this.now = options.now ?? (() => new Date());
+  }
+
+  async resume(runId: string): Promise<AgentRunResult> {
+    const paused = this.pausedRuns.get(runId);
+    if (!paused) {
+      throw new AgentResumeError(
+        'RUN_NOT_PAUSED',
+        `Run ${runId} is not awaiting approval`,
+      );
+    }
+    const approval = await this.options.approvals.get(paused.approvalId);
+    if (!approval) {
+      throw new AgentResumeError(
+        'APPROVAL_NOT_FOUND',
+        `Approval request not found: ${paused.approvalId}`,
+      );
+    }
+    if (approval.status === 'pending') {
+      throw new AgentResumeError(
+        'APPROVAL_PENDING',
+        `Approval request ${approval.id} is still pending`,
+      );
+    }
+    // Remove before executing so a run can never be resumed twice.
+    this.pausedRuns.delete(runId);
+    return paused.resume(approval);
   }
 
   async runTicket(ticketId: string): Promise<AgentRunResult> {
@@ -125,6 +209,7 @@ export class TicketAgent {
 
     let currentState: AgentState = 'Triage';
     let toolCallCount = 0;
+    const toolSummaries: ToolSummary[] = [];
 
     const record = async (
       type: TraceEventType,
@@ -172,9 +257,17 @@ export class TicketAgent {
       name: string,
       args: JsonObject,
       phase: ToolPhase,
+      approval?: ApprovalRequest,
     ): Promise<ToolResult> => {
-      await record('tool_call', { tool: name, args });
-      const result = await this.options.tools.invoke(name, args, { phase });
+      const callPayload: JsonObject = { tool: name, args };
+      if (approval) {
+        callPayload.approvalId = approval.id;
+      }
+      await record('tool_call', callPayload);
+      const result = await this.options.tools.invoke(name, args, {
+        phase,
+        approval,
+      });
       const payload: JsonObject = {
         tool: result.tool,
         ok: result.ok,
@@ -190,7 +283,19 @@ export class TicketAgent {
       if (result.risk !== undefined) {
         payload.risk = result.risk;
       }
+      if (result.approvalId !== undefined) {
+        payload.approvalId = result.approvalId;
+      }
       await record('tool_result', payload);
+      const summaryEntry: ToolSummary = {
+        tool: result.tool,
+        summary: result.summary,
+        ok: result.ok,
+      };
+      if (result.errorCode !== undefined) {
+        summaryEntry.errorCode = result.errorCode;
+      }
+      toolSummaries.push(summaryEntry);
       return result;
     };
 
@@ -198,7 +303,10 @@ export class TicketAgent {
       outcome: AgentOutcome,
     ): Promise<AgentRunResult> => {
       trace.endedAt = this.now().toISOString();
-      trace.latencyMs = Math.max(0, Math.round(performance.now() - startedAtMs));
+      trace.latencyMs = Math.max(
+        0,
+        Math.round(performance.now() - startedAtMs),
+      );
       await this.options.runs.save(trace);
       return {
         runId,
@@ -237,11 +345,150 @@ export class TicketAgent {
       return escalateAndFinish(message, extra);
     };
 
+    const verifyApprovedAction = async (
+      toolName: string,
+      args: JsonObject,
+    ): Promise<VerificationOutcome> => {
+      if (toolName === 'unlock_account') {
+        const expected: JsonObject = {
+          locked: false,
+          accountStatus: 'active',
+        };
+        const result = await invokeTool(
+          'get_user',
+          { userId: asString(args.userId) },
+          'Verify',
+        );
+        if (!result.ok) {
+          return {
+            passed: false,
+            verifyTool: 'get_user',
+            expected,
+            actual: { errorCode: result.errorCode ?? 'TOOL_FAILED' },
+            reason: `Verification tool get_user failed: ${result.summary}`,
+          };
+        }
+        const data = (result.data ?? {}) as UserToolData;
+        const user = data.user;
+        const passed =
+          data.found === true &&
+          user?.locked === false &&
+          user?.accountStatus === 'active';
+        return {
+          passed,
+          verifyTool: 'get_user',
+          expected,
+          actual: {
+            found: data.found === true,
+            locked: user?.locked ?? null,
+            accountStatus: user?.accountStatus ?? null,
+          },
+          reason: passed
+            ? 'Verified account is unlocked and active'
+            : 'Verification failed for unlock_account: expected locked=false and accountStatus=active',
+        };
+      }
+
+      if (toolName === 'install_software') {
+        const softwareId = asString(args.softwareId);
+        const expected: JsonObject = {
+          installedSoftwareIncludes: softwareId,
+        };
+        const result = await invokeTool(
+          'get_device',
+          {
+            userId: asString(args.userId),
+            deviceId: asString(args.deviceId),
+          },
+          'Verify',
+        );
+        if (!result.ok) {
+          return {
+            passed: false,
+            verifyTool: 'get_device',
+            expected,
+            actual: { errorCode: result.errorCode ?? 'TOOL_FAILED' },
+            reason: `Verification tool get_device failed: ${result.summary}`,
+          };
+        }
+        const data = (result.data ?? {}) as DeviceToolData;
+        const installed = data.device?.installedSoftware ?? [];
+        const passed = data.found === true && installed.includes(softwareId);
+        return {
+          passed,
+          verifyTool: 'get_device',
+          expected,
+          actual: {
+            found: data.found === true,
+            installedSoftware: installed,
+          },
+          reason: passed
+            ? `Verified software ${softwareId} is installed`
+            : `Verification failed for install_software: software ${softwareId} not found on device`,
+        };
+      }
+
+      if (toolName === 'grant_permission') {
+        const permission = `${asString(args.system)}:${asString(
+          args.permission,
+        )}`;
+        const expected: JsonObject = { permission };
+        const result = await invokeTool(
+          'get_user',
+          { userId: asString(args.userId) },
+          'Verify',
+        );
+        if (!result.ok) {
+          return {
+            passed: false,
+            verifyTool: 'get_user',
+            expected,
+            actual: { errorCode: result.errorCode ?? 'TOOL_FAILED' },
+            reason: `Verification tool get_user failed: ${result.summary}`,
+          };
+        }
+        const data = (result.data ?? {}) as UserToolData;
+        const permissions = data.user?.permissions ?? [];
+        const passed = data.found === true && permissions.includes(permission);
+        return {
+          passed,
+          verifyTool: 'get_user',
+          expected,
+          actual: {
+            found: data.found === true,
+            permissions,
+          },
+          reason: passed
+            ? `Verified permission ${permission} is granted`
+            : `Verification failed for grant_permission: permission ${permission} not found`,
+        };
+      }
+
+      return {
+        passed: false,
+        verifyTool: 'none',
+        expected: {},
+        actual: {},
+        reason: `No verification strategy for tool ${toolName}`,
+      };
+    };
+
     await record('state_transition', { from: null, to: 'Triage' });
 
+    const triageContext = buildAgentContext({
+      state: 'Triage',
+      task: 'triage',
+      ticket,
+      evidenceBoard: board,
+      retrievedEvidence: [],
+      toolSummaries: [],
+      allowedTools: [],
+      maxChars: this.options.contextMaxChars,
+      promptVersion: this.promptVersion,
+    });
     const assessment: TicketAssessment = await generate(
       'triage',
-      { ticket },
+      triageContext,
       TicketAssessmentSchema,
     );
     board.openQuestions = assessment.missingInfo.map(
@@ -256,6 +503,14 @@ export class TicketAgent {
 
     await moveTo('Investigate', { assessment });
 
+    const retrievalQuery = buildRetrievalQuery(ticket, assessment);
+    const retrievedEvidence: RetrievedEvidence[] =
+      await this.options.retriever.retrieve(retrievalQuery);
+    await record('retrieval', {
+      query: retrievalQuery,
+      results: retrievedEvidence,
+    });
+
     let limitReached = false;
     for (;;) {
       if (toolCallCount >= this.maxToolSteps) {
@@ -269,20 +524,26 @@ export class TicketAgent {
         break;
       }
 
+      const investigateContext = buildAgentContext({
+        state: 'Investigate',
+        task: 'investigate',
+        ticket,
+        assessment,
+        evidenceBoard: board,
+        retrievedEvidence,
+        toolSummaries,
+        allowedTools: this.options.tools
+          .listForPhase('Investigate')
+          .map((tool) => ({
+            name: tool.name,
+            description: tool.description,
+          })),
+        maxChars: this.options.contextMaxChars,
+        promptVersion: this.promptVersion,
+      });
       const decision = await generate(
         'investigate',
-        {
-          ticket,
-          assessment,
-          evidenceBoard: board,
-          toolCallCount,
-          allowedTools: this.options.tools
-            .listForPhase('Investigate')
-            .map((tool) => ({
-              name: tool.name,
-              description: tool.description,
-            })),
-        },
+        investigateContext,
         InvestigateDecisionSchema,
       );
 
@@ -319,26 +580,59 @@ export class TicketAgent {
 
     await moveTo('Diagnose', { toolCallCount, limitReached });
 
+    const diagnoseContext = buildAgentContext({
+      state: 'Diagnose',
+      task: 'diagnose',
+      ticket,
+      assessment,
+      evidenceBoard: board,
+      retrievedEvidence,
+      toolSummaries,
+      allowedTools: [],
+      maxChars: this.options.contextMaxChars,
+      promptVersion: this.promptVersion,
+    });
     const diagnosis: Diagnosis = await generate(
       'diagnose',
-      {
-        ticket,
-        assessment,
-        evidenceBoard: board,
-        toolCallCount,
-        limitReached,
-      },
+      diagnoseContext,
       DiagnosisSchema,
     );
-    await record('diagnosis', { diagnosis });
+    await record('diagnosis', { diagnosis, limitReached });
+
+    const citationResult = validateDiagnosisCitations(
+      diagnosis.evidenceRefs,
+      retrievedEvidence,
+      diagnosis.outcome,
+    );
+    if (citationResult.invalidRefs.length > 0) {
+      await record('error', {
+        code: 'INVALID_EVIDENCE_REFS',
+        message: 'Diagnosis cited evidence outside current retrieval results',
+        invalidRefs: citationResult.invalidRefs,
+      });
+      return escalateAndFinish(
+        'Diagnosis cited evidence outside current retrieval results',
+        { diagnosis },
+      );
+    }
 
     if (diagnosis.outcome === 'escalate') {
       return escalateAndFinish(diagnosis.summary, { diagnosis });
     }
 
+    if (citationResult.insufficientEvidence) {
+      await record('error', {
+        code: 'INSUFFICIENT_EVIDENCE',
+        message: 'No sufficient retrieved evidence to resolve ticket',
+      });
+      return escalateAndFinish(
+        'Insufficient retrieved evidence to resolve ticket',
+        { diagnosis },
+      );
+    }
+
     const proposedAction: ProposedAction | undefined =
       diagnosis.proposedAction;
-    let actionArgs: JsonObject;
 
     if (proposedAction) {
       const tool = this.options.tools.get(proposedAction.tool);
@@ -349,16 +643,183 @@ export class TicketAgent {
           { diagnosis },
         );
       }
+
       if (tool.requiresApproval) {
-        await record('error', {
-          code: 'APPROVAL_GATE_UNAVAILABLE',
-          message: `High-risk action ${tool.name} requires approval; approval gate is not enabled in S1`,
+        const parsedArgs = tool.argsSchema.safeParse(proposedAction.args);
+        if (!parsedArgs.success) {
+          const issues = parsedArgs.error.issues
+            .map((issue) =>
+              issue.path.length > 0
+                ? `${issue.path.join('.')}: ${issue.message}`
+                : issue.message,
+            )
+            .join('; ');
+          return failPlan(
+            'INVALID_PROPOSED_ACTION_ARGS',
+            `Proposed action ${tool.name} has invalid arguments: ${issues}`,
+            { diagnosis },
+          );
+        }
+        const normalizedArgs = parsedArgs.data as JsonObject;
+        const approvalRequest = ApprovalRequestSchema.parse({
+          schemaVersion: SCHEMA_VERSION,
+          id: this.approvalIdFactory(),
+          runId,
+          ticketId: ticket.id,
+          tool: tool.name,
+          args: normalizedArgs,
+          summary: proposedAction.rationale || diagnosis.summary,
+          risk: tool.risk,
+          status: 'pending',
+          requestedAt: this.now().toISOString(),
         });
-        return escalateAndFinish(
-          `High-risk action ${tool.name} requires approval; approval gate is not enabled in S1`,
-          { diagnosis },
+        await this.options.approvals.save(approvalRequest);
+        await this.options.tickets.save(
+          TicketSchema.parse({
+            ...ticket,
+            status: 'awaiting_approval',
+            updatedAt: this.now().toISOString(),
+          }),
         );
+
+        await moveTo('AwaitApproval', {
+          diagnosis,
+          approvalId: approvalRequest.id,
+          proposedAction: {
+            tool: tool.name,
+            args: normalizedArgs,
+          },
+        });
+        await record('approval_requested', {
+          approvalId: approvalRequest.id,
+          tool: tool.name,
+          args: normalizedArgs,
+          summary: approvalRequest.summary,
+          risk: tool.risk,
+        });
+
+        const resumeAfterApproval = async (
+          approval: ApprovalRequest,
+        ): Promise<AgentRunResult> => {
+          delete trace.endedAt;
+          trace.latencyMs = null;
+          const decisionPayload: JsonObject = {
+            approvalId: approval.id,
+            decision: approval.status,
+            decidedBy: approval.decidedBy ?? 'unknown',
+            decidedAt: approval.decidedAt ?? this.now().toISOString(),
+          };
+          if (approval.reason !== undefined) {
+            decisionPayload.reason = approval.reason;
+          }
+          await record('approval_decision', decisionPayload);
+
+          if (approval.status === 'rejected') {
+            const rejectedReason = `Approval rejected by ${
+              approval.decidedBy ?? 'unknown'
+            }${approval.reason ? `: ${approval.reason}` : ''}`;
+            return escalateAndFinish(rejectedReason, {
+              diagnosis,
+              approvalId: approval.id,
+            });
+          }
+
+          const action = { tool: tool.name, args: normalizedArgs };
+          await moveTo('Act', {
+            diagnosis,
+            action,
+            approvalId: approval.id,
+          });
+          const actionResult = await invokeTool(
+            tool.name,
+            normalizedArgs,
+            'Act',
+            approval,
+          );
+          const actionPayload: JsonObject = {
+            tool: tool.name,
+            args: normalizedArgs,
+            ok: actionResult.ok,
+            summary: actionResult.summary,
+            approvalId: approval.id,
+          };
+          if (actionResult.errorCode !== undefined) {
+            actionPayload.errorCode = actionResult.errorCode;
+          }
+          await record('action_executed', actionPayload);
+          if (!actionResult.ok) {
+            return escalateAndFinish(
+              `Approved action ${tool.name} failed: ${
+                actionResult.error ?? actionResult.summary
+              }`,
+              { diagnosis, approvalId: approval.id },
+            );
+          }
+
+          await moveTo('Verify', { approvalId: approval.id, action });
+          const verification = await verifyApprovedAction(
+            tool.name,
+            normalizedArgs,
+          );
+          await record('verification', {
+            passed: verification.passed,
+            verifyTool: verification.verifyTool,
+            expected: verification.expected,
+            actual: verification.actual,
+            approvalId: approval.id,
+          });
+          if (!verification.passed) {
+            return escalateAndFinish(verification.reason, {
+              diagnosis,
+              approvalId: approval.id,
+              verificationPassed: false,
+            });
+          }
+
+          const closeResult = await invokeTool(
+            'update_ticket',
+            {
+              ticketId: ticket.id,
+              status: 'closed',
+              note: diagnosis.summary,
+            },
+            'lifecycle',
+          );
+          if (!closeResult.ok) {
+            return escalateAndFinish(
+              `Failed to update ticket after verification: ${
+                closeResult.error ?? closeResult.summary
+              }`,
+              {
+                diagnosis,
+                approvalId: approval.id,
+                verificationPassed: true,
+              },
+            );
+          }
+
+          await moveTo('Closed', {
+            outcome: 'resolved',
+            approvalId: approval.id,
+          });
+          return finalize('resolved');
+        };
+
+        const pausedRun: AgentRunResult = await finalize(
+          'awaiting_approval',
+        );
+        this.pausedRuns.set(runId, {
+          runId,
+          ticketId: ticket.id,
+          approvalId: approvalRequest.id,
+          resume: resumeAfterApproval,
+        });
+        return {
+          ...pausedRun,
+          pendingApprovalId: approvalRequest.id,
+        };
       }
+
       if (tool.name !== 'update_ticket') {
         return failPlan(
           'UNSUPPORTED_PROPOSED_ACTION',
@@ -373,26 +834,23 @@ export class TicketAgent {
           { diagnosis },
         );
       }
-      const proposedNote = proposedAction.args.note;
-      actionArgs = {
-        ticketId: ticket.id,
-        status: 'closed',
-        note:
-          typeof proposedNote === 'string' && proposedNote.length > 0
-            ? proposedNote
-            : diagnosis.summary,
-      };
-    } else {
-      actionArgs = {
-        ticketId: ticket.id,
-        status: 'closed',
-        note: diagnosis.summary,
-      };
     }
+
+    const proposedNote = proposedAction?.args.note;
+    const actionArgs: JsonObject = {
+      ticketId: ticket.id,
+      status: 'closed',
+      note:
+        typeof proposedNote === 'string' && proposedNote.length > 0
+          ? proposedNote
+          : diagnosis.summary,
+    };
 
     await moveTo('Act', {
       diagnosis,
       action: { tool: 'update_ticket', args: actionArgs },
+      approvalSkipped: true,
+      approvalSkipReason: 'no_high_risk_action',
     });
 
     const actionResult = await invokeTool(
@@ -412,15 +870,10 @@ export class TicketAgent {
     await record('action_executed', actionPayload);
 
     if (!actionResult.ok) {
-      await record('error', {
-        code: 'ACTION_FAILED',
-        message: actionResult.error ?? actionResult.summary,
-      });
-      await moveTo('Escalated', {
-        reason: 'update_ticket_failed',
-        diagnosis,
-      });
-      return finalize('escalate');
+      return escalateAndFinish(
+        `update_ticket failed: ${actionResult.error ?? actionResult.summary}`,
+        { diagnosis },
+      );
     }
 
     await moveTo('Verify', { expectedStatus: 'closed' });

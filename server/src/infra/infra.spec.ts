@@ -1,5 +1,6 @@
 import {
   access,
+  mkdir,
   mkdtemp,
   readFile,
   readdir,
@@ -319,6 +320,51 @@ describe('infra adapters and reset semantics', () => {
       }),
     ).rejects.toBeInstanceOf(JsonFileError);
     expect(await runStore.get('run-survive')).toBeDefined();
+  });
+
+  it('reports empty, corrupt and schema-invalid trace files clearly', async () => {
+    const store = new JsonRunStore({ runtimeDir });
+    const tracesDir = join(runtimeDir, 'traces');
+    await mkdir(tracesDir, { recursive: true });
+
+    const cases: Array<{
+      runId: string;
+      content: string;
+      expectedMessage: string;
+    }> = [
+      {
+        runId: 'empty-trace',
+        content: '   \n',
+        expectedMessage: 'JSON file is empty',
+      },
+      {
+        runId: 'corrupt-trace',
+        content: '{"runId":',
+        expectedMessage: 'Invalid JSON in file',
+      },
+      {
+        runId: 'invalid-shape',
+        content: '{"schemaVersion":1}',
+        expectedMessage: 'Invalid trace in file',
+      },
+    ];
+
+    for (const item of cases) {
+      await writeFile(
+        join(tracesDir, `${item.runId}.json`),
+        item.content,
+        'utf8',
+      );
+      await expect(store.get(item.runId)).rejects.toThrow(
+        item.expectedMessage,
+      );
+      await expect(store.get(item.runId)).rejects.toBeInstanceOf(
+        JsonFileError,
+      );
+    }
+    await rm(join(tracesDir, 'empty-trace.json'));
+    await rm(join(tracesDir, 'corrupt-trace.json'));
+    await expect(store.list()).rejects.toThrow('Invalid trace in file');
   });
 
   it('rejects unsafe run ids and missing runtime files with clear errors', async () => {
