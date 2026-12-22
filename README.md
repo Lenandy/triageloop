@@ -1,5 +1,7 @@
 # TriageLoop
 
+[![CI](https://github.com/Lenandy/triageloop/actions/workflows/ci.yml/badge.svg)](https://github.com/Lenandy/triageloop/actions/workflows/ci.yml)
+
 > 一个本地优先的工单处置 Agent：基于内部 runbook 与历史工单做混合检索，调用受限工具查询并处置工单，写操作必须人工审批，全程可暂停恢复、可观测，并在黄金工单集上做回归评测。
 
 ## 当前状态
@@ -164,6 +166,8 @@ pnpm --dir web install --frozen-lockfile
 pnpm --dir web typecheck
 pnpm --dir web build
 ```
+
+CI（`.github/workflows/ci.yml`）在每次 push 到 `main`、PR 或手动触发时自动执行上述 server/web 门禁与 `openspec validate --specs --strict`；不读取 `.env`、不调用真实模型。
 
 检索评测（本地 GGUF 模型路径只通过命令行参数或 `EMBEDDING_MODEL_PATH` 传入，不写入仓库）：
 
