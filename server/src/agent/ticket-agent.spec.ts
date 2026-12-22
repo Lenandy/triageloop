@@ -627,6 +627,68 @@ describe('TicketAgent S1 walking skeleton (FakeLlm)', () => {
     expect((await tickets.get('T-2001'))?.status).toBe('escalated');
   });
 
+  it('repairs a contradictory escalate diagnosis that proposes an action', async () => {
+    const diagnoseWithOutcome =
+      (outcome: 'resolve' | 'escalate') =>
+      (request: {
+        context: { retrievedEvidence: RetrievedEvidence[] };
+      }) => ({
+        schemaVersion: SCHEMA_VERSION,
+        summary: '账号锁定，身份可核验，可提出解锁。',
+        rootCause: '账号 U1008 处于 locked 状态。',
+        evidenceRefs: request.context.retrievedEvidence.length
+          ? [formatEvidenceRef(request.context.retrievedEvidence[0])]
+          : [],
+        proposedAction: {
+          tool: 'unlock_account',
+          args: { userId: 'U1008', reason: 'Identity verified' },
+          rationale: 'Requires human approval before unlock.',
+          risk: 'high',
+        },
+        outcome,
+      });
+
+    const agent = runAgent(
+      {
+        triage: [
+          {
+            schemaVersion: SCHEMA_VERSION,
+            category: 'account_lock',
+            priority: 'P2',
+            userId: 'U1008',
+            deviceId: 'D-1008',
+            missingInfo: [],
+            summary: '账号被锁，工号 U1008',
+          },
+        ],
+        investigate: [
+          {
+            schemaVersion: SCHEMA_VERSION,
+            type: 'finish',
+            reason: '证据已足够',
+          },
+        ],
+        diagnose: [diagnoseWithOutcome('escalate'), diagnoseWithOutcome('resolve')],
+      },
+      { runId: 'run-diagnosis-repair' },
+    );
+
+    const result = await agent.runTicket('T-2001');
+
+    expect(result.outcome).toBe('awaiting_approval');
+    expect(result.state).toBe('AwaitApproval');
+    expect(
+      result.trace.events
+        .filter((event) => event.type === 'structured_output')
+        .map((event) => event.payload.phase),
+    ).toEqual(['validation_failed', 'recovered']);
+    expect(
+      result.trace.events.some(
+        (event) => event.type === 'action_executed',
+      ),
+    ).toBe(false);
+  });
+
   it('does not persist environment secrets in RunTrace', async () => {
     const secret = 'test-secret-value-must-not-leak';
     const previous = process.env.LLM_API_KEY;

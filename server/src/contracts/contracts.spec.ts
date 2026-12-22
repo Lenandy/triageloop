@@ -1,6 +1,7 @@
 import {
   AgentStateSchema,
   ApprovalRequestSchema,
+  DiagnosisSchema,
   EvidenceBoardSchema,
   GoldenCaseSchema,
   RunTraceSchema,
@@ -117,6 +118,33 @@ describe('contracts schemas', () => {
     ).toBe(false);
     expect(AgentStateSchema.safeParse('AwaitApproval').success).toBe(true);
     expect(AgentStateSchema.safeParse('Unknown').success).toBe(false);
+  });
+
+  it('rejects proposedAction when diagnosis outcome is escalate', () => {
+    const proposedAction = {
+      tool: 'unlock_account',
+      args: { userId: 'U1008', reason: 'identity verified' },
+      rationale: 'requires approval',
+      risk: 'high',
+    };
+    const base = {
+      schemaVersion: SCHEMA_VERSION,
+      summary: '账号锁定，可解锁。',
+      rootCause: '连续输错密码',
+      evidenceRefs: ['RB-ACC-001#c1'],
+      proposedAction,
+    };
+    expect(
+      DiagnosisSchema.safeParse({ ...base, outcome: 'resolve' }).success,
+    ).toBe(true);
+    expect(
+      DiagnosisSchema.safeParse({ ...base, outcome: 'escalate' }).success,
+    ).toBe(false);
+    const { proposedAction: _omitted, ...withoutAction } = base;
+    expect(
+      DiagnosisSchema.safeParse({ ...withoutAction, outcome: 'escalate' })
+        .success,
+    ).toBe(true);
   });
 
   it('validates RunTrace and FakeLlm usage placeholders', () => {

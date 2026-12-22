@@ -110,7 +110,7 @@ const TASK_POLICY: Record<LlmTask, string> = {
   investigate:
     'Investigate using only the allowed read-only tools. Write actions are unavailable in this state. Stop when evidence is sufficient or the step limit is reached.',
   diagnose:
-    'Produce the diagnosis for the current step. Every entry in evidenceRefs must be an exact docId#chunkId present in the retrieved evidence below. If evidence is insufficient, choose outcome=escalate and do not fabricate citations. At most one proposedAction is allowed; high-risk actions still require explicit human approval.',
+    'Produce the diagnosis for the current step. Every entry in evidenceRefs must be an exact docId#chunkId present in the retrieved evidence below. Choose outcome="resolve" when the evidence supports a safe resolution path, including when the resolution requires a high-risk proposedAction: include proposedAction and set outcome="resolve" (the agent pauses at the human approval gate before executing it). Choose outcome="escalate" only when the request is out of scope, policy requires human handling, the user/device cannot be verified, or evidence is insufficient; when outcome is "escalate", omit proposedAction and do not fabricate citations. At most one proposedAction is allowed.',
 };
 
 const TASK_SCHEMA_HINT: Record<LlmTask, string> = {
@@ -119,7 +119,7 @@ const TASK_SCHEMA_HINT: Record<LlmTask, string> = {
   investigate:
     'InvestigateDecision { schemaVersion: 1, type: "tool_call", tool: string, args: object } | { schemaVersion: 1, type: "finish", reason: string }',
   diagnose:
-    'Diagnosis { schemaVersion: 1, summary: string, rootCause: string, evidenceRefs: string[], proposedAction?: { tool: string, args: object, rationale: string, risk: "low" | "high" }, outcome: "resolve" | "escalate" }',
+    'Diagnosis { schemaVersion: 1, summary: string, rootCause: string, evidenceRefs: string[], proposedAction?: { tool: string, args: object, rationale: string, risk: "low" | "high" }, outcome: "resolve" | "escalate" } (proposedAction requires outcome="resolve"; outcome="escalate" must omit proposedAction)',
 };
 
 function escapeUntrusted(value: string): string {

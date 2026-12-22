@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  PROMPT_VERSION,
   SCHEMA_VERSION,
   type RetrievedEvidence,
   type RunTrace,
@@ -454,7 +455,7 @@ describe('TicketAgent structured output repair and escalation', () => {
     expect(llmCalls[0].payload).toMatchObject({
       task: 'triage',
       model: 'fake-llm-v1',
-      promptVersion: 'bootstrap-v1',
+      promptVersion: PROMPT_VERSION,
       schemaVersion: 1,
       attempts: 1,
       repaired: false,

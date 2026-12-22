@@ -11,14 +11,25 @@ export const ProposedActionSchema = z.object({
   risk: ToolRiskSchema,
 });
 
-export const DiagnosisSchema = z.object({
-  schemaVersion: SchemaVersionSchema,
-  summary: z.string().min(1),
-  rootCause: z.string().min(1),
-  evidenceRefs: z.array(z.string().min(1)),
-  proposedAction: ProposedActionSchema.optional(),
-  outcome: DiagnosisOutcomeSchema,
-});
+export const DiagnosisSchema = z
+  .object({
+    schemaVersion: SchemaVersionSchema,
+    summary: z.string().min(1),
+    rootCause: z.string().min(1),
+    evidenceRefs: z.array(z.string().min(1)),
+    proposedAction: ProposedActionSchema.optional(),
+    outcome: DiagnosisOutcomeSchema,
+  })
+  .superRefine((diagnosis, ctx) => {
+    if (diagnosis.outcome === 'escalate' && diagnosis.proposedAction) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['proposedAction'],
+        message:
+          'proposedAction is only allowed when outcome is "resolve"; omit proposedAction when escalating',
+      });
+    }
+  });
 
 export type Diagnosis = z.infer<typeof DiagnosisSchema>;
 export type DiagnosisOutcome = z.infer<typeof DiagnosisOutcomeSchema>;
