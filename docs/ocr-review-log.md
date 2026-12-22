@@ -16,7 +16,7 @@
 | S3 add-structured-output-reliability / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 26 | 8 | 8 | 0 | 100%（8/8） | 0 Critical/High；1 项 Low 已修 | `dc3b03a` |
 | S4 add-llm-runtime-and-api / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 51 | 27 | 27 | 0 | 100%（27/27） | 0 Critical/High；1 项 Low 已修；真实模型冒烟待用户配置 `.env` | `a80391d` |
 | S5 add-durable-approvals / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 44 | 20 | 20 | 0 | 100%（20/20） | 0 Critical/High；未发现问题 | `12a395e` |
-| S6 add-web-workbench / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 48 | 32 | 32 | 0 | 100%（32/32） | 0 Critical/High；2 项 Low 已修；真实模型/浏览器冒烟最后统一执行 | 待提交（随 S6 交付） |
+| S6 add-web-workbench / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 48 | 32 | 32 | 0 | 100%（32/32） | 0 Critical/High；2 项 Low 已修；真实模型/浏览器冒烟最后统一执行 | `0814e96` |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -253,6 +253,7 @@ pnpm test:e2e         1 suite / 1 test passed
 ## S6：add-web-workbench——SSE 事件流与最小 React 工作台（2026-12-22）
 
 - **关联变更**：`add-web-workbench`（OpenSpec change，S6）
+- **提交**：`0814e96 feat: stream run events over SSE and add minimal React workbench (S6)`（随后变更归档至 `openspec/changes/archive/2026-12-22-add-web-workbench/`）
 - **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
 - **preview**：`total_files=48`，其中 `reviewable_count=32`、`excluded_count=16`（使用 `--exclude 'docs/understand/**,.ua/**'` 排除用户生成产物；Markdown/OpenSpec 文档、`pnpm-lock.yaml` 与测试文件为 OCR 默认排除）
 - **coverage**：`total_files=32`（可审文件口径）、`reviewed_files=32`、`skipped_files=0`、`coverage_rate=100%`（32/32）

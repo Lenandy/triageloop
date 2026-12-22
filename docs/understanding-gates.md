@@ -14,7 +14,7 @@
 | S3 add-structured-output-reliability / 2026-12-22 | 0（局部模块讲解） | 已补充 S3 局部模块理解 | `dc3b03a` |
 | S4 add-llm-runtime-and-api / 2026-12-22 | 0（局部模块讲解） | 已补充 S4 局部模块理解 | `a80391d` |
 | S5 add-durable-approvals / 2026-12-22 | 0（局部模块讲解） | 已补充 S5 局部模块理解 | `12a395e` |
-| S6 add-web-workbench / 2026-12-22 | 0（局部模块讲解） | 已补充 S6 局部模块理解 | 待提交（随 S6 交付） |
+| S6 add-web-workbench / 2026-12-22 | 0（局部模块讲解） | 已补充 S6 局部模块理解 | `0814e96` |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
