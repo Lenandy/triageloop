@@ -32,6 +32,8 @@ export interface OpenAiCompatibleLlmConfig {
   name?: string;
   taskModels?: Partial<Record<LlmTask, string>>;
   inputCostPerMillion?: number;
+  inputCacheHitCostPerMillion?: number;
+  inputCacheMissCostPerMillion?: number;
   outputCostPerMillion?: number;
   generateTextImpl?: GenerateTextImpl;
 }
@@ -55,6 +57,8 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
   private readonly provider: ReturnType<typeof createOpenAICompatible>;
   private readonly taskModels: Partial<Record<LlmTask, string>>;
   private readonly inputCostPerMillion?: number;
+  private readonly inputCacheHitCostPerMillion?: number;
+  private readonly inputCacheMissCostPerMillion?: number;
   private readonly outputCostPerMillion?: number;
   private readonly generateTextImpl: GenerateTextImpl;
 
@@ -72,7 +76,25 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
     } catch {
       throw new LlmConfigError('LLM_BASE_URL must be a valid URL');
     }
+    const hasCachePricing =
+      config.inputCacheHitCostPerMillion !== undefined ||
+      config.inputCacheMissCostPerMillion !== undefined;
     if (
+      hasCachePricing &&
+      (config.inputCacheHitCostPerMillion === undefined ||
+        config.inputCacheMissCostPerMillion === undefined)
+    ) {
+      throw new LlmConfigError(
+        'Set both LLM_INPUT_CACHE_HIT_COST_PER_1M and LLM_INPUT_CACHE_MISS_COST_PER_1M',
+      );
+    }
+    if (hasCachePricing) {
+      if (config.outputCostPerMillion === undefined) {
+        throw new LlmConfigError(
+          'Set LLM_OUTPUT_COST_PER_1M when cache input prices are configured',
+        );
+      }
+    } else if (
       (config.inputCostPerMillion === undefined) !==
       (config.outputCostPerMillion === undefined)
     ) {
@@ -82,6 +104,8 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
     }
     for (const value of [
       config.inputCostPerMillion,
+      config.inputCacheHitCostPerMillion,
+      config.inputCacheMissCostPerMillion,
       config.outputCostPerMillion,
     ]) {
       if (
@@ -99,6 +123,8 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
       ? { ...config.taskModels }
       : {};
     this.inputCostPerMillion = config.inputCostPerMillion;
+    this.inputCacheHitCostPerMillion = config.inputCacheHitCostPerMillion;
+    this.inputCacheMissCostPerMillion = config.inputCacheMissCostPerMillion;
     this.outputCostPerMillion = config.outputCostPerMillion;
     this.generateTextImpl = config.generateTextImpl ?? defaultGenerateText;
     this.provider = createOpenAICompatible({
@@ -143,6 +169,7 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
     const outputTokens = readTokenCount(
       usage.outputTokens ?? usage.completionTokens,
     );
+    const cachedInputTokens = readCachedInputTokens(usage);
 
     return {
       output: parseModelJsonOutput(text),
@@ -153,7 +180,11 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
         source: 'provider',
         inputTokens,
         outputTokens,
-        costUsd: this.calculateCost(inputTokens, outputTokens),
+        costUsd: this.calculateCost(
+          inputTokens,
+          outputTokens,
+          cachedInputTokens,
+        ),
       },
       latencyMs: Math.max(
         0,
@@ -165,18 +196,35 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
   private calculateCost(
     inputTokens: number | null,
     outputTokens: number | null,
+    cachedInputTokens: number | null,
   ): number | null {
     if (
-      this.inputCostPerMillion === undefined ||
       this.outputCostPerMillion === undefined ||
       inputTokens === null ||
       outputTokens === null
     ) {
       return null;
     }
+    let inputCost: number;
+    if (
+      this.inputCacheHitCostPerMillion !== undefined &&
+      this.inputCacheMissCostPerMillion !== undefined
+    ) {
+      const hitTokens = Math.min(
+        inputTokens,
+        Math.max(0, cachedInputTokens ?? 0),
+      );
+      const missTokens = inputTokens - hitTokens;
+      inputCost =
+        (hitTokens / 1_000_000) * this.inputCacheHitCostPerMillion +
+        (missTokens / 1_000_000) * this.inputCacheMissCostPerMillion;
+    } else if (this.inputCostPerMillion !== undefined) {
+      inputCost = (inputTokens / 1_000_000) * this.inputCostPerMillion;
+    } else {
+      return null;
+    }
     const cost =
-      (inputTokens / 1_000_000) * this.inputCostPerMillion +
-      (outputTokens / 1_000_000) * this.outputCostPerMillion;
+      inputCost + (outputTokens / 1_000_000) * this.outputCostPerMillion;
     return Number(cost.toFixed(8));
   }
 }
@@ -222,11 +270,34 @@ export function createOpenAiCompatibleLlmClientFromEnv(
     env.LLM_INPUT_COST_PER_1M,
     'LLM_INPUT_COST_PER_1M',
   );
+  const cacheHitCost = parseOptionalPrice(
+    env.LLM_INPUT_CACHE_HIT_COST_PER_1M,
+    'LLM_INPUT_CACHE_HIT_COST_PER_1M',
+  );
+  const cacheMissCost = parseOptionalPrice(
+    env.LLM_INPUT_CACHE_MISS_COST_PER_1M,
+    'LLM_INPUT_CACHE_MISS_COST_PER_1M',
+  );
   const outputCost = parseOptionalPrice(
     env.LLM_OUTPUT_COST_PER_1M,
     'LLM_OUTPUT_COST_PER_1M',
   );
-  if ((inputCost === undefined) !== (outputCost === undefined)) {
+  if ((cacheHitCost === undefined) !== (cacheMissCost === undefined)) {
+    throw new LlmConfigError(
+      'Set both LLM_INPUT_CACHE_HIT_COST_PER_1M and LLM_INPUT_CACHE_MISS_COST_PER_1M',
+    );
+  }
+  const hasCachePricing =
+    cacheHitCost !== undefined && cacheMissCost !== undefined;
+  if (hasCachePricing && outputCost === undefined) {
+    throw new LlmConfigError(
+      'Set LLM_OUTPUT_COST_PER_1M when cache input prices are configured',
+    );
+  }
+  if (
+    !hasCachePricing &&
+    (inputCost === undefined) !== (outputCost === undefined)
+  ) {
     throw new LlmConfigError(
       'Set both LLM_INPUT_COST_PER_1M and LLM_OUTPUT_COST_PER_1M, or neither',
     );
@@ -238,6 +309,8 @@ export function createOpenAiCompatibleLlmClientFromEnv(
     model,
     taskModels,
     inputCostPerMillion: inputCost,
+    inputCacheHitCostPerMillion: cacheHitCost,
+    inputCacheMissCostPerMillion: cacheMissCost,
     outputCostPerMillion: outputCost,
     generateTextImpl: overrides.generateTextImpl,
   });
@@ -359,4 +432,31 @@ function readNumber(value: unknown): number | null {
 
 function readTokenCount(value: unknown): number | null {
   return readNumber(value);
+}
+
+function readCachedInputTokens(
+  usage: Record<string, unknown>,
+): number | null {
+  const details = isRecord(usage.inputTokenDetails)
+    ? usage.inputTokenDetails
+    : undefined;
+  const raw = isRecord(usage.raw) ? usage.raw : undefined;
+  const rawPromptDetails =
+    raw && isRecord(raw.prompt_tokens_details)
+      ? raw.prompt_tokens_details
+      : undefined;
+  const candidates = [
+    details?.cacheReadTokens,
+    usage.cachedInputTokens,
+    usage.prompt_cache_hit_tokens,
+    raw?.prompt_cache_hit_tokens,
+    rawPromptDetails?.cached_tokens,
+  ];
+  for (const candidate of candidates) {
+    const parsed = readTokenCount(candidate);
+    if (parsed !== null) {
+      return parsed;
+    }
+  }
+  return null;
 }

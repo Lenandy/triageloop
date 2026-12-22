@@ -79,6 +79,78 @@ describe('OpenAI-compatible LLM client', () => {
         LLM_OUTPUT_COST_PER_1M: '1',
       }),
     ).toThrow('LLM_INPUT_COST_PER_1M must be a non-negative number');
+
+    expect(() =>
+      createOpenAiCompatibleLlmClientFromEnv({
+        LLM_BASE_URL: 'https://example.invalid/v1',
+        LLM_MODEL: 'model-a',
+        LLM_INPUT_CACHE_HIT_COST_PER_1M: '0.028',
+        LLM_OUTPUT_COST_PER_1M: '0.42',
+      }),
+    ).toThrow('Set both LLM_INPUT_CACHE_HIT_COST_PER_1M and LLM_INPUT_CACHE_MISS_COST_PER_1M');
+
+    expect(() =>
+      createOpenAiCompatibleLlmClientFromEnv({
+        LLM_BASE_URL: 'https://example.invalid/v1',
+        LLM_MODEL: 'model-a',
+        LLM_INPUT_CACHE_HIT_COST_PER_1M: '0.028',
+        LLM_INPUT_CACHE_MISS_COST_PER_1M: '0.28',
+      }),
+    ).toThrow('Set LLM_OUTPUT_COST_PER_1M when cache input prices are configured');
+  });
+
+  it('calculates cached and uncached input costs separately', async () => {
+    const client = createOpenAiCompatibleLlmClientFromEnv(
+      {
+        LLM_BASE_URL: 'https://example.invalid/v1',
+        LLM_MODEL: 'deepseek-chat',
+        LLM_INPUT_CACHE_HIT_COST_PER_1M: '0.028',
+        LLM_INPUT_CACHE_MISS_COST_PER_1M: '0.28',
+        LLM_OUTPUT_COST_PER_1M: '0.42',
+      },
+      {
+        generateTextImpl: async () => ({
+          text: '{"ok":true}',
+          usage: {
+            inputTokens: 1_000_000,
+            outputTokens: 500_000,
+            inputTokenDetails: {
+              cacheReadTokens: 400_000,
+              noCacheTokens: 600_000,
+            },
+          },
+        }),
+      },
+    );
+
+    const result = await client.generate(request());
+    expect(result.usage).toEqual({
+      source: 'provider',
+      inputTokens: 1_000_000,
+      outputTokens: 500_000,
+      costUsd: 0.3892,
+    });
+  });
+
+  it('treats unknown cached tokens as cache-miss input', async () => {
+    const client = createOpenAiCompatibleLlmClientFromEnv(
+      {
+        LLM_BASE_URL: 'https://example.invalid/v1',
+        LLM_MODEL: 'deepseek-chat',
+        LLM_INPUT_CACHE_HIT_COST_PER_1M: '0.028',
+        LLM_INPUT_CACHE_MISS_COST_PER_1M: '0.28',
+        LLM_OUTPUT_COST_PER_1M: '0.42',
+      },
+      {
+        generateTextImpl: async () => ({
+          text: '{"ok":true}',
+          usage: { inputTokens: 1_000_000, outputTokens: 0 },
+        }),
+      },
+    );
+
+    const result = await client.generate(request());
+    expect(result.usage.costUsd).toBe(0.28);
   });
 
   it('maps provider response, model tiering, usage and cost', async () => {
