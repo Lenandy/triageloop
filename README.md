@@ -231,6 +231,32 @@ pnpm --dir web dev
 
 沙箱数据说明见 [`data/sandbox/README.md`](data/sandbox/README.md)，黄金集字段与校验说明见 [`evals/golden/README.md`](evals/golden/README.md)。`GET /health` 返回服务存活文本；业务 REST 与 SSE 接口已全部接入。
 
+## MCP 只读服务（可选）
+
+通过 MCP（Model Context Protocol，stdio 传输）向 Claude Desktop / OpenCode 等客户端暴露只读查询能力：
+
+```bash
+pnpm --dir server mcp
+```
+
+- **7 个只读工具**：`get_user`、`get_device`、`check_service_status`、`get_ticket_history`、`list_tickets`、`get_ticket`、`get_run`；
+- **严格只读**：不暴露 `unlock_account`/`install_software`/`grant_permission`/`update_ticket`/`escalate`，也不暴露审批/恢复操作；写操作仍必须走 REST/CLI/Web 的人工审批路径；
+- **不依赖真实模型**：不初始化 LLM、不读取 `.env`、不加载 GGUF、不监听端口；stdout 只输出 MCP 协议消息；
+- **数据来源**：默认只读当前 `.data/runtime` 的 `sandbox.json`/`tickets.json`/`traces/`；文件不存在时只读回退到种子数据，不自动 reset、不写运行期文件；支持 `TRIAGELOOP_RUNTIME_DIR`。
+
+MCP 客户端配置示例（路径替换为本机仓库路径）：
+
+```json
+{
+  "mcpServers": {
+    "triageloop-readonly": {
+      "command": "pnpm",
+      "args": ["--dir", "F:/path/to/triageloop/server", "mcp"]
+    }
+  }
+}
+```
+
 ## 规划入口
 
 - 已归档 change：`openspec/changes/archive/2026-12-22-bootstrap-ticket-agent/`、`openspec/changes/archive/2026-12-22-add-rag-retrieval/`、`openspec/changes/archive/2026-12-22-add-structured-output-reliability/`、`openspec/changes/archive/2026-12-22-add-llm-runtime-and-api/`、`openspec/changes/archive/2026-12-22-add-durable-approvals/`、`openspec/changes/archive/2026-12-22-add-web-workbench/`、`openspec/changes/archive/2026-12-22-add-agent-evaluation/`

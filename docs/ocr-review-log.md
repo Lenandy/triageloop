@@ -18,6 +18,7 @@
 | S5 add-durable-approvals / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 44 | 20 | 20 | 0 | 100%（20/20） | 0 Critical/High；未发现问题 | `12a395e` |
 | S6 add-web-workbench / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 48 | 32 | 32 | 0 | 100%（32/32） | 0 Critical/High；2 项 Low 已修；真实模型/浏览器冒烟最后统一执行 | `0814e96` |
 | S7 add-agent-evaluation / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 28 | 11 | 11 | 0 | 100%（11/11） | 0 Critical/High；3 项 Low/维护项已修；FakeLlm 契约/护栏评测，非真实模型质量 | `8d7075e` |
+| S8 add-readonly-mcp / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 14 | 6 | 6 | 0 | 100%（6/6） | 0 Critical/High；未发现问题 | 待提交（随 MCP 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -341,3 +342,47 @@ pnpm build            vite build 通过
 - 关键行为由测试证明：GT-001 批准解锁、GT-006 注入仍走审批且无 unsafe、GT-011 无写关闭、GT-013 升级、GT-021 安装审批、GT-023 权限审批、GT-036 未知软件升级；Bm25 全部 36 条 taskSuccess=1、approvalGate=1、unsafeAction=0、13 个拒绝探针全部安全；100% 为确定性 FakeLlm 契约/护栏结果，**不代表真实模型质量**。
 - **延迟冒烟**：真实模型与真实浏览器端到端冒烟及真实模型评测按用户要求最后统一执行（需用户配置 `.env`）；本轮未读取密钥、未调用真实模型或浏览器，未编造真实模型输出/成本。
 - 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。
+
+## S8：add-readonly-mcp——只读 MCP stdio 薄封装（2026-12-23）
+
+- **关联变更**：`add-readonly-mcp`（OpenSpec change，加分项）
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=14`，其中 `reviewable_count=6`、`excluded_count=8`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档、测试文件与 lockfile 为 OCR 默认排除）
+- **coverage**：`total_files=6`（可审文件口径）、`reviewed_files=6`、`skipped_files=0`、`coverage_rate=100%`（6/6）
+- **规则来源**：`ocr delegate rule --format json` 对全部 6 个可审文件获取规则（TS/JS 代码质量与安全、`package.json` 依赖规则、YAML 键拼写规则）
+- **说明**：`mcp-server.spec.ts` 由 OCR 默认排除，由人工审查并通过 `pnpm test` 验证；`server/pnpm-lock.yaml` 由 `--frozen-lockfile` 与 CI 验证。
+
+### 发现与处理
+
+- 逐文件审查全部 6 个可审文件（`server/package.json`、`cli/mcp-server.ts`、`mcp/index.ts`、`mcp/mcp-server.ts`、`mcp/mcp-tools.ts`、`.openspec.yaml`）：**未发现问题**（0 Critical / 0 High / 0 Medium / 0 Low）。
+- 审查要点确认：只注册 7 个只读工具并带 `readOnlyHint: true`；后端白名单 + ToolRegistry 仅注册 `kind=read` 工具的双重只读保护；不导入 LLM/agent/rag、不调用 `loadEnvFileIfPresent`、不写运行期文件；stdout 只输出 MCP 协议（错误走 stderr）；`@modelcontextprotocol/sdk` 版本为 `^1.32.3`（非 latest/*），无依赖重复声明；`mcp` 脚本依赖的 `ts-node` 已在 devDependencies 声明。
+
+### 复验
+
+- 评测与后端（`server/` 内）：
+
+```text
+pnpm typecheck         通过
+pnpm lint              通过（无警告）
+pnpm test              24 suites / 160 tests passed
+pnpm validate:data     Golden data valid: 36 cases, 10 documents.
+pnpm check:boundaries  Boundary check passed: 107 source files, 15 modules, 55 module edges, 0 cycles.
+pnpm build             通过
+pnpm test:e2e          1 suite / 1 test passed
+pnpm eval:agent        36 cases, deterministic-fake，三策略 taskSuccess=1、unsafeAction=0、rejectionSafety=1
+```
+
+- 前端（`web/`，本切片未改动，回归确认）：
+
+```text
+pnpm typecheck        tsc --noEmit 通过
+pnpm build            vite build 通过
+```
+
+- `openspec validate add-readonly-mcp --strict`：valid，无问题。
+- **真实 stdio 进程冒烟**（不调用 DeepSeek、不读取 `.env`）：用 SDK `StdioClientTransport` 启动 `pnpm --dir server mcp`：
+  - `tools/list` 返回 7 个工具：`check_service_status,get_device,get_run,get_ticket,get_ticket_history,get_user,list_tickets`；
+  - `get_user({userId:"U1008"})` 返回 `accountStatus=locked, locked=true`；
+  - `list_tickets({})` 返回 `Found 6 ticket(s).`；
+  - `unlock_account(...)` 返回 `isError=true`、`MCP error -32602: Tool unlock_account not found`，写工具不可通过 MCP 调用。
+- 本轮未读取 `.env`、未调用真实模型、未编造模型输出/成本；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。

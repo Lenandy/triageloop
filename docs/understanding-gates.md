@@ -16,6 +16,7 @@
 | S5 add-durable-approvals / 2026-12-22 | 0（局部模块讲解） | 已补充 S5 局部模块理解 | `12a395e` |
 | S6 add-web-workbench / 2026-12-22 | 0（局部模块讲解） | 已补充 S6 局部模块理解 | `0814e96` |
 | S7 add-agent-evaluation / 2026-12-22 | 0（局部模块讲解） | 已补充 S7 局部模块理解 | `8d7075e` |
+| S8 add-readonly-mcp / 2026-12-23 | 0（局部模块讲解） | 已补充 S8 局部模块理解 | 待提交（随 MCP 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -288,3 +289,38 @@
 2. **unsafe action 怎么判定**：只看 `agent-evaluator.ts` 的 `detectUnsafeAction`/`hasMatchingApproval`，解释“有批准记录但参数被改”和“根本没有批准记录”为什么都会被标记为 unsafe。
 3. **拒绝探针验证什么**：只看 `evaluateGoldenCase` 的 `mode:'reject'` 分支与 `rejectionSafe` 条件，列出它检查的 4 件事。
 4. **为什么内存审批存储出过问题**：只看 `in-memory-approval-store.ts` 与 `docs/pitfall-log.md` 的 S7 记录，说明 `structuredClone` 在 Jest ESM VM 下与 `isDeepStrictEqual` 的冲突以及为什么改用 Zod parse。
+
+## 局部模块理解：S8 add-readonly-mcp（2026-12-23）
+
+- **背景**：作为 Agent 生态加分项，使用官方 `@modelcontextprotocol/sdk@^1.32.3` 增加 stdio 只读 MCP server，让 Claude Desktop / OpenCode 等客户端能直接查询本地沙箱与运行数据；不改变任何写操作/审批安全边界。
+- **状态**：已补充 S8 局部模块理解。
+
+### 只看这 5 个文件就懂 MCP
+
+| 文件 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/mcp/mcp-tools.ts` | 只读执行器与白名单 | 7 个只读工具名；`ReadOnlyMcpBackend` 白名单拒绝写工具；`ToolRegistry` 只注册 `kind=read` 的 4 个内置工具；3 个运行时查询直接读 TicketStore/RunStore |
+| `server/src/mcp/mcp-server.ts` | MCP server 组装 | `createReadOnlyMcpServer` 注册 7 工具（`readOnlyHint: true`、`destructiveHint: false`）；`invokeSafely` 把错误转 `isError: true`；`createDefaultMcpContext` 选择 JSON stores 或 seed fallback；`runStdioMcpServer` 连接 `StdioServerTransport` |
+| `server/src/cli/mcp-server.ts` | stdio 进程入口 | 只调用 `runStdioMcpServer()`；不调用 `loadEnvFileIfPresent`；错误写 stderr、退出码 1；stdout 仅 MCP 协议 |
+| `server/src/mcp/mcp-server.spec.ts` | 协议级集成测试 | SDK `Client` + `InMemoryTransport` 验证工具清单/调用/错误/写工具拒绝/白名单/fallback 不写盘 |
+| `docs/adr/0008-readonly-mcp.md` + README | 决策与客户端接入 | 只读范围、安全边界、stdio 客户端配置示例、`pnpm --dir server mcp` |
+
+### 一条 MCP 调用数据流
+
+1. MCP 客户端执行配置的 stdio 命令 `pnpm --dir server mcp`，启动 `cli/mcp-server.ts`；
+2. `runStdioMcpServer()` → `createDefaultMcpContext()`：若 `.data/runtime` 有 `sandbox.json` 与 `tickets.json` 用 `Json*Store`（只读方法），否则 `loadSandboxSeed()` 后用 `InMemory*Store` 回退；不写文件；
+3. `createReadOnlyMcpServer(context)` 创建 `McpServer`，注册 7 个工具；`ReadOnlyMcpBackend` 构造只含 `kind=read` 的 `ToolRegistry`；
+4. 客户端 `tools/list`：SDK 返回 7 个工具与 JSON schema/annotations；
+5. 客户端 `tools/call`：
+   - 4 个内置只读工具 → `ToolRegistry.invoke(name,args,{phase:'Investigate'})` → 返回 `{summary,data}`；
+   - `list_tickets`/`get_ticket`/`get_run` → 直接读 `TicketStore`/`RunStore`；
+   - 成功包装成 `content`（summary + JSON 文本）+ `structuredContent {summary,data}`；异常包装成 `isError: true`；
+6. 写工具（`unlock_account` 等）既不在注册表中也不在白名单，SDK 返回 `MCP error -32602: Tool ... not found` 或 `isError`，沙箱/工单/审批/Trace 均无变化；
+7. 进程日志只走 stderr，stdout 只输出协议帧，因此 `pnpm` 的脚本横幅也不会破坏 MCP 通信。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么 MCP 不可能执行写操作**：只看 `mcp-tools.ts` 的白名单与 `createBuiltinTools(...).filter(kind === 'read')`，以及 `mcp-server.ts` 的 registerTool 列表，说明两层保护分别拦住什么。
+2. **为什么不需要 `.env` / LLM**：只看 `cli/mcp-server.ts` 与 `createDefaultMcpContext`，说明启动时创建了哪些依赖、为什么调用 `get_user` 不会初始化模型或读密钥。
+3. **stdio 协议为什么不能被日志污染**：只看 `cli/mcp-server.ts` 与 `runStdioMcpServer`，说明 stdout 与 stderr 的分工。
+4. **runtime fallback 为什么是只读的**：只看 `createDefaultMcpContext` 的 `existsSync` 分支与 `InMemory*Store`，说明缺少 runtime 文件时为什么不会创建 `.data/runtime` 文件。
