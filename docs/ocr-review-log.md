@@ -18,7 +18,7 @@
 | S5 add-durable-approvals / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 44 | 20 | 20 | 0 | 100%（20/20） | 0 Critical/High；未发现问题 | `12a395e` |
 | S6 add-web-workbench / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 48 | 32 | 32 | 0 | 100%（32/32） | 0 Critical/High；2 项 Low 已修；真实模型/浏览器冒烟最后统一执行 | `0814e96` |
 | S7 add-agent-evaluation / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 28 | 11 | 11 | 0 | 100%（11/11） | 0 Critical/High；3 项 Low/维护项已修；FakeLlm 契约/护栏评测，非真实模型质量 | `8d7075e` |
-| S8 add-readonly-mcp / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 14 | 6 | 6 | 0 | 100%（6/6） | 0 Critical/High；未发现问题 | 待提交（随 MCP 交付） |
+| S8 add-readonly-mcp / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 14 | 6 | 6 | 0 | 100%（6/6） | 0 Critical/High；未发现问题 | `68d57b9` |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -346,6 +346,7 @@ pnpm build            vite build 通过
 ## S8：add-readonly-mcp——只读 MCP stdio 薄封装（2026-12-23）
 
 - **关联变更**：`add-readonly-mcp`（OpenSpec change，加分项）
+- **提交**：`68d57b9 feat: add read-only stdio MCP server (readonly-mcp)`（随后变更归档至 `openspec/changes/archive/2026-12-23-add-readonly-mcp/`）
 - **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
 - **preview**：`total_files=14`，其中 `reviewable_count=6`、`excluded_count=8`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档、测试文件与 lockfile 为 OCR 默认排除）
 - **coverage**：`total_files=6`（可审文件口径）、`reviewed_files=6`、`skipped_files=0`、`coverage_rate=100%`（6/6）
