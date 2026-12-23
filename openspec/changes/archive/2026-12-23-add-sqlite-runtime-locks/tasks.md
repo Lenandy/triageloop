@@ -23,4 +23,4 @@
 - [x] 4.1 更新 README（`TRIAGELOOP_RUNTIME_STORE=sqlite`、SQLite 文件、锁语义/限制、MCP SQLite 只读）；新增 `docs/adr/0011-sqlite-runtime-locks.md`
 - [x] 4.2 全量门禁（含 `openspec validate add-sqlite-runtime-locks --strict`、web/agents 不回归）
 - [x] 4.3 OCR delegation 审查、追加 `docs/ocr-review-log.md` 与 `docs/understanding-gates.md`，更新 HANDOFF
-- [ ] 4.4 提交推送、归档并同步主规格 `sqlite-runtime-locks`、打 tag（如 `v0.5.0`）
+- [x] 4.4 提交推送、归档并同步主规格 `sqlite-runtime-locks`、打 tag（如 `v0.5.0`）
