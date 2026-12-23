@@ -20,6 +20,7 @@
 | S7 add-agent-evaluation / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 28 | 11 | 11 | 0 | 100%（11/11） | 0 Critical/High；3 项 Low/维护项已修；FakeLlm 契约/护栏评测，非真实模型质量 | `8d7075e` |
 | S8 add-readonly-mcp / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 14 | 6 | 6 | 0 | 100%（6/6） | 0 Critical/High；未发现问题 | `68d57b9` |
 | S9 add-openai-agents-supervisor / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 21 | 13 | 13 | 0 | 100%（13/13） | 0 Critical/High；1 项 Low 已修（pin GitHub Action SHA） | `30e4756` |
+| S10 add-llm-transport-retry / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 9 | 2 | 2 | 0 | 100%（2/2） | 0 Critical/High；未发现需要修复的问题 | 待提交（随传输重试交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -408,3 +409,22 @@ pnpm build            vite build 通过
 - 真实 DeepSeek 小规模冒烟：`pnpm --dir agents chat -- --draft "账号被锁了，工号 U1008"` 返回结构化草稿；`--message "帮我查一下工号 U1008 的账号状态，只查询不要执行任何动作"` 触发 handoff → TriageDeskAgent → MCP 只读查询，回复清晰且不执行写操作；未读取/输出 `.env`。
 - `openspec validate add-openai-agents-supervisor --strict`：valid。
 - 本轮未读取 `.env`、未使用云端 tracing；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。
+
+## S10：add-llm-transport-retry——LLM 传输层重试/退避/超时（2026-12-23）
+
+- **关联变更**：`add-llm-transport-retry`
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=9`，其中 `reviewable_count=2`、`excluded_count=7`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档、`*.spec.ts` 与 lockfile 默认排除；运行 `eval:agent` 产生的 `evals/reports/agent-report.json` 仅时间戳/延迟噪声已还原，不纳入本次变更）
+- **coverage**：`total_files=2`（可审文件口径）、`reviewed_files=2`、`skipped_files=0`、`coverage_rate=100%`（2/2）
+- **规则来源**：`ocr delegate rule --format json` 获取 TS/JS 代码质量与安全规则、YAML 键拼写规则
+
+### 发现与处理
+
+- 未发现 Critical/High/Medium/Low 问题。人工复核要点：错误分类以 HTTP 状态码为权威（408/425/429/5xx 才重试，其他 4xx 即便带 `isRetryable:true` 也不重试）、cause 链有深度与循环保护、退避与 `Retry-After` 均受 `maxDelay` 上限约束、未知普通错误不重试、错误消息不拼接上游内容/密钥、无 `any`/`var`/宽松相等/嵌套三元、无 `eval`/`innerHTML`/危险方法；`sleepImpl`/`randomImpl` 可注入，测试不真实等待；`.openspec.yaml` 键名无拼写问题。
+
+### 复验
+
+- `pnpm --dir server typecheck` / `lint` 通过；`pnpm --dir server test` 24 suites / 167 tests passed；`test:e2e`、`validate:data`（36 cases/10 docs）、`check:boundaries`（107 files/15 modules/55 edges/0 cycles）、`build`、`eval:agent` 通过。
+- `pnpm --dir web typecheck`/`build` 通过；`pnpm --dir agents typecheck`/`test`（12 tests）通过。
+- `openspec validate add-llm-transport-retry --strict`：valid；主规格 14 passed。
+- 本轮未读取 `.env`、未访问真实模型/网络；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。

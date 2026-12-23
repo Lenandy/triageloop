@@ -18,6 +18,7 @@
 | S7 add-agent-evaluation / 2026-12-22 | 0（局部模块讲解） | 已补充 S7 局部模块理解 | `8d7075e` |
 | S8 add-readonly-mcp / 2026-12-23 | 0（局部模块讲解） | 已补充 S8 局部模块理解 | `68d57b9` |
 | S9 add-openai-agents-supervisor / 2026-12-23 | 0（局部模块讲解） | 已补充 S9 局部模块理解 | `30e4756` |
+| S10 add-llm-transport-retry / 2026-12-23 | 0（局部模块讲解） | 已补充 S10 局部模块理解 | 待提交（随传输重试交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -358,3 +359,33 @@
 2. **HITL 如何暂停与恢复**：只看 `runSupervisorTurn` 的 interruptions 循环与 `tools.ts` 的 `needsApproval`，解释 approve 和 reject 分别会发生什么、为什么拒绝不会调用 REST。
 3. **为什么 tracing 不上云**：只看 `src/tracing.ts` 与 `runtime.ts` 的 Runner 配置，说明 `setTraceProcessors` 如何替换默认导出器，以及 `traceIncludeSensitiveData:false` 的作用。
 4. **SDK 能力如何分工**：只看 `src/agents.ts`，区分哪个 Agent 使用 handoff、哪个使用 agents-as-tools、MCP、structured output，说明各自触发条件。
+
+## 局部模块理解：S10 add-llm-transport-retry（2026-12-23）
+
+- **背景**：真实模型调用会遇到 429 限流、5xx、网络抖动和超时；原有 `OpenAiCompatibleLlmClient` 传 `maxRetries: 0`，失败即抛 `LlmProviderError`。本切片在适配器内增加有限重试、指数退避+抖动、`Retry-After` 与每次尝试超时，不改核心状态机/结构化输出 repair。
+- **状态**：已补充 S10 局部模块理解。
+
+### 只看这几处就懂 S10
+
+| 位置 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/infra/openai-compatible-llm-client.ts` 配置区 | 重试/超时配置与校验 | `LLM_MAX_RETRIES`（默认 2，0–10）、`LLM_RETRY_BASE_DELAY_MS`（500）、`LLM_RETRY_MAX_DELAY_MS`（8000）、`LLM_TIMEOUT_MS`（60000，每次尝试）；非法值抛 `LlmConfigError`，含变量名不含 key |
+| 同文件 `generate()` 循环 | 尝试与失败处理 | 仍向 AI SDK 传 `maxRetries: 0`，由适配器统一重试；成功 usage 只取最后成功响应；耗尽/不可重试抛带尝试次数的 `LlmProviderError`；默认生成器用 `AbortSignal.timeout(timeoutMs)` |
+| 同文件 `isRetryableError` / `collectErrorRecords` | 错误分类 | 先查 HTTP 状态（408/425/429/5xx 才重试，其他 4xx 立即失败），再看 `isRetryable`、网络错误码、`TimeoutError`/`AbortError`/消息模式；沿 cause 链最多 6 层防循环；未知普通错误不重试 |
+| 同文件 `computeRetryDelayMs` / `extractRetryAfterMs` | 等待策略 | 第 N 次失败为 `base*2^(N-1)` 的 50%–100%（抖动），上限 `maxDelay`；`Retry-After`（秒/HTTP-date）优先并同样封顶；`sleepImpl`/`randomImpl` 可注入便于测试 |
+| `openai-compatible-llm-client.spec.ts` | 离线验证 | 注入 fake 模型/休眠/随机数：503→429→成功、4xx 不重试、耗尽/0 重试、`Retry-After` 与上限、网络/超时、未知错误、配置校验、无 key 泄露 |
+
+### 一条 S10 失败恢复数据流
+
+1. `generate()` 组装 prompt 与 `maxRetries:0` 调用 `generateTextImpl`（带 `timeoutMs`）；
+2. 若抛错，`isRetryableError` 先沿 cause 链找状态码：400/401/403/404 等直接抛 `LlmProviderError`；
+3. 若是 429/5xx/网络/超时，提取 `Retry-After`，否则计算指数+抖动延迟，经 `sleepImpl` 等待后进入下一次尝试；
+4. 成功则解析 JSON、计算 cost/usage 并返回（`latencyMs` 包含等待与全部尝试）；耗尽则抛出带尝试次数的错误，API 仍映射为 502；
+5. 如果响应传输成功但 JSON 不符合 schema，继续交给原有 `structured-output` repair 流程，两层重试互不混淆。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么不会把 400 当成瞬时错误重试**：只看 `isRetryableError` 的状态码优先分支，解释即使错误对象带 `isRetryable:true` 为什么 400 仍立即失败。
+2. **默认最多会调用几次模型、最坏等多久**：只看常量与 `generate()` 循环，说明默认 `LLM_MAX_RETRIES=2`、`LLM_TIMEOUT_MS=60000`、退避上限 8000 下的最坏耗时构成。
+3. **`Retry-After` 如何生效**：只看 `extractRetryAfterMs` 与 `computeRetryDelayMs`，说明秒数与 HTTP-date 如何解析、为何还要受 `maxDelay` 限制。
+4. **传输重试与 JSON repair 的区别**：只看 `generate()` 与 `llm/structured-output.ts`，说明 503 与“JSON 字段校验失败”分别由哪一层处理。

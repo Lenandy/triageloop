@@ -35,7 +35,7 @@ S3 `add-structured-output-reliability` 已完成：
 
 S4 `add-llm-runtime-and-api` 已完成（真实模型冒烟已用 DeepSeek `deepseek-chat` 验证）：
 
-- 新增 Vercel AI SDK OpenAI 兼容适配器 `OpenAiCompatibleLlmClient`（`ai` + `@ai-sdk/openai-compatible`），支持 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`，可选按任务模型分级与每百万 token 价格计算 `costUsd`；输入价格可用 `LLM_INPUT_CACHE_HIT_COST_PER_1M` + `LLM_INPUT_CACHE_MISS_COST_PER_1M` 区分缓存命中/未命中，未配置缓存价时回退到单一 `LLM_INPUT_COST_PER_1M`；密钥只从环境变量读取，不写入日志/Trace/错误消息；
+- 新增 Vercel AI SDK OpenAI 兼容适配器 `OpenAiCompatibleLlmClient`（`ai` + `@ai-sdk/openai-compatible`），支持 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`，可选按任务模型分级与每百万 token 价格计算 `costUsd`；输入价格可用 `LLM_INPUT_CACHE_HIT_COST_PER_1M` + `LLM_INPUT_CACHE_MISS_COST_PER_1M` 区分缓存命中/未命中，未配置缓存价时回退到单一 `LLM_INPUT_COST_PER_1M`；密钥只从环境变量读取，不写入日志/Trace/错误消息；传输层对 HTTP 408/425/429/5xx、网络错误与超时做有限重试（指数退避 + 抖动、尊重 `Retry-After`，默认额外重试 2 次、每次超时 60s，可通过 `LLM_MAX_RETRIES` / `LLM_RETRY_BASE_DELAY_MS` / `LLM_RETRY_MAX_DELAY_MS` / `LLM_TIMEOUT_MS` 配置），非重试 4xx 与未知错误立即失败；
 - 上下文预算升级为 token + 字符双上限：`estimateTokenCount` 确定性估算，默认 `maxTokens=3000`、`maxChars=12000`，裁剪顺序与 system/schema 不可裁不变；
 - 每次结构化模型调用写 `llm_call` RunTrace 事件（task、实际 model、prompt/schema 版本、attempts/repaired、usage、latencyMs），顶层 RunTrace 累计 usage 与总延迟；
 - 新增 `TicketRuntimeService`、NestJS REST API、`app-runtime.ts` 默认组合根与 CLI `run:ticket`：
@@ -189,7 +189,7 @@ pnpm --dir server reset:sandbox
 pnpm --dir server reset:sandbox --all   # 同时清空历史 Trace
 ```
 
-真实模型 / API / CLI（在项目根目录自行创建 `.env`，不要提交；DeepSeek 示例：`LLM_PROVIDER=openai-compatible`、`LLM_BASE_URL=https://api.deepseek.com/v1`、`LLM_API_KEY=<你的 DeepSeek key>`、`LLM_MODEL=deepseek-chat`；可选缓存命中/未命中输入价 `LLM_INPUT_CACHE_HIT_COST_PER_1M` / `LLM_INPUT_CACHE_MISS_COST_PER_1M` 与 `LLM_OUTPUT_COST_PER_1M`；`EMBEDDING_MODEL_PATH` 填本机 GGUF 绝对路径，留空则使用 BM25。密钥不会出现在文档或 Trace 中）：
+真实模型 / API / CLI（在项目根目录自行创建 `.env`，不要提交；DeepSeek 示例：`LLM_PROVIDER=openai-compatible`、`LLM_BASE_URL=https://api.deepseek.com/v1`、`LLM_API_KEY=<你的 DeepSeek key>`、`LLM_MODEL=deepseek-chat`；可选缓存命中/未命中输入价 `LLM_INPUT_CACHE_HIT_COST_PER_1M` / `LLM_INPUT_CACHE_MISS_COST_PER_1M` 与 `LLM_OUTPUT_COST_PER_1M`；可选传输重试/超时：`LLM_MAX_RETRIES`（默认 2，0–10，额外重试次数）、`LLM_RETRY_BASE_DELAY_MS`（默认 500）、`LLM_RETRY_MAX_DELAY_MS`（默认 8000）、`LLM_TIMEOUT_MS`（默认 60000，每次尝试超时）；`EMBEDDING_MODEL_PATH` 填本机 GGUF 绝对路径，留空则使用 BM25。密钥不会出现在文档或 Trace 中）：
 
 ```bash
 # 启动 API（默认 http://localhost:3000，GET /health 可用于存活检查）

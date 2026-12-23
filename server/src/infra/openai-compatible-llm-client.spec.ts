@@ -1,9 +1,5 @@
 import { PROMPT_VERSION, SCHEMA_VERSION } from '../contracts';
-import {
-  LlmConfigError,
-  LlmProviderError,
-  type LlmRequest,
-} from '../llm';
+import { LlmConfigError, LlmProviderError, type LlmRequest } from '../llm';
 import {
   OpenAiCompatibleLlmClient,
   buildLlmPrompt,
@@ -14,6 +10,25 @@ import {
 } from './openai-compatible-llm-client';
 
 const API_KEY = 'super-secret-key-do-not-leak';
+
+function httpError(
+  statusCode: number,
+  options: { retryAfter?: string; isRetryable?: boolean } = {},
+): Error {
+  const error = new Error(`HTTP ${statusCode}`) as Error & {
+    statusCode: number;
+    responseHeaders?: Record<string, string>;
+    isRetryable?: boolean;
+  };
+  error.statusCode = statusCode;
+  if (options.retryAfter !== undefined) {
+    error.responseHeaders = { 'retry-after': options.retryAfter };
+  }
+  if (options.isRetryable !== undefined) {
+    error.isRetryable = options.isRetryable;
+  }
+  return error;
+}
 
 function request(
   task: LlmRequest['task'] = 'triage',
@@ -87,7 +102,9 @@ describe('OpenAI-compatible LLM client', () => {
         LLM_INPUT_CACHE_HIT_COST_PER_1M: '0.028',
         LLM_OUTPUT_COST_PER_1M: '0.42',
       }),
-    ).toThrow('Set both LLM_INPUT_CACHE_HIT_COST_PER_1M and LLM_INPUT_CACHE_MISS_COST_PER_1M');
+    ).toThrow(
+      'Set both LLM_INPUT_CACHE_HIT_COST_PER_1M and LLM_INPUT_CACHE_MISS_COST_PER_1M',
+    );
 
     expect(() =>
       createOpenAiCompatibleLlmClientFromEnv({
@@ -96,7 +113,9 @@ describe('OpenAI-compatible LLM client', () => {
         LLM_INPUT_CACHE_HIT_COST_PER_1M: '0.028',
         LLM_INPUT_CACHE_MISS_COST_PER_1M: '0.28',
       }),
-    ).toThrow('Set LLM_OUTPUT_COST_PER_1M when cache input prices are configured');
+    ).toThrow(
+      'Set LLM_OUTPUT_COST_PER_1M when cache input prices are configured',
+    );
   });
 
   it('calculates cached and uncached input costs separately', async () => {
@@ -201,6 +220,7 @@ describe('OpenAI-compatible LLM client', () => {
     expect(captured?.prompt).not.toContain(API_KEY);
     expect(captured?.temperature).toBe(0);
     expect(captured?.maxRetries).toBe(0);
+    expect(captured?.timeoutMs).toBe(60000);
   });
 
   it('leaves costUsd null without pricing or token usage', async () => {
@@ -288,5 +308,289 @@ describe('OpenAI-compatible LLM client', () => {
     expect(parseModelJsonOutput('[1,2,3]')).toEqual([1, 2, 3]);
     expect(parseModelJsonOutput('not json at all')).toBe('not json at all');
     expect(parseModelJsonOutput('')).toBe('');
+  });
+
+  it('retries transient HTTP failures with exponential backoff and success usage', async () => {
+    let calls = 0;
+    const sleeps: number[] = [];
+    const client = new OpenAiCompatibleLlmClient({
+      baseUrl: 'https://example.invalid/v1',
+      model: 'base-model',
+      maxRetries: 2,
+      retryBaseDelayMs: 100,
+      retryMaxDelayMs: 1000,
+      randomImpl: () => 1,
+      sleepImpl: async (ms) => {
+        sleeps.push(ms);
+      },
+      generateTextImpl: async () => {
+        calls += 1;
+        if (calls === 1) {
+          throw httpError(503);
+        }
+        if (calls === 2) {
+          throw httpError(429);
+        }
+        return {
+          text: '{"ok":true}',
+          usage: { inputTokens: 10, outputTokens: 5 },
+        };
+      },
+    });
+
+    const result = await client.generate(request());
+
+    expect(calls).toBe(3);
+    expect(sleeps).toEqual([100, 200]);
+    expect(result.output).toEqual({ ok: true });
+    expect(result.usage).toEqual({
+      source: 'provider',
+      inputTokens: 10,
+      outputTokens: 5,
+      costUsd: null,
+    });
+  });
+
+  it('fails immediately on non-retryable HTTP statuses', async () => {
+    for (const status of [400, 401, 403, 404, 422]) {
+      let calls = 0;
+      const sleeps: number[] = [];
+      const client = new OpenAiCompatibleLlmClient({
+        baseUrl: 'https://example.invalid/v1',
+        apiKey: API_KEY,
+        model: 'base-model',
+        maxRetries: 3,
+        sleepImpl: async (ms) => {
+          sleeps.push(ms);
+        },
+        generateTextImpl: async () => {
+          calls += 1;
+          throw httpError(status, { isRetryable: true });
+        },
+      });
+
+      await expect(client.generate(request())).rejects.toBeInstanceOf(
+        LlmProviderError,
+      );
+      expect(calls).toBe(1);
+      expect(sleeps).toEqual([]);
+    }
+  });
+
+  it('exhausts retries with capped delay and reports attempts without key', async () => {
+    let calls = 0;
+    const sleeps: number[] = [];
+    const client = new OpenAiCompatibleLlmClient({
+      baseUrl: 'https://example.invalid/v1',
+      apiKey: API_KEY,
+      model: 'base-model',
+      maxRetries: 2,
+      retryBaseDelayMs: 100,
+      retryMaxDelayMs: 150,
+      randomImpl: () => 1,
+      sleepImpl: async (ms) => {
+        sleeps.push(ms);
+      },
+      generateTextImpl: async () => {
+        calls += 1;
+        throw httpError(500);
+      },
+    });
+
+    const error = await client
+      .generate(request())
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(LlmProviderError);
+    expect((error as Error).message).toContain('after 3 attempts');
+    expect((error as Error).message).not.toContain(API_KEY);
+    expect(calls).toBe(3);
+    expect(sleeps).toEqual([100, 150]);
+
+    let zeroRetryCalls = 0;
+    const zeroRetrySleeps: number[] = [];
+    const zeroRetry = new OpenAiCompatibleLlmClient({
+      baseUrl: 'https://example.invalid/v1',
+      model: 'base-model',
+      maxRetries: 0,
+      sleepImpl: async (ms) => {
+        zeroRetrySleeps.push(ms);
+      },
+      generateTextImpl: async () => {
+        zeroRetryCalls += 1;
+        throw httpError(503);
+      },
+    });
+    await expect(zeroRetry.generate(request())).rejects.toThrow(
+      'after 1 attempt',
+    );
+    expect(zeroRetryCalls).toBe(1);
+    expect(zeroRetrySleeps).toEqual([]);
+  });
+
+  it('honors Retry-After seconds and caps it at the max delay', async () => {
+    let calls = 0;
+    const sleeps: number[] = [];
+    const client = new OpenAiCompatibleLlmClient({
+      baseUrl: 'https://example.invalid/v1',
+      model: 'base-model',
+      maxRetries: 2,
+      retryBaseDelayMs: 100,
+      retryMaxDelayMs: 5000,
+      randomImpl: () => 0,
+      sleepImpl: async (ms) => {
+        sleeps.push(ms);
+      },
+      generateTextImpl: async () => {
+        calls += 1;
+        if (calls === 1) {
+          throw httpError(429, { retryAfter: '2' });
+        }
+        if (calls === 2) {
+          throw httpError(429, { retryAfter: '10' });
+        }
+        return { text: '{"ok":true}' };
+      },
+    });
+
+    await client.generate(request());
+    expect(calls).toBe(3);
+    expect(sleeps).toEqual([2000, 5000]);
+  });
+
+  it('retries network errors and timeout errors but not unknown plain errors', async () => {
+    let calls = 0;
+    const sleeps: number[] = [];
+    const client = new OpenAiCompatibleLlmClient({
+      baseUrl: 'https://example.invalid/v1',
+      model: 'base-model',
+      maxRetries: 2,
+      retryBaseDelayMs: 50,
+      retryMaxDelayMs: 1000,
+      randomImpl: () => 0,
+      sleepImpl: async (ms) => {
+        sleeps.push(ms);
+      },
+      generateTextImpl: async () => {
+        calls += 1;
+        if (calls === 1) {
+          const cause = Object.assign(new Error('reset by peer'), {
+            code: 'ECONNRESET',
+          });
+          throw new Error('fetch failed', { cause });
+        }
+        if (calls === 2) {
+          const timeout = new Error('The operation was aborted due to timeout');
+          timeout.name = 'TimeoutError';
+          throw timeout;
+        }
+        return { text: '{"ok":true}' };
+      },
+    });
+
+    await client.generate(request());
+    expect(calls).toBe(3);
+    expect(sleeps).toEqual([25, 50]);
+
+    let unknownCalls = 0;
+    const unknownSleeps: number[] = [];
+    const unknownClient = new OpenAiCompatibleLlmClient({
+      baseUrl: 'https://example.invalid/v1',
+      model: 'base-model',
+      maxRetries: 2,
+      sleepImpl: async (ms) => {
+        unknownSleeps.push(ms);
+      },
+      generateTextImpl: async () => {
+        unknownCalls += 1;
+        throw new Error('upstream failed');
+      },
+    });
+    await expect(unknownClient.generate(request())).rejects.toBeInstanceOf(
+      LlmProviderError,
+    );
+    expect(unknownCalls).toBe(1);
+    expect(unknownSleeps).toEqual([]);
+  });
+
+  it('validates retry and timeout configuration from env and constructor', () => {
+    const baseEnv = {
+      LLM_BASE_URL: 'https://example.invalid/v1',
+      LLM_MODEL: 'model-a',
+      LLM_API_KEY: API_KEY,
+    };
+    for (const value of ['-1', 'abc', '1.5', '11']) {
+      try {
+        createOpenAiCompatibleLlmClientFromEnv({
+          ...baseEnv,
+          LLM_MAX_RETRIES: value,
+        });
+        throw new Error('expected config error');
+      } catch (error) {
+        expect(error).toBeInstanceOf(LlmConfigError);
+        expect((error as Error).message).toContain('LLM_MAX_RETRIES');
+        expect((error as Error).message).not.toContain(API_KEY);
+      }
+    }
+    expect(() =>
+      createOpenAiCompatibleLlmClientFromEnv({
+        ...baseEnv,
+        LLM_RETRY_BASE_DELAY_MS: '-1',
+      }),
+    ).toThrow('LLM_RETRY_BASE_DELAY_MS');
+    expect(() =>
+      createOpenAiCompatibleLlmClientFromEnv({
+        ...baseEnv,
+        LLM_RETRY_MAX_DELAY_MS: 'abc',
+      }),
+    ).toThrow('LLM_RETRY_MAX_DELAY_MS');
+    expect(() =>
+      createOpenAiCompatibleLlmClientFromEnv({
+        ...baseEnv,
+        LLM_TIMEOUT_MS: '0',
+      }),
+    ).toThrow('LLM_TIMEOUT_MS');
+    expect(
+      () =>
+        new OpenAiCompatibleLlmClient({
+          baseUrl: 'https://example.invalid/v1',
+          model: 'model-a',
+          timeoutMs: 1.5,
+        }),
+    ).toThrow('LLM_TIMEOUT_MS');
+  });
+
+  it('applies env max retries and timeout values to calls', async () => {
+    let calls = 0;
+    const sleeps: number[] = [];
+    const client = createOpenAiCompatibleLlmClientFromEnv(
+      {
+        LLM_BASE_URL: 'https://example.invalid/v1',
+        LLM_MODEL: 'model-a',
+        LLM_API_KEY: API_KEY,
+        LLM_MAX_RETRIES: '2',
+        LLM_RETRY_BASE_DELAY_MS: '10',
+        LLM_RETRY_MAX_DELAY_MS: '40',
+        LLM_TIMEOUT_MS: '2500',
+      },
+      {
+        randomImpl: () => 0,
+        sleepImpl: async (ms) => {
+          sleeps.push(ms);
+        },
+        generateTextImpl: async (options) => {
+          calls += 1;
+          expect(options.timeoutMs).toBe(2500);
+          expect(options.maxRetries).toBe(0);
+          if (calls < 3) {
+            throw httpError(503);
+          }
+          return { text: '{"ok":true}' };
+        },
+      },
+    );
+
+    await client.generate(request());
+    expect(calls).toBe(3);
+    expect(sleeps).toEqual([5, 10]);
   });
 });
