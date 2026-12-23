@@ -19,6 +19,7 @@ const CORE_MODULES = new Set([
   'approvals',
   'runs',
   'runtime',
+  'concurrency',
 ]);
 
 const CORE_FORBIDDEN_SPECIFIERS = [
@@ -31,6 +32,10 @@ const CORE_FORBIDDEN_SPECIFIERS = [
   {
     pattern: /^(better-sqlite3|sqlite3|sql\.js)$/,
     reason: 'core must not import database drivers',
+  },
+  {
+    pattern: /^node:sqlite$/,
+    reason: 'core must not import the SQLite runtime directly',
   },
   {
     pattern: /^node-llama-cpp(\/|$)/,

@@ -14,9 +14,11 @@ import {
   InMemoryRunStore,
   InMemorySandboxStore,
   InMemoryTicketStore,
+  SqliteSandboxStore,
   getDefaultSeedDir,
   loadSandboxSeed,
   resetRuntimeData,
+  sqliteRuntimePath,
 } from '../infra';
 import {
   MCP_INPUT_SCHEMAS,
@@ -363,6 +365,49 @@ describe('read-only MCP server', () => {
         await context.sandbox.read().then((state) => state.users.length),
       ).toBeGreaterThan(0);
       expect(existsSync(join(runtimeDir, 'sandbox.json'))).toBe(true);
+    } finally {
+      await rm(tempRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('reads SQLite runtime data read-only and falls back without creating a database', async () => {
+    const tempRoot = await mkdtemp(join(tmpdir(), 'triageloop-mcp-sqlite-'));
+    try {
+      const runtimeDir = join(tempRoot, 'runtime');
+      const seedDir = getDefaultSeedDir();
+      await resetRuntimeData({ runtimeDir, seedDir });
+      const sqliteSandbox = new SqliteSandboxStore({ runtimeDir, seedDir });
+      const state = await sqliteSandbox.read();
+      state.users = state.users.map((user) =>
+        user.userId === 'U1008'
+          ? { ...user, locked: false, accountStatus: 'active' as const }
+          : user,
+      );
+      await sqliteSandbox.write(state);
+
+      const context = await createDefaultMcpContext({
+        runtimeDir,
+        seedDir,
+        runtimeStore: 'sqlite',
+      });
+      const user = (await context.sandbox.read()).users.find(
+        (item) => item.userId === 'U1008',
+      );
+      expect(user?.locked).toBe(false);
+      await expect(
+        context.sandbox.write(await context.sandbox.read()),
+      ).rejects.toThrow();
+
+      const missingDir = join(tempRoot, 'missing-runtime');
+      const fallback = await createDefaultMcpContext({
+        runtimeDir: missingDir,
+        seedDir,
+        runtimeStore: 'sqlite',
+      });
+      expect(await fallback.sandbox.read()).toEqual(seedSandbox);
+      expect(await fallback.tickets.list()).toHaveLength(6);
+      expect(await fallback.runs.list()).toEqual([]);
+      expect(existsSync(sqliteRuntimePath(missingDir))).toBe(false);
     } finally {
       await rm(tempRoot, { recursive: true, force: true });
     }

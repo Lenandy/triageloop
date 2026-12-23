@@ -21,6 +21,7 @@
 | S8 add-readonly-mcp / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 14 | 6 | 6 | 0 | 100%（6/6） | 0 Critical/High；未发现问题 | `68d57b9` |
 | S9 add-openai-agents-supervisor / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 21 | 13 | 13 | 0 | 100%（13/13） | 0 Critical/High；1 项 Low 已修（pin GitHub Action SHA） | `30e4756` |
 | S10 add-llm-transport-retry / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 9 | 2 | 2 | 0 | 100%（2/2） | 0 Critical/High；未发现需要修复的问题 | `057bd3e` |
+| S11 add-sqlite-runtime-locks / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 24 | 12 | 12 | 0 | 100%（12/12） | 0 Critical/High；未发现需要修复的问题 | 待提交（随 SQLite 与并发锁交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -427,4 +428,22 @@ pnpm build            vite build 通过
 - `pnpm --dir server typecheck` / `lint` 通过；`pnpm --dir server test` 24 suites / 167 tests passed；`test:e2e`、`validate:data`（36 cases/10 docs）、`check:boundaries`（107 files/15 modules/55 edges/0 cycles）、`build`、`eval:agent` 通过。
 - `pnpm --dir web typecheck`/`build` 通过；`pnpm --dir agents typecheck`/`test`（12 tests）通过。
 - `openspec validate add-llm-transport-retry --strict`：valid；主规格 14 passed。
+- 本轮未读取 `.env`、未访问真实模型/网络；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。
+
+## S11：add-sqlite-runtime-locks——SQLite 运行期存储与并发锁（2026-12-23）
+
+- **关联变更**：`add-sqlite-runtime-locks`
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=24`，其中 `reviewable_count=12`、`excluded_count=12`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档、测试文件与 lockfile 默认排除；`eval:agent` 产生的时间戳噪声已还原）
+- **coverage**：`total_files=12`（可审文件口径）、`reviewed_files=12`、`skipped_files=0`、`coverage_rate=100%`（12/12）
+- **规则来源**：`ocr delegate rule --format json` 获取 TS/JS 代码质量与安全规则、YAML 键拼写规则
+
+### 发现与处理
+
+- 未发现 Critical/High/Medium/Low 问题。人工复核要点：SQLite 连接每次操作在 `finally` 关闭，只读连接不建 schema/不创建文件，WAL + `busy_timeout` + `BEGIN IMMEDIATE` 事务；读写经 Zod 校验，坏 JSON/缺库给出清晰错误；`runId` 校验与 JSON store 一致；MCP sqlite 模式缺 DB 回退 seed 且不写文件；`InMemoryKeyedLock` 同 key 串行/不同 key 并行/异常释放并在 tail 匹配时清理，无死锁/循环；`decide`/`resume`/`runTicket` 锁 key 命名空间独立且核心不直接依赖 `node:sqlite`；无 `any`/`var`/宽松相等/嵌套三元/危险方法/密钥拼接；`check-boundaries.mjs` 规则与 `.openspec.yaml` 键名无问题。
+
+### 复验
+
+- `pnpm --dir server typecheck` / `lint` 通过；`pnpm --dir server test` 27 suites / 182 tests passed；`test:e2e`、`validate:data`（36 cases/10 docs）、`check:boundaries`（111 files、16 modules、58 edges、0 cycles）、`build`、`eval:agent` 通过。
+- `openspec validate add-sqlite-runtime-locks --strict`：valid；主规格 15 passed。
 - 本轮未读取 `.env`、未访问真实模型/网络；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。

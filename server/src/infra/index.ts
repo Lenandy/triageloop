@@ -1,4 +1,6 @@
 export * from './json-file';
+export * from './sqlite-database';
+export * from './sqlite-stores';
 export * from './paths';
 export * from './seed-loader';
 export * from './sandbox-doc-loader';

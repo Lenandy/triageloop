@@ -2,10 +2,39 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { JsonApprovalStore } from '../infra';
+import type { ApprovalRequest } from '../contracts';
+import type { ApprovalStore } from './approval-store';
 import {
   ApprovalService,
   ApprovalServiceError,
 } from './approval-service';
+
+class SlowGetApprovalStore implements ApprovalStore {
+  constructor(private readonly inner: ApprovalStore) {}
+
+  async get(approvalId: string): Promise<ApprovalRequest | undefined> {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
+    return this.inner.get(approvalId);
+  }
+
+  save(request: ApprovalRequest): Promise<void> {
+    return this.inner.save(request);
+  }
+
+  list(): Promise<ApprovalRequest[]> {
+    return this.inner.list();
+  }
+
+  listByRun(runId: string): Promise<ApprovalRequest[]> {
+    return this.inner.listByRun(runId);
+  }
+
+  reset(): Promise<void> {
+    return this.inner.reset();
+  }
+}
 
 const NOW = '2026-12-17T02:00:00.000Z';
 
@@ -136,6 +165,50 @@ describe('ApprovalService', () => {
     ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
     expect((await service.get(approvalId))?.status).toBe('pending');
     expect((await service.get(approvalId))?.modified).toBeUndefined();
+  });
+
+  it('allows only one winner when decisions race on the same approval', async () => {
+    const approvalId = await createPending();
+    const slowStore = new SlowGetApprovalStore(store);
+    const concurrentService = new ApprovalService({
+      store: slowStore,
+      now: () => new Date(NOW),
+      idFactory: () => 'APR-1',
+    });
+
+    const results = await Promise.allSettled([
+      concurrentService.decide({
+        approvalId,
+        decision: 'approved',
+        decidedBy: 'manager-a',
+      }),
+      concurrentService.decide({
+        approvalId,
+        decision: 'rejected',
+        decidedBy: 'manager-b',
+        reason: 'conflicting decision',
+      }),
+    ]);
+
+    const fulfilled = results.filter(
+      (result): result is PromiseFulfilledResult<ApprovalRequest> =>
+        result.status === 'fulfilled',
+    );
+    const rejected = results.filter(
+      (result): result is PromiseRejectedResult =>
+        result.status === 'rejected',
+    );
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0]?.reason).toMatchObject({
+      name: 'ApprovalServiceError',
+      code: 'ALREADY_DECIDED',
+    });
+    const winner = fulfilled[0]?.value;
+    expect(winner).toBeDefined();
+    const persisted = await store.get(approvalId);
+    expect(persisted).toEqual(winner);
+    expect(persisted?.status).toBe(winner?.status);
   });
 
   it('reports not found and invalid input clearly', async () => {

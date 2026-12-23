@@ -9,6 +9,7 @@ import {
 } from '../contracts';
 import { writeJsonFileAtomic } from './json-file';
 import { loadSandboxSeed } from './seed-loader';
+import { resetSqliteRuntimeData } from './sqlite-stores';
 
 export interface ResetRuntimeOptions {
   runtimeDir: string;
@@ -58,6 +59,11 @@ export async function resetRuntimeData(
   await writeJsonFileAtomic(ticketsPath, ticketsFile);
   await writeJsonFileAtomic(approvalsPath, approvalsFile);
   await writeJsonFileAtomic(pausedRunsPath, pausedRunsFile);
+  const sqlitePath = await resetSqliteRuntimeData({
+    runtimeDir,
+    seed,
+    all,
+  });
 
   return {
     runtimeDir,
@@ -66,6 +72,7 @@ export async function resetRuntimeData(
       ticketsPath,
       approvalsPath,
       pausedRunsPath,
+      sqlitePath,
     ],
     clearedTraces: all,
   };

@@ -44,6 +44,7 @@ import {
 } from '../rag';
 import type { PausedRunStore, RunStore } from '../runs';
 import type { TicketStore } from '../tickets';
+import { InMemoryKeyedLock, type KeyedLock } from '../concurrency';
 import type {
   ToolPhase,
   ToolRegistry,
@@ -72,6 +73,7 @@ export interface TicketAgentOptions {
   runIdFactory?: () => string;
   approvalIdFactory?: () => string;
   now?: () => Date;
+  lock?: KeyedLock;
   onTraceEvent?: (notification: {
     runId: string;
     ticketId: string;
@@ -137,6 +139,7 @@ export class TicketAgent {
   private readonly runIdFactory: () => string;
   private readonly approvalIdFactory: () => string;
   private readonly now: () => Date;
+  private readonly lock: KeyedLock;
 
   constructor(private readonly options: TicketAgentOptions) {
     this.maxToolSteps = options.maxToolSteps ?? 6;
@@ -168,9 +171,16 @@ export class TicketAgent {
     this.approvalIdFactory =
       options.approvalIdFactory ?? (() => `APR-${randomUUID()}`);
     this.now = options.now ?? (() => new Date());
+    this.lock = options.lock ?? new InMemoryKeyedLock();
   }
 
   async resume(runId: string): Promise<AgentRunResult> {
+    return this.lock.runExclusive(`run-resume:${runId}`, () =>
+      this.resumeInternal(runId),
+    );
+  }
+
+  private async resumeInternal(runId: string): Promise<AgentRunResult> {
     const snapshot = await this.options.pausedRuns.get(runId);
     if (!snapshot) {
       throw new AgentResumeError(
@@ -211,6 +221,12 @@ export class TicketAgent {
   }
 
   async runTicket(ticketId: string): Promise<AgentRunResult> {
+    return this.lock.runExclusive(`ticket-run:${ticketId}`, () =>
+      this.runTicketInternal(ticketId),
+    );
+  }
+
+  private async runTicketInternal(ticketId: string): Promise<AgentRunResult> {
     const startedAtMs = performance.now();
     const existing = await this.options.tickets.get(ticketId);
     if (!existing) {

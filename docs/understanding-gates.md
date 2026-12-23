@@ -19,6 +19,7 @@
 | S8 add-readonly-mcp / 2026-12-23 | 0（局部模块讲解） | 已补充 S8 局部模块理解 | `68d57b9` |
 | S9 add-openai-agents-supervisor / 2026-12-23 | 0（局部模块讲解） | 已补充 S9 局部模块理解 | `30e4756` |
 | S10 add-llm-transport-retry / 2026-12-23 | 0（局部模块讲解） | 已补充 S10 局部模块理解 | `057bd3e` |
+| S11 add-sqlite-runtime-locks / 2026-12-23 | 0（局部模块讲解） | 已补充 S11 局部模块理解 | 待提交（随 SQLite 与并发锁交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -389,3 +390,34 @@
 2. **默认最多会调用几次模型、最坏等多久**：只看常量与 `generate()` 循环，说明默认 `LLM_MAX_RETRIES=2`、`LLM_TIMEOUT_MS=60000`、退避上限 8000 下的最坏耗时构成。
 3. **`Retry-After` 如何生效**：只看 `extractRetryAfterMs` 与 `computeRetryDelayMs`，说明秒数与 HTTP-date 如何解析、为何还要受 `maxDelay` 限制。
 4. **传输重试与 JSON repair 的区别**：只看 `generate()` 与 `llm/structured-output.ts`，说明 503 与“JSON 字段校验失败”分别由哪一层处理。
+
+## 局部模块理解：S11 add-sqlite-runtime-locks（2026-12-23）
+
+- **背景**：运行期数据原为多个 JSON 文件，缺少事务且并发 decide/resume 会交错；本切片用 Node 26 内置 `node:sqlite` 增加可选 SQLite 存储（默认仍 JSON），并用核心 `KeyedLock` 串行化并发审批/恢复/同工单运行。
+- **状态**：已补充 S11 局部模块理解。
+
+### 只看这几处就懂 S11
+
+| 位置 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/infra/sqlite-database.ts` | SQLite 连接与配置 | `TRIAGELOOP_RUNTIME_STORE` → `json/sqlite`；DB `<runtimeDir>/triageloop.sqlite`；写连接 WAL + `busy_timeout=5000` + schema；每次操作打开/关闭 `DatabaseSync`；`readOnly` 不建文件/不写；`SqliteRuntimeError` 含 dbPath |
+| `server/src/infra/sqlite-stores.ts` | 5 个 store 适配器 + 重置 | Sandbox/Ticket/Approval/Run/PausedRun 均实现现有端口，读写 Zod 校验；表 `sandbox_state/tickets/approvals/runs/paused_runs`；`resetSqliteRuntimeData` 用 `BEGIN IMMEDIATE` 事务恢复 seed、清审批/暂停，默认保留 runs、`all` 清空 |
+| `server/src/concurrency/keyed-lock.ts` | 核心按键锁 | `runExclusive(key, task)`；`InMemoryKeyedLock` 用 Map 保存每个 key 的 tail；同 key 串行、不同 key 并行、`finally` release + 清理、异常不阻塞后续 |
+| `server/src/approvals/approval-service.ts` + `agent/ticket-agent.ts` | 并发语义保护 | `decide` 按 `approval:<id>`、`resume` 按 `run-resume:<runId>`、`runTicket` 按 `ticket-run:<ticketId>` 串行；锁可注入，`app-runtime` 共享实例 |
+| `server/src/app-runtime.ts` + `mcp/mcp-server.ts` | 组合根与只读 MCP | 按 env/option 选择 JSON 或 SQLite stores；`resetRuntimeData` 同时重置两者；MCP sqlite 模式只读连接，缺 DB 时回退 seed 内存且不创建文件 |
+
+### 一条 S11 并发恢复数据流
+
+1. `TRIAGELOOP_RUNTIME_STORE=sqlite` 启动 API，`createDefaultTicketRuntimeService` 创建 SQLite 五 store 与共享 `InMemoryKeyedLock`；
+2. 工单暂停时 `TicketAgent` 写 `approvals` 与 `paused_runs`（SQLite 行内 JSON）；`reset:sandbox` 同时初始化 JSON 与 SQLite；
+3. 两个并发 `POST /approvals/:id/decide`：`ApprovalService.decide` 同 key 串行，第一个读 pending→校验→save decided；第二个随后读到 decided→`ALREADY_DECIDED`（API 409）；
+4. 两个并发 `POST /runs/:runId/resume`：`TicketAgent.resume` 同 key 串行，第一个执行工具/验证并删除快照；第二个看到快照不存在→`RUN_NOT_PAUSED`（API 409），不会重复执行副作用；
+5. 重启服务后新 SQLite stores 读取同一数据库，工单/审批/RunTrace 保持；MCP 以 `readOnly` 连接读取当前 SQLite 数据；
+6. 锁只覆盖进程内并发；SQLite WAL/busy_timeout 保证存储层跨进程一致性，多实例业务互斥未实现。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么默认仍是 JSON**：只看 `resolveRuntimeStoreKind` 与 `app-runtime.ts` 的 stores 选择，说明如何显式启用 SQLite、未配置时如何保持兼容。
+2. **为什么并发 decide 只会有一个成功**：只看 `ApprovalService.decide` 的 lock key 与 get/status/save 顺序，解释第二个调用为什么得到 `ALREADY_DECIDED`。
+3. **为什么并发 resume 不会执行两次**：只看 `TicketAgent.resume` 的 lock key 与 `resumeInternal` 的 snapshot delete，说明第二个请求看到什么。
+4. **SQLite 为什么不会留下文件句柄/损坏行**：只看 `withSqliteDatabase` 的 try/finally 与 `parseStoredJson`/Zod 校验，说明每次操作如何关闭连接、坏数据如何报错。

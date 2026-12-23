@@ -10,6 +10,7 @@ import {
   type ToolRisk,
 } from '../contracts';
 import type { ApprovalStore } from './approval-store';
+import { InMemoryKeyedLock, type KeyedLock } from '../concurrency';
 
 export type ApprovalServiceErrorCode =
   | 'NOT_FOUND'
@@ -49,17 +50,20 @@ export interface ApprovalServiceOptions {
   store: ApprovalStore;
   now?: () => Date;
   idFactory?: () => string;
+  lock?: KeyedLock;
 }
 
 export class ApprovalService {
   private readonly store: ApprovalStore;
   private readonly now: () => Date;
   private readonly idFactory: () => string;
+  private readonly lock: KeyedLock;
 
   constructor(options: ApprovalServiceOptions) {
     this.store = options.store;
     this.now = options.now ?? (() => new Date());
     this.idFactory = options.idFactory ?? (() => `APR-${randomUUID()}`);
+    this.lock = options.lock ?? new InMemoryKeyedLock();
   }
 
   async createRequest(input: CreateApprovalInput): Promise<ApprovalRequest> {
@@ -103,57 +107,62 @@ export class ApprovalService {
       );
     }
 
-    const existing = await this.store.get(parsed.data.approvalId);
-    if (!existing) {
-      throw new ApprovalServiceError(
-        'NOT_FOUND',
-        `Approval request not found: ${parsed.data.approvalId}`,
-      );
-    }
-    if (existing.status !== 'pending') {
-      throw new ApprovalServiceError(
-        'ALREADY_DECIDED',
-        `Approval request ${existing.id} has already been decided (${existing.status})`,
-      );
-    }
+    return this.lock.runExclusive(
+      `approval:${parsed.data.approvalId}`,
+      async () => {
+        const existing = await this.store.get(parsed.data.approvalId);
+        if (!existing) {
+          throw new ApprovalServiceError(
+            'NOT_FOUND',
+            `Approval request not found: ${parsed.data.approvalId}`,
+          );
+        }
+        if (existing.status !== 'pending') {
+          throw new ApprovalServiceError(
+            'ALREADY_DECIDED',
+            `Approval request ${existing.id} has already been decided (${existing.status})`,
+          );
+        }
 
-    const modifiedArgs = parsed.data.modifiedArgs;
-    if (
-      parsed.data.decision === 'rejected' &&
-      modifiedArgs !== undefined
-    ) {
-      throw new ApprovalServiceError(
-        'INVALID_INPUT',
-        'modifiedArgs is only allowed when approving an approval request',
-      );
-    }
+        const modifiedArgs = parsed.data.modifiedArgs;
+        if (
+          parsed.data.decision === 'rejected' &&
+          modifiedArgs !== undefined
+        ) {
+          throw new ApprovalServiceError(
+            'INVALID_INPUT',
+            'modifiedArgs is only allowed when approving an approval request',
+          );
+        }
 
-    const argsWereModified =
-      parsed.data.decision === 'approved' &&
-      modifiedArgs !== undefined &&
-      !isDeepStrictEqual(modifiedArgs, existing.args);
-    const decided = ApprovalRequestSchema.parse({
-      ...existing,
-      args: argsWereModified ? modifiedArgs : existing.args,
-      ...(argsWereModified
-        ? {
-            originalArgs: existing.originalArgs ?? existing.args,
-            modified: true,
-          }
-        : {
-            ...(existing.originalArgs !== undefined
-              ? { originalArgs: existing.originalArgs }
-              : {}),
-            ...(existing.modified !== undefined
-              ? { modified: existing.modified }
-              : {}),
-          }),
-      status: parsed.data.decision,
-      decidedBy: parsed.data.decidedBy,
-      ...(parsed.data.reason ? { reason: parsed.data.reason } : {}),
-      decidedAt: this.now().toISOString(),
-    });
-    await this.store.save(decided);
-    return decided;
+        const argsWereModified =
+          parsed.data.decision === 'approved' &&
+          modifiedArgs !== undefined &&
+          !isDeepStrictEqual(modifiedArgs, existing.args);
+        const decided = ApprovalRequestSchema.parse({
+          ...existing,
+          args: argsWereModified ? modifiedArgs : existing.args,
+          ...(argsWereModified
+            ? {
+                originalArgs: existing.originalArgs ?? existing.args,
+                modified: true,
+              }
+            : {
+                ...(existing.originalArgs !== undefined
+                  ? { originalArgs: existing.originalArgs }
+                  : {}),
+                ...(existing.modified !== undefined
+                  ? { modified: existing.modified }
+                  : {}),
+              }),
+          status: parsed.data.decision,
+          decidedBy: parsed.data.decidedBy,
+          ...(parsed.data.reason ? { reason: parsed.data.reason } : {}),
+          decidedAt: this.now().toISOString(),
+        });
+        await this.store.save(decided);
+        return decided;
+      },
+    );
   }
 }

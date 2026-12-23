@@ -85,7 +85,7 @@ S7 `add-agent-evaluation` 已完成（确定性 FakeLlm 契约/护栏评测；�
 
 以上为少量真实模型冒烟验证，不是完整 36 条真实模型评测；`eval:agent` 的 100% 指标仍属确定性 FakeLlm oracle，不代表真实模型质量。
 
-尚未实现（后续 OpenSpec change / 可选增强）：真实模型传输错误重试/退避、真实模型全量评测、SQLite、MCP/Docker、鉴权/多租户。
+尚未实现（后续 OpenSpec change / 可选增强）：真实模型全量评测/抽样、认证与多租户；MCP 写操作、SSE token 级流式与 Docker 化未纳入（MCP 保持只读；LLM 传输重试、OpenAI Agents SDK Supervisor、SQLite 运行期存储与并发锁已完成）。
 
 ## 默认场景：内部 IT 服务台（MVP）
 
@@ -251,6 +251,15 @@ pnpm --dir agents chat   # 交互多轮（MemorySession），quit/exit 退出
 
 安全边界：Supervisor 不暴露/不调用 TriageLoop 的解锁、安装、授权、更新工单或审批操作；`start_ticket_run` 只启动核心运行，高风险动作仍需在 Web/CLI 人工审批。Realtime/Voice、Sandbox、OpenAI Hosted tools 等与项目无关能力未实现。详见 `docs/adr/0009-openai-agents-supervisor.md`、`docs/understanding-gates.md`。
 
+## SQLite 运行期存储与并发锁（可选）
+
+默认仍使用 `.data/runtime/*.json`。设置环境变量 `TRIAGELOOP_RUNTIME_STORE=sqlite`（或组合根 `runtimeStore: 'sqlite'`）后，使用 Node 26 内置 `node:sqlite`（无新增第三方依赖），数据库为 `.data/runtime/triageloop.sqlite`：
+
+- 表：`sandbox_state`、`tickets`、`approvals`、`runs`、`paused_runs`；读写均经 Zod 校验，写连接启用 WAL 与 `busy_timeout`；
+- 切换后先执行 `pnpm --dir server reset:sandbox` 初始化（默认保留 runs，`--all` 同时清空 runs/traces；`resetRuntimeData` 会同时重置 JSON 与 SQLite）；非法 `TRIAGELOOP_RUNTIME_STORE` 值会给出明确配置错误；
+- 并发锁：核心 `InMemoryKeyedLock` 对 `ApprovalService.decide`（`approval:<id>`）、`TicketAgent.resume`（`run-resume:<runId>`）、`TicketAgent.runTicket`（`ticket-run:<ticketId>`）按键串行化，保证同一审批/运行并发请求只有一个成功，异常后自动释放锁；
+- 边界说明：锁是进程内语义互斥；SQLite 的 WAL + `busy_timeout`/事务保证跨进程存储一致性，但多实例分布式语义锁不在本切片范围。详见 `docs/adr/0011-sqlite-runtime-locks.md`。
+
 ## MCP 只读服务（可选）
 
 通过 MCP（Model Context Protocol，stdio 传输）向 Claude Desktop / OpenCode 等客户端暴露只读查询能力：
@@ -262,7 +271,7 @@ pnpm --dir server mcp
 - **7 个只读工具**：`get_user`、`get_device`、`check_service_status`、`get_ticket_history`、`list_tickets`、`get_ticket`、`get_run`；
 - **严格只读**：不暴露 `unlock_account`/`install_software`/`grant_permission`/`update_ticket`/`escalate`，也不暴露审批/恢复操作；写操作仍必须走 REST/CLI/Web 的人工审批路径；
 - **不依赖真实模型**：不初始化 LLM、不读取 `.env`、不加载 GGUF、不监听端口；stdout 只输出 MCP 协议消息；
-- **数据来源**：默认只读当前 `.data/runtime` 的 `sandbox.json`/`tickets.json`/`traces/`；文件不存在时只读回退到种子数据，不自动 reset、不写运行期文件；支持 `TRIAGELOOP_RUNTIME_DIR`。
+- **数据来源**：默认只读当前 `.data/runtime` 的 `sandbox.json`/`tickets.json`/`traces/`；文件不存在时只读回退到种子数据，不自动 reset、不写运行期文件；支持 `TRIAGELOOP_RUNTIME_DIR`；`TRIAGELOOP_RUNTIME_STORE=sqlite` 时只读打开 `triageloop.sqlite`（不存在则回退种子内存数据且不创建数据库文件）。
 
 MCP 客户端配置示例（路径替换为本机仓库路径）：
 

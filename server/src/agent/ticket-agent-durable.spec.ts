@@ -37,6 +37,7 @@ import {
 import {
   AgentResumeError,
   TicketAgent,
+  type AgentRunResult,
 } from './index';
 import { formatEvidenceRef } from './citation-validator';
 
@@ -400,6 +401,50 @@ describe('TicketAgent durable approvals and restart recovery', () => {
     expect(secondResume.trace.events.map((event) => event.seq)).toEqual(
       secondResume.trace.events.map((_, index) => index + 1),
     );
+  });
+
+  it('allows only one concurrent resume to execute', async () => {
+    const instance = buildAgent(UNLOCK_SCRIPT);
+    const paused = await instance.agent.runTicket('T-2001');
+    expect(paused.outcome).toBe('awaiting_approval');
+    await instance.approvalService.decide({
+      approvalId: 'APR-durable-1',
+      decision: 'approved',
+      decidedBy: 'manager',
+    });
+
+    const results = await Promise.allSettled([
+      instance.agent.resume(paused.runId),
+      instance.agent.resume(paused.runId),
+    ]);
+    const fulfilled = results.filter(
+      (result): result is PromiseFulfilledResult<AgentRunResult> =>
+        result.status === 'fulfilled',
+    );
+    const rejected = results.filter(
+      (result): result is PromiseRejectedResult =>
+        result.status === 'rejected',
+    );
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0]?.reason).toMatchObject({
+      name: 'AgentResumeError',
+      code: 'RUN_NOT_PAUSED',
+    });
+    const resumed = fulfilled[0]?.value;
+    expect(resumed?.outcome).toBe('resolved');
+    expect(resumed?.state).toBe('Closed');
+    expect(await instance.pausedRuns.get(paused.runId)).toBeUndefined();
+    expect(
+      (await instance.sandbox.read()).users.find(
+        (user) => user.userId === 'U1008',
+      )?.locked,
+    ).toBe(false);
+    expect(
+      resumed?.trace.events.filter(
+        (event) => event.type === 'action_executed',
+      ),
+    ).toHaveLength(1);
   });
 
   it('persists snapshots to paused-runs.json and reports missing snapshots as RUN_NOT_PAUSED', async () => {

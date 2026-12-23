@@ -6,11 +6,18 @@ import {
   JsonRunStore,
   JsonSandboxStore,
   JsonTicketStore,
+  SqliteRunStore,
+  SqliteSandboxStore,
+  SqliteTicketStore,
   getDefaultRuntimeDir,
   getDefaultSeedDir,
   loadSandboxSeed,
+  resolveRuntimeStoreKind,
+  sqliteRuntimePath,
+  InMemoryRunStore,
   InMemorySandboxStore,
   InMemoryTicketStore,
+  type RuntimeStoreKind,
 } from '../infra';
 import {
   MCP_INPUT_SCHEMAS,
@@ -34,6 +41,7 @@ const READ_ONLY_ANNOTATIONS = {
 export interface CreateDefaultMcpContextOptions {
   runtimeDir?: string;
   seedDir?: string;
+  runtimeStore?: RuntimeStoreKind;
 }
 
 function toCallToolResult(output: McpToolOutput) {
@@ -77,6 +85,33 @@ export async function createDefaultMcpContext(
 ): Promise<ReadOnlyMcpContext> {
   const runtimeDir = options.runtimeDir ?? getDefaultRuntimeDir();
   const seedDir = options.seedDir ?? getDefaultSeedDir();
+  const runtimeStore =
+    options.runtimeStore ?? resolveRuntimeStoreKind(process.env);
+
+  if (runtimeStore === 'sqlite') {
+    if (existsSync(sqliteRuntimePath(runtimeDir))) {
+      return {
+        sandbox: new SqliteSandboxStore({
+          runtimeDir,
+          seedDir,
+          readOnly: true,
+        }),
+        tickets: new SqliteTicketStore({
+          runtimeDir,
+          seedDir,
+          readOnly: true,
+        }),
+        runs: new SqliteRunStore({ runtimeDir, readOnly: true }),
+      };
+    }
+    const seed = await loadSandboxSeed(seedDir);
+    return {
+      sandbox: new InMemorySandboxStore(seed.sandbox),
+      tickets: new InMemoryTicketStore(seed.tickets),
+      runs: new InMemoryRunStore(),
+    };
+  }
+
   const runs = new JsonRunStore({ runtimeDir });
   const hasRuntimeFiles =
     existsSync(join(runtimeDir, 'sandbox.json')) &&

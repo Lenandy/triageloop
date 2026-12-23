@@ -4,6 +4,7 @@ import { TicketAgent } from './agent';
 import {
   ApprovalService,
 } from './approvals';
+import { InMemoryKeyedLock } from './concurrency';
 import {
   JsonApprovalStore,
   JsonPausedRunStore,
@@ -11,12 +12,19 @@ import {
   JsonSandboxStore,
   JsonTicketStore,
   LlamaGgufEmbeddingProvider,
+  SqliteApprovalStore,
+  SqlitePausedRunStore,
+  SqliteRunStore,
+  SqliteSandboxStore,
+  SqliteTicketStore,
   createOpenAiCompatibleLlmClientFromEnv,
   findProjectRoot,
   getDefaultDocsDir,
   getDefaultRuntimeDir,
   getDefaultSeedDir,
   loadSandboxDocs,
+  resolveRuntimeStoreKind,
+  type RuntimeStoreKind,
 } from './infra';
 import {
   LlmConfigError,
@@ -44,6 +52,7 @@ export interface CreateDefaultRuntimeOptions {
   runtimeDir?: string;
   seedDir?: string;
   docsDir?: string;
+  runtimeStore?: RuntimeStoreKind;
   llm?: LlmClient;
   retriever?: Retriever;
   allowUnconfiguredLlm?: boolean;
@@ -88,14 +97,30 @@ export async function createDefaultTicketRuntimeService(
   const runtimeDir = options.runtimeDir ?? getDefaultRuntimeDir();
   const seedDir = options.seedDir ?? getDefaultSeedDir();
   const docsDir = options.docsDir ?? getDefaultDocsDir();
+  const runtimeStore =
+    options.runtimeStore ?? resolveRuntimeStoreKind(env);
 
-  const sandbox = new JsonSandboxStore({ runtimeDir, seedDir });
-  const tickets = new JsonTicketStore({ runtimeDir, seedDir });
-  const approvals = new JsonApprovalStore({ runtimeDir });
-  const runs = new JsonRunStore({ runtimeDir });
-  const pausedRuns = new JsonPausedRunStore({ runtimeDir });
+  const stores =
+    runtimeStore === 'sqlite'
+      ? {
+          sandbox: new SqliteSandboxStore({ runtimeDir, seedDir }),
+          tickets: new SqliteTicketStore({ runtimeDir, seedDir }),
+          approvals: new SqliteApprovalStore({ runtimeDir }),
+          runs: new SqliteRunStore({ runtimeDir }),
+          pausedRuns: new SqlitePausedRunStore({ runtimeDir }),
+        }
+      : {
+          sandbox: new JsonSandboxStore({ runtimeDir, seedDir }),
+          tickets: new JsonTicketStore({ runtimeDir, seedDir }),
+          approvals: new JsonApprovalStore({ runtimeDir }),
+          runs: new JsonRunStore({ runtimeDir }),
+          pausedRuns: new JsonPausedRunStore({ runtimeDir }),
+        };
   const tools = new ToolRegistry(
-    createBuiltinTools({ sandbox, tickets }),
+    createBuiltinTools({
+      sandbox: stores.sandbox,
+      tickets: stores.tickets,
+    }),
   );
   const chunks = await loadSandboxDocs(docsDir);
   const retriever =
@@ -118,32 +143,35 @@ export async function createDefaultTicketRuntimeService(
   }
 
   const runEventBus = new InMemoryRunEventBus();
+  const lock = new InMemoryKeyedLock();
   const agent = new TicketAgent({
     llm,
     tools,
-    tickets,
-    approvals,
-    runs,
-    pausedRuns,
+    tickets: stores.tickets,
+    approvals: stores.approvals,
+    runs: stores.runs,
+    pausedRuns: stores.pausedRuns,
     retriever,
     maxRepairAttempts: options.maxRepairAttempts,
     contextMaxTokens: options.contextMaxTokens,
     runIdFactory: options.runIdFactory,
     approvalIdFactory: options.approvalIdFactory,
     now: options.now,
+    lock,
     onTraceEvent: (notification) => {
       runEventBus.publishTrace(notification);
     },
   });
   const approvalService = new ApprovalService({
-    store: approvals,
+    store: stores.approvals,
     now: options.now,
     idFactory: options.approvalIdFactory,
+    lock,
   });
   return new TicketRuntimeService({
-    tickets,
-    approvals,
-    runs,
+    tickets: stores.tickets,
+    approvals: stores.approvals,
+    runs: stores.runs,
     agent,
     approvalService,
     runEventBus,
