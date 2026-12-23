@@ -19,4 +19,4 @@
 
 - [x] 4.1 README 真实评测记录更新（新结果/指标/成本/prompt v3）、ADR 0015
 - [x] 4.2 OCR delegation 审查、追加 OCR 日志与理解关记录，更新 HANDOFF
-- [ ] 4.3 提交推送、归档并同步主规格 `real-model-quality`、打 tag（如 `v0.9.0`）
+- [x] 4.3 提交推送、归档并同步主规格 `real-model-quality`、打 tag（如 `v0.9.0`）

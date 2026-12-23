@@ -23,7 +23,7 @@
 | S12 add-auth-multi-tenant / 2026-12-23 | 0（局部模块讲解） | 已补充 S12 局部模块理解 | `734d6e0` |
 | S13 add-real-model-eval / 2026-12-23 | 0（局部模块讲解） | 已补充 S13 局部模块理解 | `caaf47e` |
 | S14 add-agents-http-sse / 2026-12-23 | 0（局部模块讲解） | 已补充 S14 局部模块理解 | `acff737` |
-| S15 improve-real-model-quality / 2026-12-23 | 0（局部模块讲解） | 已补充 S15 局部模块理解 | 待提交（随真实模型质量改进交付） |
+| S15 improve-real-model-quality / 2026-12-23 | 0（局部模块讲解） | 已补充 S15 局部模块理解 | `fe8124a` |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
