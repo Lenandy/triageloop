@@ -22,4 +22,4 @@
 
 - [x] 4.1 README（启动/curl/Web 用法、事件契约、审批/认证/限制）、ADR 0014
 - [x] 4.2 OCR delegation 审查、追加 `docs/ocr-review-log.md` 与 `docs/understanding-gates.md`，更新 HANDOFF
-- [ ] 4.3 提交推送、归档并同步主规格 `agents-http-streaming`、打 tag（如 `v0.8.0`）
+- [x] 4.3 提交推送、归档并同步主规格 `agents-http-streaming`、打 tag（如 `v0.8.0`）

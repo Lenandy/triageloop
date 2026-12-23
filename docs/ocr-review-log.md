@@ -24,7 +24,7 @@
 | S11 add-sqlite-runtime-locks / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 24 | 12 | 12 | 0 | 100%（12/12） | 0 Critical/High；未发现需要修复的问题 | `84b5bf4` |
 | S12 add-auth-multi-tenant / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 28 | 17 | 17 | 0 | 100%（17/17） | 0 Critical/High；1 项 Low 已修（viewer 对 ticket stream 大小写不敏感判断） | `734d6e0` |
 | S13 add-real-model-eval / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 17 | 7 | 7 | 0 | 100%（7/7） | 0 Critical/High；1 项 Low 已修（`--out` 路径解析嵌套三元）；真实模型 36 条实测完成 | `caaf47e` |
-| S14 add-agents-http-sse / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 18 | 11 | 11 | 0 | 100%（11/11） | 0 Critical/High；2 项 Low 已修（错误状态被 finally 覆盖、断开后中止运行）；真实 DeepSeek SSE 冒烟通过 | 待提交（随 Agents HTTP SSE 交付） |
+| S14 add-agents-http-sse / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 18 | 11 | 11 | 0 | 100%（11/11） | 0 Critical/High；2 项 Low 已修（错误状态被 finally 覆盖、断开后中止运行）；真实 DeepSeek SSE 冒烟通过 | `acff737` |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
