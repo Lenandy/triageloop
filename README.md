@@ -286,7 +286,7 @@ curl -N -X POST http://127.0.0.1:3100/api/agents/chat/stream \
 - **SSE 事件**：`session` → 可选 `agent`/`tool`/`handoff` → `token`（SDK `output_text_delta` 实时增量）→ `approval_required`/`approval_resolved`（`start_ticket_run` 等 tool approval 中断）→ `done`（`sessionId`/`turnId`/`finalOutput`/`approvals`）或 `error`（安全 `code`/`message`）；心跳为 `: ping` 注释；工具事件只带 phase/name/callId，不带完整输出。
 - **人工审批**：收到 `approval_required` 后 POST 对应 `approvalId`；批准才会继续执行 `start_ticket_run`（仍会进入核心高风险审批 Gate），拒绝不调用核心 API；超时（`AGENTS_APPROVAL_TIMEOUT_MS` 默认 60s）、客户端断开或未知/过期 ID 均按拒绝/404 处理，绝不自动批准。
 - **会话与配置**：内存 `MemorySession` 多轮（TTL `AGENTS_SESSION_TTL_MS`、上限 `AGENTS_MAX_SESSIONS`、同 session 串行锁）；无 sessionId 自动生成并在 `session` 事件返回；不持久化、服务重启丢失。可选配置：`AGENTS_HTTP_HOST`、`AGENTS_HTTP_PORT`、`AGENTS_HTTP_TOKEN`（Bearer 认证，错误不回显）、`AGENTS_HTTP_BODY_LIMIT_BYTES`、`AGENTS_HTTP_HEARTBEAT_MS`。
-- **Web 面板**：`web/` 右侧顶部“Supervisor（OpenAI Agents SDK 流式）”面板用 fetch POST 读取 SSE（EventSource 不支持 POST/自定义 body），打字机追加 `token`，显示 agent/handoff/tool 状态与审批卡片（批准/拒绝按钮），支持停止与新会话；Vite dev proxy 将 `/api/agents` 转发到 `http://localhost:3100`。本地启动：`server`（3000）+ `agents serve`（3100）+ `pnpm --dir web dev`（5173）。若启用 `AGENTS_HTTP_TOKEN`，浏览器面板默认不带 token，需要通过同源反向代理注入 Authorization（或改用 curl/客户端带 Bearer）。
+- **Web 面板**：`web/` 右侧顶部“Supervisor（OpenAI Agents SDK 流式）”面板用 fetch POST 读取 SSE（EventSource 不支持 POST/自定义 body），打字机追加 `token`，显示 agent/handoff/tool 状态与审批卡片（批准/拒绝按钮），支持停止与新会话；面板可填可选 `AGENTS_HTTP_TOKEN`（sessionStorage，保存在当前 tab，与 Core API Token 独立），请求自动带 Bearer；Vite dev proxy 将 `/api/agents` 转发到 `http://localhost:3100`。本地启动：`server`（3000）+ `agents serve`（3100）+ `pnpm --dir web dev`（5173）。若启用 `AGENTS_HTTP_TOKEN`，未填对应 token 或 token 错误时面板显示 401 错误（不回显 token）。
 - **安全/限制**：token 流不写入 RunTrace 或本地 tracing JSONL（仍只写本地 `.data/agents/traces.jsonl`、不上云）；不改自研核心 `server/`；跨域未启 CORS，请走 Vite/同源代理；只支持文本聊天流式（structured `--draft` 仍走 CLI）；多实例会话/审批不共享。详见 `docs/adr/0014-agents-http-sse.md`。
 
 ## 认证与基础多租户（可选）
@@ -307,7 +307,8 @@ curl -H "X-API-Key: <acme-viewer-token>" http://localhost:3000/tickets
 - **租户隔离**：默认租户使用 base `runtimeDir`；其他合法 `tenantId`（`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`）使用 `<runtimeDir>/tenants/<tenantId>` 独立目录（JSON 文件或 SQLite DB 全部隔离），首次访问自动 seed 初始化；跨租户访问工单/审批/运行均为 404。
 - **重置**：`resetRuntimeData` 同时重置 base 与已有 `tenants/*` 目录（默认保留 runs，`--all` 清空）。
 - **Agents SDK Supervisor**：启用认证后可在 `.env` 设置 `TRIAGELOOP_API_TOKEN=<token>`，`agents/` 的 REST 工具会带 `Authorization: Bearer`。
-- **限制**：无 OAuth/OIDC/JWT 登录、无 Web 登录 UI、无租户管理 API/细粒度 RBAC/限流；MCP stdio 仍为本地只读进程，不走 HTTP 认证。详见 `docs/adr/0012-auth-multi-tenant.md`。
+- **限制**：无 OAuth/OIDC/JWT 登录、无租户管理 API/细粒度 RBAC/限流；MCP stdio 仍为本地只读进程，不走 HTTP 认证。详见 `docs/adr/0012-auth-multi-tenant.md`。
+- **Web Token 登录界面**：工作台启动先调用 `GET /auth/me`；认证关闭时直接进入本地模式（右上角“本地模式”徽章）；启用认证时未登录显示 Token 登录界面，输入 Core API Token 校验成功保存到 `sessionStorage` 后进入，右上角显示 `tenantId / userId / role` 与“退出”。所有核心 REST 与核心工单 SSE（已从 EventSource 改为 fetch 流）都自动带 `Authorization: Bearer`；任意 401 会清空登录态并提示重新输入 Token。Supervisor 面板另有独立的可选 `AGENTS_HTTP_TOKEN` 输入（同样存 `sessionStorage`，用于 `/api/agents` SSE/审批），与 Core Token 分开。详见 `docs/adr/0016-auth-ui.md`。
 
 ## SQLite 运行期存储与并发锁（可选）
 

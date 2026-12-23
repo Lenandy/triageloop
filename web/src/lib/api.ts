@@ -3,9 +3,11 @@
  * 错误统一转换为 ApiError，message 优先取服务端返回的 message。
  */
 
+import { coreAuthHeaders, notifyUnauthorized } from './auth';
 import type {
   AgentRunResult,
   ApprovalRequest,
+  AuthMeResponse,
   CreateTicketInput,
   DecideApprovalInput,
   RunTrace,
@@ -32,7 +34,7 @@ export function toErrorMessage(error: unknown): string {
   return String(error);
 }
 
-async function readErrorMessage(response: Response): Promise<string> {
+export async function readErrorMessage(response: Response): Promise<string> {
   const fallback = `请求失败（HTTP ${response.status}）`;
   let text = '';
   try {
@@ -78,6 +80,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
       headers: {
         Accept: 'application/json',
         ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...coreAuthHeaders(),
       },
     });
   } catch {
@@ -88,6 +91,9 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      notifyUnauthorized();
+    }
     throw new ApiError(response.status, await readErrorMessage(response));
   }
 
@@ -121,6 +127,35 @@ export async function fetchHealth(): Promise<string> {
 
 export function listTickets(): Promise<Ticket[]> {
   return requestJson<Ticket[]>('/tickets');
+}
+
+/** 查询当前认证状态与身份；401 属于预期分支，不触发全局未授权通知。 */
+export async function fetchAuthMe(token?: string): Promise<AuthMeResponse> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : coreAuthHeaders()),
+  };
+  let response: Response;
+  try {
+    response = await fetch('/auth/me', { headers });
+  } catch {
+    throw new ApiError(
+      0,
+      '无法连接后端服务，请确认 API 已在 http://localhost:3000 启动',
+    );
+  }
+  if (!response.ok) {
+    throw new ApiError(response.status, await readErrorMessage(response));
+  }
+  const text = await response.text();
+  if (!text) {
+    throw new ApiError(response.status, '服务端返回空响应');
+  }
+  try {
+    return JSON.parse(text) as AuthMeResponse;
+  } catch {
+    throw new ApiError(response.status, '无法解析服务端响应 JSON');
+  }
 }
 
 export function getTicket(id: string): Promise<Ticket> {

@@ -1,3 +1,5 @@
+import { agentsAuthHeaders } from './auth';
+
 export interface AgentSessionEvent {
   sessionId: string;
 }
@@ -243,6 +245,7 @@ export async function streamSupervisorChat(
       headers: {
         Accept: 'text/event-stream',
         'Content-Type': 'application/json',
+        ...agentsAuthHeaders(),
       },
       body: JSON.stringify({
         message: options.message,
@@ -315,6 +318,7 @@ export async function decideSupervisorApproval(
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
+          ...agentsAuthHeaders(),
         },
         body: JSON.stringify({ decision }),
       },

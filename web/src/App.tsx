@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApprovalPanel } from './components/ApprovalPanel';
+import { AuthBadge, AuthScreen } from './components/AuthScreen';
 import { ConversationTimeline } from './components/ConversationTimeline';
 import { EvidencePanel } from './components/EvidencePanel';
 import { RunTraceViewer } from './components/RunTraceViewer';
@@ -8,17 +9,26 @@ import { TicketList } from './components/TicketList';
 import { TicketPanel } from './components/TicketPanel';
 import { SupervisorChat } from './components/SupervisorChat';
 import {
+  ApiError,
+  fetchAuthMe,
   fetchHealth,
   getRun,
   getTicket,
   listTickets,
   toErrorMessage,
 } from './lib/api';
+import {
+  UNAUTHORIZED_EVENT,
+  clearCoreToken,
+  readCoreToken,
+} from './lib/auth';
 import { isPlainObject, readString } from './lib/format';
 import { subscribeTicketRun } from './lib/sse';
 import { findPendingApprovalId, lastEventState } from './lib/trace';
 import type {
   AgentRunResult,
+  AuthMeResponse,
+  AuthPrincipal,
   RunTrace,
   Ticket,
   TraceEvent,
@@ -84,7 +94,14 @@ function readStoredSelection(): StoredSelection | null {
   }
 }
 
+type AuthStatus = 'checking' | 'login' | 'ready';
+
 export function App() {
+  const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
+  const [authEnabled, setAuthEnabled] = useState(false);
+  const [principal, setPrincipal] = useState<AuthPrincipal | null>(null);
+  const [loginNotice, setLoginNotice] = useState<string | null>(null);
+
   const [health, setHealth] = useState<HealthState>('checking');
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [listLoading, setListLoading] = useState(true);
@@ -116,6 +133,36 @@ export function App() {
     streamCloseRef.current = null;
     if (close) {
       close();
+    }
+  }, []);
+
+  const resetBusinessState = useCallback(() => {
+    detailTokenRef.current += 1;
+    selectedIdRef.current = null;
+    setHealth('checking');
+    setTickets([]);
+    setListLoading(true);
+    setListError(null);
+    setSelectedId(null);
+    setTicket(null);
+    setTicketLoading(false);
+    setTicketError(null);
+    setRunning(false);
+    setRunId(null);
+    setLiveEvents([]);
+    setResult(null);
+    setTrace(null);
+    setRunError(null);
+    setRunNotice(null);
+    setTraceRefreshing(false);
+    setTraceError(null);
+  }, []);
+
+  const clearStoredSelection = useCallback(() => {
+    try {
+      window.sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // 忽略 sessionStorage 清理失败
     }
   }, []);
 
@@ -287,8 +334,93 @@ export function App() {
     }
   }, []);
 
-  // 首次加载：健康检查 + 工单列表 + 恢复上次选择
+  // 启动先查询 /auth/me：认证关闭直接进入本地模式；认证开启校验已有 token
   useEffect(() => {
+    let cancelled = false;
+    const hadToken = Boolean(readCoreToken());
+    void (async () => {
+      try {
+        const me = await fetchAuthMe();
+        if (cancelled) {
+          return;
+        }
+        setAuthEnabled(me.authEnabled);
+        setPrincipal(me.principal);
+        setLoginNotice(null);
+        setAuthStatus('ready');
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        clearCoreToken();
+        setPrincipal(null);
+        setAuthEnabled(false);
+        if (error instanceof ApiError && error.status === 401) {
+          setLoginNotice(hadToken ? '登录已失效，请重新输入 Token' : null);
+        } else {
+          setLoginNotice(`认证状态检查失败：${toErrorMessage(error)}`);
+        }
+        setAuthStatus('login');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // 业务请求 / SSE 收到 401：清理 token 与业务状态并回到登录界面
+  useEffect(() => {
+    if (authStatus !== 'ready') {
+      return;
+    }
+    const handleUnauthorized = (): void => {
+      closeStream();
+      clearCoreToken();
+      clearStoredSelection();
+      resetBusinessState();
+      setPrincipal(null);
+      setAuthEnabled(false);
+      setLoginNotice('登录已失效，请重新输入 Token');
+      setAuthStatus('login');
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => {
+      window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    };
+  }, [
+    authStatus,
+    clearStoredSelection,
+    closeStream,
+    resetBusinessState,
+  ]);
+
+  const handleLoginSuccess = useCallback(
+    (me: AuthMeResponse) => {
+      setAuthEnabled(me.authEnabled);
+      setPrincipal(me.principal);
+      setLoginNotice(null);
+      resetBusinessState();
+      setAuthStatus('ready');
+    },
+    [resetBusinessState],
+  );
+
+  const handleLogout = useCallback(() => {
+    closeStream();
+    clearCoreToken();
+    clearStoredSelection();
+    resetBusinessState();
+    setPrincipal(null);
+    setAuthEnabled(false);
+    setLoginNotice(null);
+    setAuthStatus('login');
+  }, [clearStoredSelection, closeStream, resetBusinessState]);
+
+  // 首次进入已认证工作台：健康检查 + 工单列表 + 恢复上次选择（未认证时不执行）
+  useEffect(() => {
+    if (authStatus !== 'ready') {
+      return;
+    }
     void checkHealth();
     void (async () => {
       const list = await loadTickets();
@@ -309,7 +441,7 @@ export function App() {
         }
       }
     })();
-  }, [checkHealth, loadTicketDetail, loadTickets]);
+  }, [authStatus, checkHealth, loadTicketDetail, loadTickets]);
 
   // 组件卸载时关闭流
   useEffect(
@@ -354,6 +486,23 @@ export function App() {
 
   const pendingRunId = result?.runId ?? trace?.runId ?? runId;
 
+  if (authStatus === 'checking') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-900">
+        <div className="rounded-xl border border-slate-200 bg-white px-6 py-5 text-center shadow-sm">
+          <p className="text-sm font-medium">正在检查认证状态…</p>
+          <p className="mt-1 text-xs text-slate-500">即将进入 TriageLoop 工作台</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (authStatus === 'login') {
+    return (
+      <AuthScreen notice={loginNotice} onSuccess={handleLoginSuccess} />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
@@ -379,6 +528,11 @@ export function App() {
             >
               检查连接
             </button>
+            <AuthBadge
+              authEnabled={authEnabled}
+              principal={principal}
+              onLogout={handleLogout}
+            />
           </div>
         </div>
       </header>

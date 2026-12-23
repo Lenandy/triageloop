@@ -3,6 +3,11 @@ import {
   decideSupervisorApproval,
   streamSupervisorChat,
 } from '../lib/agentsSse';
+import {
+  clearAgentsToken,
+  readAgentsToken,
+  saveAgentsToken,
+} from '../lib/auth';
 
 interface ChatMessage {
   id: string;
@@ -74,6 +79,9 @@ export function SupervisorChat() {
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [agentsToken, setAgentsToken] = useState<string>(() =>
+    readAgentsToken(),
+  );
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -352,6 +360,32 @@ export function SupervisorChat() {
             新会话
           </button>
         </div>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <label htmlFor="agents-http-token" className="shrink-0">
+          Agents HTTP Token（可选）：
+        </label>
+        <input
+          id="agents-http-token"
+          type="password"
+          value={agentsToken}
+          onChange={(event) => {
+            const value = event.target.value;
+            setAgentsToken(value);
+            if (value.trim()) {
+              saveAgentsToken(value);
+            } else {
+              clearAgentsToken();
+            }
+          }}
+          placeholder="Agents HTTP Token（可选）"
+          autoComplete="off"
+          className="w-56 max-w-full rounded-md border border-slate-200 px-2.5 py-1 text-xs text-slate-800 outline-none transition focus:border-slate-400"
+        />
+        <span className="text-[11px] text-slate-400">
+          本地未启用 AGENTS_HTTP_TOKEN 时可留空，与 Core Token 独立保存
+        </span>
       </div>
 
       {error ? (

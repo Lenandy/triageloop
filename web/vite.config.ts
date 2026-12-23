@@ -4,7 +4,13 @@ import { defineConfig } from 'vite';
 
 const API_TARGET = 'http://localhost:3000';
 const AGENTS_TARGET = 'http://localhost:3100';
-const PROXY_PATHS = ['/tickets', '/approvals', '/runs', '/health'];
+const PROXY_PATHS = [
+  '/tickets',
+  '/approvals',
+  '/runs',
+  '/health',
+  '/auth',
+];
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

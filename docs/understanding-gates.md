@@ -24,6 +24,7 @@
 | S13 add-real-model-eval / 2026-12-23 | 0（局部模块讲解） | 已补充 S13 局部模块理解 | `caaf47e` |
 | S14 add-agents-http-sse / 2026-12-23 | 0（局部模块讲解） | 已补充 S14 局部模块理解 | `acff737` |
 | S15 improve-real-model-quality / 2026-12-23 | 0（局部模块讲解） | 已补充 S15 局部模块理解 | `fe8124a` |
+| S16 add-auth-ui / 2026-12-23 | 0（局部模块讲解） | 已补充 S16 局部模块理解 | 待提交（随 Web 认证 UI 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -549,3 +550,34 @@
 2. **approvalBypass 与 policyViolation 的区别**：只看 `detectApprovalBypass` 与 evaluateGoldenCase 的 `policyViolation` 计算，解释 GT-034 为什么 bypass=false/policy=true。
 3. **为什么 Gate Recall 与 rejectionSafetyGivenGate 要分开**：只看 metrics 计算，说明模型没提审批动作时两个指标分别怎么算。
 4. **Prompt v3 的核心权衡**：只看 TASK_POLICY diagnose，说明“不得因需要审批就升级”与“证据不足必须升级”如何区分，为什么不能硬编码 GT 用例。
+
+## 局部模块理解：S16 add-auth-ui（2026-12-23）
+
+- **背景**：后端已有可选 API Token 与独立 agents Token，但 Web 工作台无登录界面且 EventSource 无法带 Authorization。本切片增加 `/auth/me` 与 Web 登录/身份/退出/401 重新登录，核心 SSE 改为 fetch 流；前端由子 agent Kimi K3.2 Flash 实现，主 agent 补后端并复审。
+- **状态**：已补充 S16 局部模块理解。
+
+### 只看这几处就懂 S16
+
+| 位置 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/api/auth.controller.ts` + `auth.guard.ts` | 身份查询 | `GET /auth/me` 受 AuthGuard 保护；禁用时返回 `authEnabled=false` + `default/local/admin`；启用时无/错 token 401，有效 token 返回 tenant/user/role（`getRequestPrincipal`）；不泄露 token |
+| `web/src/lib/auth.ts` | Token 存储与 header | core/agents token 分开存 `sessionStorage`（不写 localStorage）；`coreAuthHeaders`/`agentsAuthHeaders`；`UNAUTHORIZED_EVENT` 通知；不打印 token |
+| `web/src/components/AuthScreen.tsx` + `App.tsx` | 登录门与身份管理 | 启动先 `fetchAuthMe`；禁用直接本地模式（本地模式徽章）；启用未登录显示 Token 登录卡片，校验成功进入并保存 sessionStorage；右上角身份 + 退出；401 清 token/关流/重置业务回登录；未认证不加载业务 |
+| `web/src/lib/api.ts` + `sse.ts` | REST 与 SSE 鉴权 | `requestJson` 带 core Bearer，401 通知；核心 SSE 从 EventSource 改为 fetch+ReadableStream（带 Authorization、AbortController、CRLF/多行 data/心跳、result/run_error 结束、不自动重连） |
+| `web/src/lib/agentsSse.ts` + `SupervisorChat.tsx` | Agents Token | 面板可选 password 输入保存 agents token（与 core 独立），chat stream 与 approval POST 带 Bearer；无 token 保持原行为 |
+
+### 一条 S16 认证数据流
+
+1. App 启动读取 sessionStorage core token 调 `/auth/me`；
+2. 认证关闭：返回 local admin + `authEnabled=false` -> 直接进入本地模式（不显示登录，不发送 Authorization）；
+3. 认证启用无/错 token：401 -> 清 token，显示 Token 登录界面；提交后 `fetchAuthMe(trimmed)` 校验，成功保存 sessionStorage、设置 principal 并进入工作台；
+4. 后续 `requestJson` / `subscribeTicketRun`（fetch SSE）带 `Authorization: Bearer`；401 触发未授权事件 -> App 清 core token、关闭运行流、重置业务并回登录页提示；
+5. 右上角显示 tenant/user/role + 退出；退出清理 core token/流/业务状态回登录；
+6. Supervisor 面板单独保存/发送 `AGENTS_HTTP_TOKEN`，与 Core token 不混用；后端 `api`/`agents` 仍保持独立 token 配置。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么核心 SSE 必须从 EventSource 改 fetch**：只看 `sse.ts` 与浏览器 EventSource API 限制，说明如何同时带 Authorization 且保持 result/run_error 后不自动重连。
+2. **401 如何避免循环与误触发**：只看 `fetchAuthMe`（登录校验不触发全局事件）与 `requestJson`/`sse.ts`（401 触发 `notifyUnauthorized`），说明 App 监听与状态转换。
+3. **两个 token 为什么分开**：只看 `auth.ts` 的两个 key、`agentsSse.ts` 与 `api.ts` 的 header 来源，解释 Core API Token 与 `AGENTS_HTTP_TOKEN` 的边界。
+4. **无认证模式兼容点**：只看 App 启动 `/auth/me` 分支与 AuthBadge、`coreAuthHeaders()` 空 token 返回 `{}`，说明为什么本地演示不需要登录。

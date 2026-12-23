@@ -161,6 +161,19 @@ export interface DecideApprovalInput {
   modifiedArgs?: JsonObject;
 }
 
+export type AuthRole = 'admin' | 'agent' | 'viewer';
+
+export interface AuthPrincipal {
+  tenantId: string;
+  userId: string;
+  role: AuthRole;
+}
+
+export interface AuthMeResponse {
+  authEnabled: boolean;
+  principal: AuthPrincipal;
+}
+
 /** SSE `event: run_started` 的 data */
 export interface RunStartedPayload {
   runId: string;

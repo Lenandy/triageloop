@@ -26,6 +26,7 @@ import {
 } from '../runtime';
 import {
   ApprovalsController,
+  AuthController,
   RunsController,
   TicketsController,
 } from './index';
@@ -104,7 +105,12 @@ describe('API auth and basic multi-tenant isolation', () => {
     config?: AuthConfig,
   ): Promise<INestApplication> {
     const moduleRef = await Test.createTestingModule({
-      controllers: [TicketsController, ApprovalsController, RunsController],
+      controllers: [
+        AuthController,
+        TicketsController,
+        ApprovalsController,
+        RunsController,
+      ],
       providers: [
         { provide: TICKET_RUNTIME_SERVICE, useValue: runtime },
         ...(config ? [{ provide: AUTH_CONFIG, useValue: config }] : []),
@@ -115,6 +121,41 @@ describe('API auth and basic multi-tenant isolation', () => {
     apps.push(app);
     return app;
   }
+
+  it('exposes /auth/me for local mode and authenticated principals', async () => {
+    const localApp = await createApp(registry);
+    const local = await request(localApp.getHttpServer())
+      .get('/auth/me')
+      .expect(200);
+    expect(local.body).toEqual({
+      authEnabled: false,
+      principal: { tenantId: 'default', userId: 'local', role: 'admin' },
+    });
+
+    const app = await createApp(registry, authConfig);
+    const server = app.getHttpServer();
+    await request(server).get('/auth/me').expect(401);
+    await request(server)
+      .get('/auth/me')
+      .set('Authorization', 'Bearer wrong-token')
+      .expect(401);
+    const acme = await request(server)
+      .get('/auth/me')
+      .set('Authorization', 'Bearer acme-agent-token')
+      .expect(200);
+    expect(acme.body).toEqual({
+      authEnabled: true,
+      principal: { tenantId: 'acme', userId: 'alice', role: 'agent' },
+    });
+    const viewer = await request(server)
+      .get('/auth/me')
+      .set('X-API-Key', 'acme-viewer-token')
+      .expect(200);
+    expect(viewer.body).toEqual({
+      authEnabled: true,
+      principal: { tenantId: 'acme', userId: 'carol', role: 'viewer' },
+    });
+  });
 
   it('returns 401 for missing/invalid tokens and accepts Bearer and X-API-Key', async () => {
     const app = await createApp(registry, authConfig);

@@ -72,3 +72,9 @@ export class AuthGuard implements CanActivate {
 export function getRequestTenantId(req: RequestWithAuth): string {
   return req.auth?.tenantId ?? DEFAULT_LOCAL_PRINCIPAL.tenantId;
 }
+
+export function getRequestPrincipal(
+  req: RequestWithAuth,
+): AuthPrincipal {
+  return req.auth ?? { ...DEFAULT_LOCAL_PRINCIPAL };
+}

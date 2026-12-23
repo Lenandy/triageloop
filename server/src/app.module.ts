@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import {
   ApprovalsController,
+  AuthController,
   RunsController,
   TicketsController,
 } from './api';
@@ -19,6 +20,7 @@ import { TICKET_RUNTIME_SERVICE } from './runtime';
   imports: [],
   controllers: [
     AppController,
+    AuthController,
     TicketsController,
     ApprovalsController,
     RunsController,

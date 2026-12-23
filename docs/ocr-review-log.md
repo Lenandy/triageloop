@@ -26,6 +26,7 @@
 | S13 add-real-model-eval / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 17 | 7 | 7 | 0 | 100%（7/7） | 0 Critical/High；1 项 Low 已修（`--out` 路径解析嵌套三元）；真实模型 36 条实测完成 | `caaf47e` |
 | S14 add-agents-http-sse / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 18 | 11 | 11 | 0 | 100%（11/11） | 0 Critical/High；2 项 Low 已修（错误状态被 finally 覆盖、断开后中止运行）；真实 DeepSeek SSE 冒烟通过 | `acff737` |
 | S15 improve-real-model-quality / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 16 | 9 | 9 | 0 | 100%（9/9） | 0 Critical/High；分支评测/metrics/prompt v3 真实复跑完成 | `fe8124a` |
+| S16 add-auth-ui / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 21 | 14 | 14 | 0 | 100%（14/14） | 0 Critical/High；前端由 Kimi K3.2 Flash 实现并复审通过 | 待提交（随 Web 认证 UI 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -548,3 +549,23 @@ pnpm build            vite build 通过
 - `pnpm --dir server typecheck`/`lint`/`test`（29 suites / 197 tests）/`test:e2e`/`validate:data`/`check:boundaries`（115 files、17 modules、60 edges、0 cycles）/`build`/`eval:agent`（FakeLlm 三策略 100%，runs=36）通过。
 - `openspec validate improve-real-model-quality --strict`：valid；主规格（归档后）校验见归档记录。
 - 本轮真实评测由 CLI 运行期加载 `.env`（未读取/输出 `.env` 或 key）；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。
+
+## S16：add-auth-ui——Web Token 登录/身份管理/401 与 SSE fetch 适配（2026-12-23）
+
+- **关联变更**：`add-auth-ui`
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）；前端 UI 由子 agent `opencode-go/kimi-k3.2-flash#high` 实现，主 agent 复审
+- **preview**：`total_files=21`，其中 `reviewable_count=14`、`excluded_count=7`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档与 `*.spec.ts` 默认排除）
+- **coverage**：`total_files=14`（可审文件口径）、`reviewed_files=14`、`skipped_files=0`、`coverage_rate=100%`（14/14）
+- **规则来源**：`ocr delegate rule --format json` 获取 TS/JS/TSX 代码质量与安全规则、YAML 键拼写规则
+
+### 发现与处理
+
+- 未发现 Critical/High/Medium/Low 遗留问题。主 agent 复审要点：`GET /auth/me` 在无配置时返回 `authEnabled=false` + local principal，启用时无/错 token 401、有效 token 返回 tenant/user/role 且不回显 token；`AuthScreen` 登录失败中文提示、不显示/打印 token，成功后保存 sessionStorage；App 启动先 `/auth/me`，未认证不发业务请求，退出/401 清空 core token、关闭 SSE、重置业务状态并回登录；`api.ts`/`sse.ts` 带 `Authorization: Bearer`，核心 SSE 已彻底移除 EventSource，改用 fetch+reader 支持 CRLF/多行 data/心跳/AbortController，result/run_error 后中止且不自动重连；`agentsSse.ts` chat/approval 带独立 agents token；`SupervisorChat` token 输入仅保存 sessionStorage 不打印；`vite.config.ts` 代理 `/auth`；无 `localStorage`、无 `console` 输出、无 `any`/`var`/宽松相等/嵌套三元/危险方法；`.openspec.yaml` 键名无问题。
+
+### 复验
+
+- server：`typecheck`/`lint`/`test`（29 suites / 198 tests，含 AuthController 本地/401/agent/viewer 测试）/`test:e2e`/`validate:data`/`check:boundaries`（116 files、17 modules、60 edges、0 cycles）/`build`/`eval:agent` 通过。
+- agents：`typecheck`/`test`（22 tests）通过。
+- web：`pnpm --dir web typecheck`/`build` 通过（JS 279.43 kB / gzip 84.41 kB）。
+- `openspec validate add-auth-ui --strict`：valid；主规格 20 passed。
+- 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交；未读取/修改 `.env`。
