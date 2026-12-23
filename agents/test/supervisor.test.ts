@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import {
   existsSync,
   mkdtempSync,
   readFileSync,
 } from 'node:fs';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -80,6 +82,8 @@ function testConfig(overrides: Record<string, string> = {}) {
     baseUrl: 'https://api.deepseek.test/v1',
     apiKey: 'sk-test-fake-key-not-real-000000',
     model: 'deepseek-chat',
+    userAgent: 'triageloop-test/1.0',
+    sessionId: 'ses_test_stable',
     apiBaseUrl: 'http://api.triageloop.test',
     projectRoot: process.cwd(),
     serverDir: join(process.cwd(), 'server'),
@@ -117,16 +121,20 @@ test('config validation requires LLM env and never includes the key in errors', 
   );
   const config = loadAgentsConfig(
     {
-      LLM_BASE_URL: 'https://api.deepseek.test/v1/',
+      LLM_BASE_URL: 'https://opencode.ai/inference/go/openai/v1',
       LLM_API_KEY: 'sk-test',
-      LLM_MODEL: 'deepseek-chat',
+      LLM_MODEL: 'deepseek-v4.1-flash',
+      LLM_USER_AGENT: 'triageloop-test/9.9',
+      LLM_SESSION_ID: 'ses_test_fixed',
       TRIAGELOOP_API_URL: 'http://localhost:4000/',
       AGENTS_TRACE_PATH: 'F:/traces.jsonl',
     },
     'F:/fake-root',
   );
-  assert.equal(config.baseUrl, 'https://api.deepseek.test/v1/');
-  assert.equal(config.model, 'deepseek-chat');
+  assert.equal(config.baseUrl, 'https://opencode.ai/inference/go/openai/v1');
+  assert.equal(config.model, 'deepseek-v4.1-flash');
+  assert.equal(config.userAgent, 'triageloop-test/9.9');
+  assert.equal(config.sessionId, 'ses_test_fixed');
   assert.equal(config.apiBaseUrl, 'http://localhost:4000');
   assert.equal(config.serverDir, join('F:/fake-root', 'server'));
   assert.equal(config.traceFilePath, 'F:/traces.jsonl');
@@ -579,5 +587,68 @@ test('local tracing writes local JSONL only and does not include API key', async
   } finally {
     setTraceProcessors([]);
     await runtime.close();
+  }
+});
+
+test('OpenAI provider sends OpenCode Go identity and session headers', async () => {
+  const captured: Array<Record<string, string | string[] | undefined>> = [];
+  const server = createServer((req, res) => {
+    captured.push(req.headers);
+    req.resume();
+    req.on('end', () => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          id: 'chatcmpl-test',
+          object: 'chat.completion',
+          created: 1,
+          model: 'deepseek-v4.1-flash',
+          choices: [
+            {
+              index: 0,
+              message: { role: 'assistant', content: 'ok' },
+              finish_reason: 'stop',
+            },
+          ],
+          usage: { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 },
+        }),
+      );
+    });
+  });
+  await new Promise<void>((resolve) =>
+    server.listen(0, '127.0.0.1', resolve),
+  );
+  const address = server.address() as AddressInfo;
+  const globalFetchBefore = globalThis.fetch;
+  try {
+    const runtime = await createTriageLoopRuntime({
+      config: testConfig({
+        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        apiKey: 'sk-test-fake-key-not-real-000000',
+        model: 'deepseek-v4.1-flash',
+      }),
+      apiClient: new TriageLoopApiClient({
+        baseUrl: 'http://api.triageloop.test',
+        fetchImpl: createFakeFetch([]),
+      }),
+      mcpServer: null,
+      enableTracing: false,
+    });
+    try {
+      assert.equal(globalThis.fetch, globalFetchBefore);
+      const result = await runtime.runner.run(runtime.agents.concierge, '你好');
+      assert.equal(String(result.finalOutput), 'ok');
+      assert.equal(captured.length, 1);
+      assert.equal(captured[0]?.['user-agent'], 'triageloop-test/1.0');
+      assert.equal(captured[0]?.['x-opencode-session'], 'ses_test_stable');
+      assert.match(String(captured[0]?.authorization), /^Bearer /);
+    } finally {
+      await runtime.close();
+    }
+  } finally {
+    globalThis.fetch = globalFetchBefore;
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
   }
 });

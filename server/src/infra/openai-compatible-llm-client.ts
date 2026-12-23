@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { generateText } from 'ai';
 import type { LlmClient, LlmRequest, LlmResult, LlmTask } from '../llm';
@@ -6,6 +7,7 @@ import { LlmConfigError, LlmProviderError } from '../llm';
 export interface GenerateTextCallOptions {
   model: unknown;
   prompt: string;
+  headers?: Record<string, string>;
   temperature?: number;
   maxRetries?: number;
   maxOutputTokens?: number;
@@ -21,6 +23,7 @@ const DEFAULT_TIMEOUT_MS = 60000;
 const MAX_RETRIES_LIMIT = 10;
 const MAX_DELAY_LIMIT_MS = 600000;
 const MAX_TIMEOUT_LIMIT_MS = 3600000;
+const DEFAULT_LLM_USER_AGENT = 'triageloop/1.0';
 
 const RETRYABLE_HTTP_STATUSES = new Set([408, 425, 429]);
 const RETRYABLE_ERROR_CODES = new Set([
@@ -69,6 +72,7 @@ export interface OpenAiCompatibleLlmConfig {
   apiKey?: string;
   model: string;
   name?: string;
+  headers?: Record<string, string>;
   taskModels?: Partial<Record<LlmTask, string>>;
   inputCostPerMillion?: number;
   inputCacheHitCostPerMillion?: number;
@@ -91,6 +95,7 @@ const defaultGenerateText: GenerateTextImpl = async (options) => {
   const result = await generateText({
     model: options.model as Parameters<typeof generateText>[0]['model'],
     prompt: options.prompt,
+    ...(options.headers ? { headers: options.headers } : {}),
     temperature: options.temperature,
     maxRetries: options.maxRetries,
     maxOutputTokens: options.maxOutputTokens,
@@ -105,6 +110,7 @@ const defaultGenerateText: GenerateTextImpl = async (options) => {
 export class OpenAiCompatibleLlmClient implements LlmClient {
   readonly model: string;
   private readonly provider: ReturnType<typeof createOpenAICompatible>;
+  private readonly requestHeaders: Record<string, string>;
   private readonly taskModels: Partial<Record<LlmTask, string>>;
   private readonly inputCostPerMillion?: number;
   private readonly inputCacheHitCostPerMillion?: number;
@@ -208,12 +214,15 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
     this.sleepImpl = config.sleepImpl ?? defaultSleep;
     this.randomImpl = config.randomImpl ?? Math.random;
     this.generateTextImpl = config.generateTextImpl ?? defaultGenerateText;
+    const headers = normalizeProviderHeaders(config.headers);
+    this.requestHeaders = headers;
     this.provider = createOpenAICompatible({
       name: config.name ?? 'triage-loop',
       baseURL: baseUrl,
       ...(config.apiKey && config.apiKey.trim().length > 0
         ? { apiKey: config.apiKey.trim() }
         : {}),
+      ...(Object.keys(headers).length > 0 ? { headers } : {}),
     });
   }
 
@@ -234,6 +243,9 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
         response = await this.generateTextImpl({
           model: this.provider.chatModel(modelId),
           prompt,
+          ...(Object.keys(this.requestHeaders).length > 0
+            ? { headers: this.requestHeaders }
+            : {}),
           temperature: 0,
           maxRetries: 0,
           timeoutMs: this.timeoutMs,
@@ -432,10 +444,13 @@ export function createOpenAiCompatibleLlmClientFromEnv(
     DEFAULT_TIMEOUT_MS,
   );
 
+  const headers = buildProviderHeaders(env);
+
   return new OpenAiCompatibleLlmClient({
     baseUrl,
     apiKey: env.LLM_API_KEY?.trim() || undefined,
     model,
+    headers,
     taskModels,
     inputCostPerMillion: inputCost,
     inputCacheHitCostPerMillion: cacheHitCost,
@@ -449,6 +464,63 @@ export function createOpenAiCompatibleLlmClientFromEnv(
     randomImpl: overrides.randomImpl,
     generateTextImpl: overrides.generateTextImpl,
   });
+}
+
+function buildProviderHeaders(
+  env: NodeJS.ProcessEnv,
+): Record<string, string> {
+  const userAgent = readHeaderEnv(
+    env,
+    'LLM_USER_AGENT',
+    DEFAULT_LLM_USER_AGENT,
+  );
+  const sessionId = readHeaderEnv(
+    env,
+    'LLM_SESSION_ID',
+    `ses_triageloop_${randomUUID()}`,
+  );
+  return {
+    'User-Agent': userAgent,
+    'x-opencode-session': sessionId,
+  };
+}
+
+function readHeaderEnv(
+  env: NodeJS.ProcessEnv,
+  name: string,
+  fallback: string,
+): string {
+  const value = env[name]?.trim();
+  if (!value) {
+    return fallback;
+  }
+  if (/[\r\n]/.test(value)) {
+    throw new LlmConfigError(`${name} must not contain line breaks`);
+  }
+  return value;
+}
+
+function normalizeProviderHeaders(
+  headers: Record<string, string> | undefined,
+): Record<string, string> {
+  const normalized: Record<string, string> = {};
+  if (!headers) {
+    return normalized;
+  }
+  for (const [name, value] of Object.entries(headers)) {
+    const headerName = name.trim();
+    const headerValue = value.trim();
+    if (!headerName || !headerValue) {
+      continue;
+    }
+    if (/[\r\n]/.test(headerName) || /[\r\n]/.test(headerValue)) {
+      throw new LlmConfigError(
+        'LLM header names/values must not contain line breaks',
+      );
+    }
+    normalized[headerName] = headerValue;
+  }
+  return normalized;
 }
 
 function validateIntegerOption(

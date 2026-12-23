@@ -13,7 +13,8 @@ const USAGE = `Usage: pnpm --dir agents serve
 Starts the local TriageLoop Supervisor HTTP SSE server.
 
 Environment (loaded from project root .env if present):
-  LLM_BASE_URL, LLM_API_KEY, LLM_MODEL       DeepSeek OpenAI-compatible config
+  LLM_BASE_URL, LLM_API_KEY, LLM_MODEL       OpenAI-compatible config (e.g. OpenCode Go)
+  LLM_USER_AGENT, LLM_SESSION_ID             optional client identity/session headers
   TRIAGELOOP_API_URL                          core API URL (default http://localhost:3000)
   TRIAGELOOP_API_TOKEN                        optional Bearer token for core API auth
   AGENTS_HTTP_HOST                            default 127.0.0.1

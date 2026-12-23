@@ -53,6 +53,39 @@ export interface TriageLoopRuntime {
   close(): Promise<void>;
 }
 
+async function createOpenAIProviderWithHeaders(
+  config: AgentsConfig,
+): Promise<OpenAIProvider> {
+  const originalFetch = globalThis.fetch;
+  const wrappedFetch: typeof fetch = (input, init) => {
+    const headers = new Headers(
+      input instanceof Request ? input.headers : undefined,
+    );
+    if (init?.headers) {
+      new Headers(init.headers).forEach((value, key) => {
+        headers.set(key, value);
+      });
+    }
+    headers.set('User-Agent', config.userAgent);
+    headers.set('x-opencode-session', config.sessionId);
+    return originalFetch(input, { ...init, headers });
+  };
+  globalThis.fetch = wrappedFetch;
+  try {
+    const provider = new OpenAIProvider({
+      apiKey: config.apiKey,
+      baseURL: config.baseUrl,
+      useResponses: false,
+    });
+    // OpenAIProvider 在首次 getModel 时才创建 OpenAI client 并捕获当前 fetch；
+    // 预先实例化模型以固化请求头包装，然后恢复全局 fetch 避免影响其它客户端。
+    await provider.getModel(config.model);
+    return provider;
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
 export async function createTriageLoopRuntime(
   options: CreateTriageLoopRuntimeOptions = {},
 ): Promise<TriageLoopRuntime> {
@@ -91,11 +124,7 @@ export async function createTriageLoopRuntime(
   const injectedModel = options.model;
   const provider = injectedModel
     ? undefined
-    : new OpenAIProvider({
-        apiKey: config.apiKey,
-        baseURL: config.baseUrl,
-        useResponses: false,
-      });
+    : await createOpenAIProviderWithHeaders(config);
   const modelProvider: ModelProvider = injectedModel
     ? { getModel: () => injectedModel }
     : (provider as OpenAIProvider);

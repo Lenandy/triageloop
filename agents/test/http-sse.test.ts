@@ -60,6 +60,8 @@ function testConfig() {
     baseUrl: 'https://api.deepseek.test/v1',
     apiKey: 'sk-test-fake-key-not-real-000000',
     model: 'deepseek-chat',
+    userAgent: 'triageloop-test/1.0',
+    sessionId: 'ses_test_stable',
     apiBaseUrl: 'http://api.triageloop.test',
     projectRoot: process.cwd(),
     serverDir: join(process.cwd(), 'server'),

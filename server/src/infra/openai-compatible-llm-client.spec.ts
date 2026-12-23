@@ -1,3 +1,5 @@
+import { createServer, type IncomingHttpHeaders } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { PROMPT_VERSION, SCHEMA_VERSION } from '../contracts';
 import { LlmConfigError, LlmProviderError, type LlmRequest } from '../llm';
 import {
@@ -592,5 +594,95 @@ describe('OpenAI-compatible LLM client', () => {
     await client.generate(request());
     expect(calls).toBe(3);
     expect(sleeps).toEqual([5, 10]);
+  });
+
+  it('sends client identity and session headers to OpenAI-compatible gateways', async () => {
+    const captured: Array<{ url?: string; headers: IncomingHttpHeaders }> = [];
+    const server = createServer((req, res) => {
+      captured.push({ url: req.url, headers: req.headers });
+      req.resume();
+      req.on('end', () => {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            id: 'chatcmpl-test',
+            object: 'chat.completion',
+            created: 1,
+            model: 'deepseek-v4.1-flash',
+            choices: [
+              {
+                index: 0,
+                message: { role: 'assistant', content: '{"ok":true}' },
+                finish_reason: 'stop',
+              },
+            ],
+            usage: { prompt_tokens: 12, completion_tokens: 3, total_tokens: 15 },
+          }),
+        );
+      });
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, '127.0.0.1', resolve),
+    );
+    const address = server.address() as AddressInfo;
+    const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+    try {
+      const client = createOpenAiCompatibleLlmClientFromEnv({
+        LLM_BASE_URL: baseUrl,
+        LLM_API_KEY: API_KEY,
+        LLM_MODEL: 'deepseek-v4.1-flash',
+        LLM_USER_AGENT: 'triageloop-test/9.9',
+        LLM_SESSION_ID: 'ses_test_stable_123',
+      });
+      const result = await client.generate(request('diagnose'));
+      expect(result.output).toEqual({ ok: true });
+      expect(result.model).toBe('deepseek-v4.1-flash');
+      expect(result.usage).toMatchObject({
+        source: 'provider',
+        inputTokens: 12,
+        outputTokens: 3,
+      });
+      expect(captured).toHaveLength(1);
+      expect(captured[0]?.url).toBe('/v1/chat/completions');
+      expect(String(captured[0]?.headers.authorization)).toBe(
+        `Bearer ${API_KEY}`,
+      );
+      expect(String(captured[0]?.headers['user-agent'])).toContain(
+        'triageloop-test/9.9',
+      );
+      expect(captured[0]?.headers['x-opencode-session']).toBe(
+        'ses_test_stable_123',
+      );
+
+      const defaultsClient = createOpenAiCompatibleLlmClientFromEnv({
+        LLM_BASE_URL: baseUrl,
+        LLM_MODEL: 'deepseek-v4.1-flash',
+      });
+      await defaultsClient.generate(request());
+      await defaultsClient.generate(request());
+      expect(captured).toHaveLength(3);
+      expect(String(captured[1]?.headers['user-agent'])).toContain(
+        'triageloop/1.0',
+      );
+      const generatedSession = String(
+        captured[1]?.headers['x-opencode-session'],
+      );
+      expect(generatedSession).toMatch(/^ses_triageloop_/);
+      expect(String(captured[2]?.headers['x-opencode-session'])).toBe(
+        generatedSession,
+      );
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+
+    expect(() =>
+      createOpenAiCompatibleLlmClientFromEnv({
+        LLM_BASE_URL: baseUrl,
+        LLM_MODEL: 'deepseek-v4.1-flash',
+        LLM_SESSION_ID: 'bad\nvalue',
+      }),
+    ).toThrow('LLM_SESSION_ID');
   });
 });

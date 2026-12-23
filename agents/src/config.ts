@@ -1,11 +1,16 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const DEFAULT_LLM_USER_AGENT = 'triageloop/1.0';
 
 export interface AgentsConfig {
   baseUrl: string;
   apiKey: string;
   model: string;
+  userAgent: string;
+  sessionId: string;
   apiBaseUrl: string;
   apiToken?: string;
   projectRoot: string;
@@ -53,15 +58,42 @@ export function loadAgentsConfig(
     env.AGENTS_TRACE_PATH?.trim() ||
     join(projectRoot, '.data', 'agents', 'traces.jsonl');
   const apiToken = env.TRIAGELOOP_API_TOKEN?.trim();
+  const userAgent = readHeaderEnv(
+    env,
+    'LLM_USER_AGENT',
+    DEFAULT_LLM_USER_AGENT,
+  );
+  const sessionId = readHeaderEnv(
+    env,
+    'LLM_SESSION_ID',
+    `ses_triageloop_${randomUUID()}`,
+  );
 
   return {
     baseUrl,
     apiKey,
     model,
+    userAgent,
+    sessionId,
     apiBaseUrl,
     ...(apiToken ? { apiToken } : {}),
     projectRoot,
     serverDir: join(projectRoot, 'server'),
     traceFilePath,
   };
+}
+
+function readHeaderEnv(
+  env: NodeJS.ProcessEnv,
+  name: string,
+  fallback: string,
+): string {
+  const value = env[name]?.trim();
+  if (!value) {
+    return fallback;
+  }
+  if (/[\r\n]/.test(value)) {
+    throw new Error(`${name} must not contain line breaks`);
+  }
+  return value;
 }

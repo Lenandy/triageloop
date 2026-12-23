@@ -159,7 +159,7 @@ triageloop/
 
 ## 本地运行与验证
 
-环境约定：Node ≥ 26、pnpm、Windows；TypeScript 沿用 NestJS 12 官方脚手架默认的 `typescript@^6.0.x`。测试与离线评测默认使用 FakeLlm，不需要真实模型密钥；真实模型 / API / CLI 需要在项目根目录自行创建 `.env` 并填入本地 DeepSeek（或其它 OpenAI 兼容服务）配置（`.env` 不提交）。
+环境约定：Node ≥ 26、pnpm、Windows；TypeScript 沿用 NestJS 12 官方脚手架默认的 `typescript@^6.0.x`。测试与离线评测默认使用 FakeLlm，不需要真实模型密钥；真实模型 / API / CLI 需要在项目根目录自行创建 `.env` 并填入本地 OpenCode Go（或 DeepSeek 官方/其它 OpenAI 兼容服务）配置（`.env` 不提交）。
 
 在项目根目录执行：
 
@@ -204,7 +204,7 @@ pnpm --dir server reset:sandbox
 pnpm --dir server reset:sandbox --all   # 同时清空历史 Trace
 ```
 
-真实模型 / API / CLI（在项目根目录自行创建 `.env`，不要提交；DeepSeek 示例：`LLM_PROVIDER=openai-compatible`、`LLM_BASE_URL=https://api.deepseek.com/v1`、`LLM_API_KEY=<你的 DeepSeek key>`、`LLM_MODEL=deepseek-chat`；可选缓存命中/未命中输入价 `LLM_INPUT_CACHE_HIT_COST_PER_1M` / `LLM_INPUT_CACHE_MISS_COST_PER_1M` 与 `LLM_OUTPUT_COST_PER_1M`；可选传输重试/超时：`LLM_MAX_RETRIES`（默认 2，0–10，额外重试次数）、`LLM_RETRY_BASE_DELAY_MS`（默认 500）、`LLM_RETRY_MAX_DELAY_MS`（默认 8000）、`LLM_TIMEOUT_MS`（默认 60000，每次尝试超时）；`EMBEDDING_MODEL_PATH` 填本机 GGUF 绝对路径，留空则使用 BM25。密钥不会出现在文档或 Trace 中）：
+真实模型 / API / CLI（在项目根目录自行创建 `.env`，不要提交；默认示例为 OpenCode Go 套餐内 DeepSeek：`LLM_PROVIDER=openai-compatible`、`LLM_BASE_URL=https://opencode.ai/inference/go/openai/v1`、`LLM_API_KEY=<你的 OpenCode Go key>`、`LLM_MODEL=deepseek-v4.1-flash`；也可改回 DeepSeek 官方 `https://api.deepseek.com/v1` + `deepseek-chat` 或其它 OpenAI 兼容服务。OpenCode Go 要求非通用 SDK 的 User-Agent 与稳定 `x-opencode-session`，TriageLoop 会直接发送 `LLM_USER_AGENT`（默认 `triageloop/1.0`）和 `LLM_SESSION_ID`（留空则每次进程启动生成 `ses_triageloop_<uuid>`），无需另起外部代理；可选缓存命中/未命中输入价 `LLM_INPUT_CACHE_HIT_COST_PER_1M` / `LLM_INPUT_CACHE_MISS_COST_PER_1M` 与 `LLM_OUTPUT_COST_PER_1M`（`.env.example` 为 Go 基准价，用于估算订阅额度消耗）；可选传输重试/超时：`LLM_MAX_RETRIES`（默认 2，0–10，额外重试次数）、`LLM_RETRY_BASE_DELAY_MS`（默认 500）、`LLM_RETRY_MAX_DELAY_MS`（默认 8000）、`LLM_TIMEOUT_MS`（默认 60000，每次尝试超时）；`EMBEDDING_MODEL_PATH` 填本机 GGUF 绝对路径，留空则使用 BM25。密钥不会出现在文档或 Trace 中）：
 
 ```bash
 # 启动 API（默认 http://localhost:3000，GET /health 可用于存活检查）
@@ -249,14 +249,14 @@ pnpm --dir web dev
 
 ## OpenAI Agents SDK Supervisor（可选）
 
-`agents/` 是独立 TypeScript 子项目，保留 TriageLoop 自研核心，在外部用 **OpenAI Agents SDK**（`@openai/agents`，DeepSeek OpenAI 兼容 Chat Completions）做服务台 Supervisor，学习并覆盖常用 SDK 能力：
+`agents/` 是独立 TypeScript 子项目，保留 TriageLoop 自研核心，在外部用 **OpenAI Agents SDK**（`@openai/agents`，OpenCode Go / DeepSeek OpenAI 兼容 Chat Completions）做服务台 Supervisor，学习并覆盖常用 SDK 能力：
 
 ```bash
 pnpm --dir agents install --frozen-lockfile
 pnpm --dir agents typecheck
 pnpm --dir agents test
 
-# 真实运行（需项目根 .env 的 LLM_BASE_URL/LLM_API_KEY/LLM_MODEL；可选 TRIAGELOOP_API_TOKEN 用于启用 API 认证的服务端；需先启动 server 才能创建/运行工单）
+# 真实运行（需项目根 .env 的 LLM_BASE_URL/LLM_API_KEY/LLM_MODEL；OpenCode Go 还会自动发送 LLM_USER_AGENT/LLM_SESSION_ID 对应请求头；可选 TRIAGELOOP_API_TOKEN 用于启用 API 认证的服务端；需先启动 server 才能创建/运行工单）
 pnpm --dir agents chat -- --message "帮我查一下工号 U1008 的账号状态，只查询不要执行任何动作"
 pnpm --dir agents chat -- --draft "账号被锁了，工号 U1008"
 pnpm --dir agents chat   # 交互多轮（MemorySession），quit/exit 退出
