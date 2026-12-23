@@ -6,8 +6,9 @@
   "type": "module",
   "scripts": {
     "chat": "tsx src/cli.ts",
+    "serve": "tsx src/http-cli.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test test/supervisor.test.ts"
+    "test": "node --import tsx --test test/supervisor.test.ts test/http-sse.test.ts"
   },
   "dependencies": {
     "@openai/agents": "^0.25.0",

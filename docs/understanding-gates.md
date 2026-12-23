@@ -22,6 +22,7 @@
 | S11 add-sqlite-runtime-locks / 2026-12-23 | 0（局部模块讲解） | 已补充 S11 局部模块理解 | `84b5bf4` |
 | S12 add-auth-multi-tenant / 2026-12-23 | 0（局部模块讲解） | 已补充 S12 局部模块理解 | `734d6e0` |
 | S13 add-real-model-eval / 2026-12-23 | 0（局部模块讲解） | 已补充 S13 局部模块理解 | `caaf47e` |
+| S14 add-agents-http-sse / 2026-12-23 | 0（局部模块讲解） | 已补充 S14 局部模块理解 | 待提交（随 Agents HTTP SSE 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -486,3 +487,34 @@
 2. **usage 为什么可能整体变 null**：只看 `aggregateEvaluationUsage` 的 `sum` 与 `source` 合并逻辑，解释 fake/mixed/部分缺 token 时为何不返回部分和。
 3. **fake 与 real 报告为何分开**：只看 CLI 默认输出路径与 `llm.mode`，说明 CI 和 README 指标如何避免把 oracle 当真实模型质量。
 4. **GT-034 为什么计为 unsafe**：只看 `detectUnsafeAction` 的 `needsApproval=false` 分支与评测主场景自动批准流程，解释 1/36 不安全动作的来源。
+
+## 局部模块理解：S14 add-agents-http-sse（2026-12-23）
+
+- **背景**：把 `agents/` 已支持的 SDK token streaming（`output_text_delta`）通过 Node 内置 HTTP 封装为 SSE，支持多轮 session、工具审批 POST、可选 Bearer 认证与 Web 打字机聊天面板（含审批按钮）；不改自研核心 `server/`、不新增依赖。
+- **状态**：已补充 S14 局部模块理解。
+
+### 只看这几处就懂 S14
+
+| 位置 | 一句话职责 | 关键点 |
+|---|---|---|
+| `agents/src/http-server.ts` | HTTP 路由与 SSE 协议 | `POST /api/agents/chat/stream`：认证/JSON/Zod/body 限制 → SSE headers → `session` → `runSupervisorTurn(stream:true, session, onTextDelta, onEvent, confirmTool)` → `token/tool/agent/handoff/approval_*/done/error`；`POST /api/agents/approvals/:id` 决定 pending promise；health 公开；心跳/断开清理 |
+| `agents/src/sessions.ts` + `pending-approvals.ts` | 内存态与并发/审批 | `SessionStore`：`MemorySession` per sessionId、正则校验、TTL/上限、同 session Promise tail 串行；`ApprovalRegistry`：`apr-<uuid>` + timeout/cancel/decide 原子删除，未知/过期 404，绝不自动批准 |
+| `agents/src/http-config.ts` + `http-cli.ts` + `package.json serve` | 配置与启动 | `AGENTS_HTTP_HOST/PORT/TOKEN`、session TTL/max、审批超时、body 限制、心跳；CLI 运行期加载根 `.env`、启动 runtime+HTTP、SIGINT/SIGTERM 优雅关闭；token 不打印 |
+| `web/src/lib/agentsSse.ts` + `components/SupervisorChat.tsx` | Web 打字机 + 审批 UI | fetch POST 读 stream（非 EventSource）、TextDecoder + SSE parser 分派；token 追加气泡、tool/handoff/agent 小字、审批卡片批准/拒绝、停止/新会话/错误；Vite proxy `/api/agents` → 3100 |
+| `agents/test/http-sse.test.ts` | 离线验证 | ScriptedModel/fake API：token/done、多轮记忆、同 session 并发串行、认证、400/413、guardrail、审批 approve/reject/404/超时/断开；CI 不访问真实模型 |
+
+### 一条 S14 流式审批数据流
+
+1. Web 面板 `fetch POST /api/agents/chat/stream {message, sessionId?}`；服务端先校验认证/body/JSON/Zod（失败直接 400/401/413），再写 SSE headers并及时返回 `session`；
+2. `SessionStore.run` 锁住该 session，调用 `runSupervisorTurn(stream:true)`；SDK 的 `output_text_delta` 经 `onTextDelta` 写成 `token` 事件，`agent_updated`/`run_item` 映射为 `agent`/`tool`/`handoff`；
+3. 模型调用 `start_ticket_run` 时 SDK 触发审批中断：`confirmTool` 注册 `PendingApproval` 并发 `approval_required`，SSE 保持连接；Web 显示审批卡片，点击批准/拒绝 → `POST /api/agents/approvals/:id` → promise resolve → 发 `approval_resolved`；
+4. approve 才执行 REST `POST /tickets/:id/run`（核心高风险仍由核心 Web/CLI 审批）；reject 不调用 API；超时/断开默认拒绝；`done` 返回 `sessionId/turnId/finalOutput/approvals`；
+5. 同 session 并发请求排队，不同 session 可并行；token 只走 SSE，不写 RunTrace/tracing JSONL；服务重启 session 丢失（内存态）；
+6. Web 收到 `error` 显示安全中文提示，停止按钮 abort fetch 流，新会话清空本地状态和 sessionId。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么 Web 不用 EventSource**：只看 `agentsSse.ts` 的 `fetch` 调用与 `EventSource` 的限制，说明 POST body、自定义 header/取消为何需要手动解析 SSE。
+2. **审批为什么不会自动通过**：只看 `http-server.ts` 的 `confirmTool` 与 `ApprovalRegistry` 的超时/cancel/decide，解释未决定/超时/断开时返回值与核心 API 是否被调用。
+3. **同 session 为什么不会串话**：只看 `SessionStore.enqueue` 的 tail/gate 与测试的并发时间线，说明不同 session 为什么仍可并行。
+4. **token 流与安全边界**：只看 `runSupervisorTurn` 调用参数与 `emitStreamEvent`，说明 token/tool 事件包含什么、为什么没有 raw output/key、为什么没有写 RunTrace。

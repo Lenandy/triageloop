@@ -85,7 +85,7 @@ S7 `add-agent-evaluation` 已完成（确定性 FakeLlm 契约/护栏评测；�
 
 以上为少量真实模型冒烟验证。另已于 2026-12-23 完成真实模型全量评测（见下方“真实模型评测记录”）；`eval:agent` 的 100% 指标仍属确定性 FakeLlm oracle，不代表真实模型质量。
 
-尚未实现（后续 OpenSpec change / 可选增强）：MCP 写操作、SSE token 级流式与 Docker 化未纳入（MCP 保持只读；LLM 传输重试、OpenAI Agents SDK Supervisor、SQLite 运行期存储与并发锁、认证与基础多租户、真实模型评测模式已完成）。
+尚未实现（后续 OpenSpec change / 可选增强）：自研核心 `server/` 的 LLM token 级 SSE（当前核心 SSE 仍推 RunTrace 事件；外部 `agents/` Supervisor 已提供 token 级 HTTP SSE 与 Web 聊天面板）、MCP 写操作与 Docker 化未纳入（MCP 保持只读；LLM 传输重试、OpenAI Agents SDK Supervisor、SQLite 运行期存储与并发锁、认证与基础多租户、真实模型评测模式已完成）。
 
 ## 默认场景：内部 IT 服务台（MVP）
 
@@ -266,6 +266,29 @@ pnpm --dir agents chat   # 交互多轮（MemorySession），quit/exit 退出
 覆盖的 SDK 能力：Agents/instructions/model；function tools（Zod）`create_ticket` / `start_ticket_run`；MCP client（只读 7 工具白名单）；handoffs 与 agents-as-tools；input/output guardrails（绕过审批/密钥泄露 tripwire）；Zod `outputType` 结构化输出；工具 HITL approval/reject/resume；`MemorySession` 多轮；streaming 事件消费；本地 tracing（`.data/agents/traces.jsonl`，只写本地，不导出到 OpenAI 云端）；`ScriptedModel` 离线测试。
 
 安全边界：Supervisor 不暴露/不调用 TriageLoop 的解锁、安装、授权、更新工单或审批操作；`start_ticket_run` 只启动核心运行，高风险动作仍需在 Web/CLI 人工审批。Realtime/Voice、Sandbox、OpenAI Hosted tools 等与项目无关能力未实现。详见 `docs/adr/0009-openai-agents-supervisor.md`、`docs/understanding-gates.md`。
+
+### HTTP SSE 流式服务与 Web 打字机聊天面板
+
+`agents/` 还提供本地 Node HTTP SSE 服务（新增，无第三方依赖；默认仅绑定 `127.0.0.1:3100`）：
+
+```bash
+# 先启动核心 API（按需，创建/启动工单需要）与 agents HTTP SSE 服务（程序运行期加载根 .env）
+pnpm --dir server start
+pnpm --dir agents serve
+
+# curl 观察 token 增量（Authorization 仅在设置 AGENTS_HTTP_TOKEN 时需要）
+curl -N -X POST http://127.0.0.1:3100/api/agents/chat/stream \
+  -H "Content-Type: application/json" \
+  -H "Accept: text/event-stream" \
+  -d '{"message":"帮我查一下工号 U1008 的账号状态，只查询不要执行任何动作"}'
+```
+
+- **入口**：`GET /api/agents/health`（公开）；`POST /api/agents/chat/stream`（`{message, sessionId?}`）；`POST /api/agents/approvals/:approvalId`（`{decision:"approve"|"reject"}`）。
+- **SSE 事件**：`session` → 可选 `agent`/`tool`/`handoff` → `token`（SDK `output_text_delta` 实时增量）→ `approval_required`/`approval_resolved`（`start_ticket_run` 等 tool approval 中断）→ `done`（`sessionId`/`turnId`/`finalOutput`/`approvals`）或 `error`（安全 `code`/`message`）；心跳为 `: ping` 注释；工具事件只带 phase/name/callId，不带完整输出。
+- **人工审批**：收到 `approval_required` 后 POST 对应 `approvalId`；批准才会继续执行 `start_ticket_run`（仍会进入核心高风险审批 Gate），拒绝不调用核心 API；超时（`AGENTS_APPROVAL_TIMEOUT_MS` 默认 60s）、客户端断开或未知/过期 ID 均按拒绝/404 处理，绝不自动批准。
+- **会话与配置**：内存 `MemorySession` 多轮（TTL `AGENTS_SESSION_TTL_MS`、上限 `AGENTS_MAX_SESSIONS`、同 session 串行锁）；无 sessionId 自动生成并在 `session` 事件返回；不持久化、服务重启丢失。可选配置：`AGENTS_HTTP_HOST`、`AGENTS_HTTP_PORT`、`AGENTS_HTTP_TOKEN`（Bearer 认证，错误不回显）、`AGENTS_HTTP_BODY_LIMIT_BYTES`、`AGENTS_HTTP_HEARTBEAT_MS`。
+- **Web 面板**：`web/` 右侧顶部“Supervisor（OpenAI Agents SDK 流式）”面板用 fetch POST 读取 SSE（EventSource 不支持 POST/自定义 body），打字机追加 `token`，显示 agent/handoff/tool 状态与审批卡片（批准/拒绝按钮），支持停止与新会话；Vite dev proxy 将 `/api/agents` 转发到 `http://localhost:3100`。本地启动：`server`（3000）+ `agents serve`（3100）+ `pnpm --dir web dev`（5173）。若启用 `AGENTS_HTTP_TOKEN`，浏览器面板默认不带 token，需要通过同源反向代理注入 Authorization（或改用 curl/客户端带 Bearer）。
+- **安全/限制**：token 流不写入 RunTrace 或本地 tracing JSONL（仍只写本地 `.data/agents/traces.jsonl`、不上云）；不改自研核心 `server/`；跨域未启 CORS，请走 Vite/同源代理；只支持文本聊天流式（structured `--draft` 仍走 CLI）；多实例会话/审批不共享。详见 `docs/adr/0014-agents-http-sse.md`。
 
 ## 认证与基础多租户（可选）
 

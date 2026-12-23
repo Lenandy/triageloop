@@ -6,6 +6,7 @@ import { RunTraceViewer } from './components/RunTraceViewer';
 import { TicketCreateForm } from './components/TicketCreateForm';
 import { TicketList } from './components/TicketList';
 import { TicketPanel } from './components/TicketPanel';
+import { SupervisorChat } from './components/SupervisorChat';
 import {
   fetchHealth,
   getRun,
@@ -401,6 +402,7 @@ export function App() {
         </aside>
 
         <section className="min-w-0 space-y-4">
+          <SupervisorChat />
           <TicketPanel
             ticket={ticket}
             loading={ticketLoading}

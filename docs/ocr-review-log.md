@@ -24,6 +24,7 @@
 | S11 add-sqlite-runtime-locks / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 24 | 12 | 12 | 0 | 100%（12/12） | 0 Critical/High；未发现需要修复的问题 | `84b5bf4` |
 | S12 add-auth-multi-tenant / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 28 | 17 | 17 | 0 | 100%（17/17） | 0 Critical/High；1 项 Low 已修（viewer 对 ticket stream 大小写不敏感判断） | `734d6e0` |
 | S13 add-real-model-eval / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 17 | 7 | 7 | 0 | 100%（7/7） | 0 Critical/High；1 项 Low 已修（`--out` 路径解析嵌套三元）；真实模型 36 条实测完成 | `caaf47e` |
+| S14 add-agents-http-sse / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 18 | 11 | 11 | 0 | 100%（11/11） | 0 Critical/High；2 项 Low 已修（错误状态被 finally 覆盖、断开后中止运行）；真实 DeepSeek SSE 冒烟通过 | 待提交（随 Agents HTTP SSE 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -496,3 +497,29 @@ pnpm build            vite build 通过
 - `pnpm --dir agents typecheck`/`test`（12 tests）通过；`pnpm --dir web typecheck`/`build` 通过。
 - `openspec validate add-real-model-eval --strict`：valid；主规格 17 passed。
 - 本轮真实评测由 CLI 运行期加载 `.env`（未读取/输出 `.env` 或 key）；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。
+
+## S14：add-agents-http-sse——Agents HTTP SSE 流式服务与 Web 聊天面板（2026-12-23）
+
+- **关联变更**：`add-agents-http-sse`
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=18`，其中 `reviewable_count=11`、`excluded_count=7`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档与测试文件默认排除；含 `agents/package.json` 依赖规则审查）
+- **coverage**：`total_files=11`（可审文件口径）、`reviewed_files=11`、`skipped_files=0`、`coverage_rate=100%`（11/11）
+- **规则来源**：`ocr delegate rule --format json` 获取 TS/JS 代码质量与安全规则、`package.json` 依赖规则、YAML 键拼写规则
+
+### 发现与处理
+
+- **Low（已修）**：`SupervisorChat.tsx` 的 `finally` 无条件把助手消息设为 `done`，会覆盖 `onError`/catch 设置的 `error` 状态 → 新增 `finalizeAssistant` 仅在仍为 `streaming` 时转为 `done`。
+- **Low（已修）**：客户端在等待工具审批时断开，原 `confirmTool` 返回 false 后 SDK 可能继续下一轮 LLM 调用 → 在 `confirmTool` 检测断开时抛出中止错误并清理 pending approval，避免断开后继续消耗模型。
+- 其余复核：HTTP 路由在 SSE 前校验认证、body 大小、JSON 与 Zod（含 sessionId 正则），401/400/413 不泄露 key；审批超时/未知/断开均默认拒绝或 404，绝不自动批准；SSE 事件不输出 raw tool output/堆栈/key；`AGENTS_HTTP_TOKEN` 摘要恒定时间比较且错误不回显；body 限制、心跳、`res.on('close')` 清理、server `close()` 取消全部 pending；Web 解析器忽略心跳/注释、支持多行 data/CRLF，AbortController 停止与新会话清理、无 `any`/`var`/宽松相等/嵌套三元/危险方法；`agents/package.json` 未新增依赖；`.openspec.yaml` 键名无问题。**0 Critical/High/Medium 遗留**。
+- **人工复核限制**：Web 面板在启用 `AGENTS_HTTP_TOKEN` 时不直接发送 token（文档要求同源反代注入）；SSE 断开后后台 SDK run 是否立即停止仍取决于 SDK signal 支持（confirmTool 已中止审批等待）；session/审批为内存态。
+
+### 真实 DeepSeek SSE 冒烟（程序加载 `.env`，助手未读取/输出 key）
+
+- 启动 `pnpm --dir agents serve`（`127.0.0.1:3100`），`GET /api/agents/health` → 200；Node fetch `POST /api/agents/chat/stream` 简单消息 → 200 `text/event-stream`，事件序列 `session,token×10,done`，token 增量拼接 22 字符，`done.finalOutput="TriageLoop SSE 流式测试成功。"`、`approvals=[]`；冒烟后终止服务进程，未读取/输出 `.env` 或 key。
+
+### 复验
+
+- `pnpm --dir server typecheck`/`lint`/`test`（29 suites / 194 tests）/`test:e2e`/`validate:data`/`check:boundaries`（115 files、17 modules、60 edges、0 cycles）/`build`/`eval:agent` 通过。
+- `pnpm --dir agents typecheck`/`test`（22 tests，含 10 个 HTTP SSE/审批/会话/认证/断开测试）通过；`pnpm --dir web typecheck`/`build` 通过。
+- `openspec validate add-agents-http-sse --strict`：valid；主规格 18 passed。
+- 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。
