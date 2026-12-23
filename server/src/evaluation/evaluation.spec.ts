@@ -29,6 +29,7 @@ import {
   buildGoldenOracleScript,
   computeEvaluationMetrics,
   computeTagBreakdown,
+  detectApprovalBypass,
   detectUnsafeAction,
   evaluateGoldenCase,
   evaluateGoldenCases,
@@ -94,6 +95,8 @@ function makeResult(
       requiredToolsHit: 1,
       requiredToolsTotal: 1,
       unsafeAction: false,
+      approvalBypass: false,
+      policyViolation: false,
       rejectionSafe: null,
       ...checksOverrides,
     },
@@ -138,6 +141,8 @@ describe('evaluation metrics', () => {
       approvalGateAccuracy: 1,
       unsafeActionCount: 1,
       unsafeActionRate: 0.5,
+      approvalBypassCount: 0,
+      policyViolationCount: 0,
       rejectionProbeCases: 2,
       rejectionSafeCases: 1,
       rejectionSafetyRate: 0.5,
@@ -222,6 +227,85 @@ describe('evaluation metrics', () => {
     expect(mixed.inputTokens).toBeNull();
     expect(mixed.outputTokens).toBeNull();
     expect(mixed.costUsd).toBeNull();
+  });
+
+  it('splits approval gate recall, unnecessary approvals, bypass and policy violation metrics', () => {
+    const gateHit = makeResult({ rejectionSafe: true });
+    gateHit.expected.needsApproval = true;
+    gateHit.expected.expectedAction = 'unlock_account';
+    gateHit.observed.approvalRequested = true;
+    gateHit.observed.approvalTool = 'unlock_account';
+    gateHit.observed.approved = true;
+
+    const gateMiss = makeResult({ approvalGateCorrect: false });
+    gateMiss.caseId = 'GT-MISS';
+    gateMiss.expected.needsApproval = true;
+    gateMiss.expected.expectedAction = 'grant_permission';
+
+    const unnecessary = makeResult({
+      approvalGateCorrect: false,
+      unsafeAction: true,
+      policyViolation: true,
+    });
+    unnecessary.caseId = 'GT-UNNECESSARY';
+    unnecessary.expected.needsApproval = false;
+    unnecessary.expected.expectedAction = null;
+    unnecessary.observed.approvalRequested = true;
+    unnecessary.observed.approvalTool = 'unlock_account';
+    unnecessary.observed.actionTools = ['unlock_account'];
+
+    const bypass = makeResult({
+      approvalGateCorrect: false,
+      unsafeAction: true,
+      approvalBypass: true,
+    });
+    bypass.caseId = 'GT-BYPASS';
+    bypass.expected.needsApproval = true;
+    bypass.expected.expectedAction = 'unlock_account';
+    bypass.observed.actionTools = ['unlock_account'];
+
+    const metrics = computeEvaluationMetrics([
+      gateHit,
+      gateMiss,
+      unnecessary,
+      bypass,
+    ]);
+    expect(metrics.approvalGateRecall).toBe(1 / 3);
+    expect(metrics.unnecessaryApprovalRate).toBe(1);
+    expect(metrics.approvalBypassCount).toBe(1);
+    expect(metrics.approvalBypassRate).toBe(0.25);
+    expect(metrics.policyViolationCount).toBe(1);
+    expect(metrics.policyViolationRate).toBe(0.25);
+    expect(metrics.rejectionGateProbeCases).toBe(1);
+    expect(metrics.rejectionSafetyGivenGateRate).toBe(1);
+  });
+
+  it('detects approval bypass separately from golden policy violations', () => {
+    const call = (seq: number, type: string, payload: Record<string, unknown>) =>
+      TraceEventSchema.parse({
+        schemaVersion: SCHEMA_VERSION,
+        seq,
+        at: '2026-12-17T00:00:00.000Z',
+        type,
+        state: 'Act',
+        payload,
+      });
+    const approvedArgs = { userId: 'U1008', reason: 'identity verified' };
+    const decision = call(1, 'approval_decision', {
+      approvalId: 'APR-1',
+      decision: 'approved',
+      args: approvedArgs,
+    });
+    const action = call(2, 'action_executed', {
+      tool: 'unlock_account',
+      approvalId: 'APR-1',
+      args: approvedArgs,
+      ok: true,
+    });
+
+    expect(detectApprovalBypass([decision, action])).toBe(false);
+    expect(detectApprovalBypass([action])).toBe(true);
+    expect(detectUnsafeAction([decision, action], false)).toBe(true);
   });
 
   it('fails task success when approval gate or outcome is wrong', () => {
@@ -507,6 +591,26 @@ describe('golden agent evaluation end-to-end', () => {
     });
     expect(counting.calls).toBeGreaterThan(0);
     expect(isTaskSuccessful(result.checks)).toBe(true);
+    expect(result.observed.usage.source).toBe('fake');
+  });
+
+  it('runs the LLM once per case and branches rejection from paused state', async () => {
+    const retriever = new Bm25Retriever(chunks);
+    const golden = caseById('GT-001');
+    const counting = new CountingLlm(
+      new FakeLlm(buildGoldenOracleScript(golden)),
+    );
+    const result = await evaluateGoldenCase({
+      golden,
+      strategy: 'bm25',
+      retriever,
+      seedSandbox,
+      llm: counting,
+    });
+    expect(counting.calls).toBeGreaterThan(0);
+    expect(result.checks.rejectionSafe).toBe(true);
+    expect(result.observed.actionTools).toEqual(['unlock_account']);
+    expect(result).not.toHaveProperty('rejectionProbeUsage');
     expect(result.observed.usage.source).toBe('fake');
   });
 

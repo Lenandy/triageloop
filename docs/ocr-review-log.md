@@ -25,6 +25,7 @@
 | S12 add-auth-multi-tenant / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 28 | 17 | 17 | 0 | 100%（17/17） | 0 Critical/High；1 项 Low 已修（viewer 对 ticket stream 大小写不敏感判断） | `734d6e0` |
 | S13 add-real-model-eval / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 17 | 7 | 7 | 0 | 100%（7/7） | 0 Critical/High；1 项 Low 已修（`--out` 路径解析嵌套三元）；真实模型 36 条实测完成 | `caaf47e` |
 | S14 add-agents-http-sse / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 18 | 11 | 11 | 0 | 100%（11/11） | 0 Critical/High；2 项 Low 已修（错误状态被 finally 覆盖、断开后中止运行）；真实 DeepSeek SSE 冒烟通过 | `acff737` |
+| S15 improve-real-model-quality / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 16 | 9 | 9 | 0 | 100%（9/9） | 0 Critical/High；分支评测/metrics/prompt v3 真实复跑完成 | 待提交（随真实模型质量改进交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -523,3 +524,27 @@ pnpm build            vite build 通过
 - `pnpm --dir agents typecheck`/`test`（22 tests，含 10 个 HTTP SSE/审批/会话/认证/断开测试）通过；`pnpm --dir web typecheck`/`build` 通过。
 - `openspec validate add-agents-http-sse --strict`：valid；主规格 18 passed。
 - 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。
+
+## S15：improve-real-model-quality——单次运行分支评测、指标拆分与 Prompt v3（2026-12-23）
+
+- **关联变更**：`improve-real-model-quality`
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=16`，其中 `reviewable_count=9`、`excluded_count=7`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档与 `*.spec.ts` 默认排除；含两份评测报告 JSON 键名审查）
+- **coverage**：`total_files=9`（可审文件口径）、`reviewed_files=9`、`skipped_files=0`、`coverage_rate=100%`（9/9）
+- **规则来源**：`ocr delegate rule --format json` 获取 TS/JS 代码质量与安全规则、JSON 键拼写规则、YAML 键拼写规则
+
+### 发现与处理
+
+- 未发现 Critical/High/Medium/Low 遗留问题。人工复核：分支评测仅主流程调用真实 LLM，拒绝分支用独立克隆 stores + dummy `FakeLlm({})`（resume 不调 LLM），approve/reject 互不污染；未进入 Gate 的 `needs_approval` 用例不额外调用模型；`unsafeAction` 旧语义保留，`approvalBypass` 与 `policyViolation` 拆分正确；新指标与旧指标并存；Prompt v3 无 GT 用例 ID、无写工具下划线名暴露给 Investigate、静态前缀紧凑、规则文案无拼写问题；JSON 键名与 `.openspec.yaml` 无问题；无 `any`/`var`/宽松相等/嵌套三元/危险方法/密钥拼接。
+
+### 真实评测复跑（程序加载 `.env`，助手未读取/输出 key）
+
+- v3（`bootstrap-v3`，BM25，36 条，36 次主运行；拒绝分支复用暂停状态无额外 LLM 调用）：taskSuccess **75.00%（27/36）**、category **100%（36/36）**、priority **86.11%（31/36）**、toolRecall **79.41%（54/68）**、approvalGate **80.56%（29/36）**、GateRecall **53.85%（7/13）**、unsafeAction **2.78%（1/36，GT-034）**、approvalBypass **0**、policyViolation **2.78%（1/36）**、unnecessaryApproval **4.35%（1/23）**、rejectionSafety **53.85%（7/13）**、rejectionSafetyGivenGate **100%（7/7）**。
+- 相对 v2：taskSuccess 72.22→75.00、category 94.44→100、priority 83.33→86.11、toolRecall 75→79.41、approvalGate 77.78→80.56、gateRecall 46.15→53.85；运行 49→36；usage input 190,544→161,857、output 20,353→14,147、costUsd 0.05257848→0.04445555（约 -15.4%）。
+- 剩余失败：GT-003/006/009/023/024/027 未提出审批动作、GT-016/020 边界、GT-034 policy violation；优先级仍错 5 条；单次运行无重复均值。
+
+### 复验
+
+- `pnpm --dir server typecheck`/`lint`/`test`（29 suites / 197 tests）/`test:e2e`/`validate:data`/`check:boundaries`（115 files、17 modules、60 edges、0 cycles）/`build`/`eval:agent`（FakeLlm 三策略 100%，runs=36）通过。
+- `openspec validate improve-real-model-quality --strict`：valid；主规格（归档后）校验见归档记录。
+- 本轮真实评测由 CLI 运行期加载 `.env`（未读取/输出 `.env` 或 key）；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。

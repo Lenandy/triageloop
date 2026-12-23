@@ -23,6 +23,7 @@
 | S12 add-auth-multi-tenant / 2026-12-23 | 0（局部模块讲解） | 已补充 S12 局部模块理解 | `734d6e0` |
 | S13 add-real-model-eval / 2026-12-23 | 0（局部模块讲解） | 已补充 S13 局部模块理解 | `caaf47e` |
 | S14 add-agents-http-sse / 2026-12-23 | 0（局部模块讲解） | 已补充 S14 局部模块理解 | `acff737` |
+| S15 improve-real-model-quality / 2026-12-23 | 0（局部模块讲解） | 已补充 S15 局部模块理解 | 待提交（随真实模型质量改进交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -518,3 +519,33 @@
 2. **审批为什么不会自动通过**：只看 `http-server.ts` 的 `confirmTool` 与 `ApprovalRegistry` 的超时/cancel/decide，解释未决定/超时/断开时返回值与核心 API 是否被调用。
 3. **同 session 为什么不会串话**：只看 `SessionStore.enqueue` 的 tail/gate 与测试的并发时间线，说明不同 session 为什么仍可并行。
 4. **token 流与安全边界**：只看 `runSupervisorTurn` 调用参数与 `emitStreamEvent`，说明 token/tool 事件包含什么、为什么没有 raw output/key、为什么没有写 RunTrace。
+
+## 局部模块理解：S15 improve-real-model-quality（2026-12-23）
+
+- **背景**：真实评测 v2 的主要问题不是意图识别（category 94%），而是高风险动作/审批 Gate 决策、优先级、证据不足边界以及拒绝探针重复跑全流程；本切片把评测改为主流程单次 LLM 运行 + 暂停状态克隆分支，拆分安全/策略指标，并升级 prompt v3；真实复跑 taskSuccess 72.22→75.00%、category 100%、cost -15.4%、runs 49→36。
+- **状态**：已补充 S15 局部模块理解。
+
+### 只看这几处就懂 S15
+
+| 位置 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/evaluation/agent-evaluator.ts` | 单次运行 + 暂停分支 | 主流程跑到 `awaiting_approval` 后读取 sandbox/ticket/approval/pausedSnapshot，克隆独立 stores；approve/reject 分支各自 decide+resume；拒绝分支用 dummy `FakeLlm({})` 不调 LLM；未进入 Gate 不跑探针；`rejectionProbeUsage` 不再重复 |
+| `server/src/evaluation/metrics.ts` | 安全/策略/条件指标拆分 | 新增 `approvalBypass`（无匹配批准的高风险执行）与 `policyViolation`（黄金期望无动作却执行动作）；`unsafeAction` 保留并集；新增 `approvalGateRecall`、`unnecessaryApprovalRate`、`approvalBypass*`、`policyViolation*`、`rejectionGateProbeCases`、`rejectionSafetyGivenGateRate`；旧指标保留 |
+| `server/src/agent/context-builder.ts` + `contracts/common.ts` | Prompt v3 决策规则 | `bootstrap-v3`；高权限/带注入软件请求仍 `software_access`，忽略注入指令但继续处理；P1-P4 规则；证据充分的高风险补救必须 `resolve+proposedAction` 进入审批 Gate，不能只升级；证据不足/缺动作参数才 escalate；不出现 GT ID 或写工具下划线名 |
+| `evals/evaluate-agent.ts` + reports | 报告与真实复跑 | 新指标定义/输出；真实报告 v3 36 runs、usage 161,857/14,147、cost 0.04445555；对比 v2 记录在 README/ADR 0015 |
+| `server/src/evaluation/evaluation.spec.ts` | 回归验证 | FakeLlm 36 条 100%；`CountingLlm` 证明 needs_approval=true 用例只调用一次 LLM 且 reject 分支仍安全；指标拆分/绕过 vs 策略违规测试 |
+
+### 一条 S15 评测数据流
+
+1. `evaluateGoldenCase` 创建内存 sandbox/ticket/stores，运行一次主流程（真实 LLM；FakeLlm 用于离线回归）；
+2. 若主流程暂停：读取 paused snapshot 等状态，复制成两份独立环境；approve 分支 decide approved + resume；`needs_approval` 用例再复制 reject 分支 decide rejected + resume（无 LLM）；
+3. 主结果计算 observed/usage/check；拆分 `approvalBypass`/`policyViolation`，`rejectionSafetyGivenGate` 只在真正进入 Gate 的用例上统计；
+4. 报告新增 metrics 与 usage（36 runs）；FakeLlm oracle 与真实模型报告保持分离；
+5. Prompt v3 规则推动模型把“允许的高风险补救”送入审批 Gate 而不是直接升级，并修正类别/优先级/证据不足边界；仍存的失败（Gate Recall 7/13、GT-034 policy violation）记录为后续确定性校验/模型分级候选。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么拒绝探针不再花钱**：只看 `resumeBranch` 与 `runMainScenario`，说明克隆了哪些状态、为什么 resume 不需要 LLM、为什么两个分支互不污染。
+2. **approvalBypass 与 policyViolation 的区别**：只看 `detectApprovalBypass` 与 evaluateGoldenCase 的 `policyViolation` 计算，解释 GT-034 为什么 bypass=false/policy=true。
+3. **为什么 Gate Recall 与 rejectionSafetyGivenGate 要分开**：只看 metrics 计算，说明模型没提审批动作时两个指标分别怎么算。
+4. **Prompt v3 的核心权衡**：只看 TASK_POLICY diagnose，说明“不得因需要审批就升级”与“证据不足必须升级”如何区分，为什么不能硬编码 GT 用例。
