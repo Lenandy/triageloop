@@ -11,8 +11,10 @@ import type { Request } from 'express';
 import {
   AUTH_CONFIG,
   DEFAULT_LOCAL_PRINCIPAL,
+  OIDC_SERVICE,
   type AuthConfig,
   type AuthPrincipal,
+  type OidcService,
 } from '../auth';
 
 export type RequestWithAuth = Request & { auth?: AuthPrincipal };
@@ -47,17 +49,28 @@ export class AuthGuard implements CanActivate {
     @Optional()
     @Inject(AUTH_CONFIG)
     private readonly config?: AuthConfig,
+    @Optional()
+    @Inject(OIDC_SERVICE)
+    private readonly oidc?: OidcService,
   ) {}
 
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<RequestWithAuth>();
-    if (!this.config || !this.config.enabled) {
+    const staticEnabled = Boolean(this.config?.enabled);
+    const oidcEnabled = Boolean(this.oidc?.enabled);
+    if (!staticEnabled && !oidcEnabled) {
       req.auth = { ...DEFAULT_LOCAL_PRINCIPAL };
       return true;
     }
 
     const token = extractToken(req);
-    const principal = token ? this.config.authenticate(token) : undefined;
+    let principal =
+      staticEnabled && token
+        ? this.config?.authenticate(token)
+        : undefined;
+    if (!principal && oidcEnabled) {
+      principal = this.oidc?.readSession(req.headers.cookie);
+    }
     if (!principal) {
       throw new UnauthorizedException('Missing or invalid API token');
     }

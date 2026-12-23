@@ -643,3 +643,36 @@
 2. **限流为什么先于认证**：只看 `@UseGuards(RateLimitGuard, AuthGuard)` 顺序、`RateLimitGuard.resolveKey` 与 `AuthGuard`，解释认证启用时如何按 principal 限流、无效 token 为何按 IP 计、本地模式为什么也限流。
 3. **CORS 与安全头覆盖错误/SSE**：只看 `configureHttpSecurity` 挂载位置与中间件设置头/预检分支，解释为什么 401/429/SSE 也带安全头，以及非白名单/`*` 配置分别如何处理。
 4. **审计为什么不泄露密钥又不拖垮业务**：只看 `resolveAuditAction`、`AuditLog.record` 队列与 `res.on('finish')`，解释记录哪些动作/字段、为什么不记 body/query/token、写文件失败为什么不影响原响应。
+
+## 局部模块理解：S19 add-oidc-login（2026-12-23）
+
+- **背景**：核心 API 原来只有静态 API Token 与 Web 手工 Token 登录；本切片增加可选 OIDC Authorization Code + PKCE 登录、RS256 ID Token 验证、HttpOnly 会话 Cookie、退出与 Web 登录入口，保持静态 Token/默认无认证本地模式兼容，不引入第三方依赖。
+- **状态**：已补充 S19 局部模块理解。
+
+### 只看这几处就懂 S19
+
+| 位置 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/auth/oidc-config.ts` | 配置与 fail-fast | 同时设置 `TRIAGELOOP_OIDC_ISSUER` + `CLIENT_ID` 才启用；默认禁用；redirect/post-login/scopes/claims/TTL/cookie 校验；错误 `OidcConfigError` 含变量名但不泄露 client secret |
+| `server/src/auth/oidc-client.ts` | discovery、PKCE、兑换、验签与映射 | discovery 校验 issuer/endpoint 并缓存；authorization URL 带 state/nonce/code_challenge(S256)；token 表单含 code_verifier/client_secret；JWKS 按 kid 选 RSA key（未知 kid 刷新一次）；仅 `RS256`，`crypto.verify` 后校验 iss/aud/exp/nbf/nonce/sub；角色映射默认 `viewer`，非法租户回退默认租户 |
+| `server/src/auth/oidc-store.ts` | pending 与会话 | pending state 一次性消费、TTL 10 分钟、保存 nonce/code_verifier；会话随机 32 字节不透明 token、TTL 默认 8 小时、过期删除/可撤销；Cookie 解析/序列化 `HttpOnly; SameSite=Lax; Path=/` + 可选 `Secure` |
+| `server/src/auth/oidc-service.ts` | 流程编排 | `startLogin` 创建 pending + state Cookie；`completeLogin` 校验 state Cookie/一次性 state → exchange → verify → map → session；`readSession`/`revokeSession`/清 Cookie；未启用时拒绝 start/complete |
+| `server/src/api/oidc.controller.ts` | OIDC HTTP 路由 | `GET /auth/oidc/status`（公开 enabled）；`GET /auth/oidc/login`（禁用 404；302 + state Cookie + no-store；发现失败 503 通用文案）；`GET /auth/oidc/callback`（state 失败 400、兑换/验签失败 401、成功清 state Cookie + 设会话 Cookie + 302）；`POST /auth/logout` 幂等 204 撤销并清 Cookie；不泄露 code/id_token/secret |
+| `auth.guard.ts` / `auth.controller.ts` / `rate-limit.guard.ts` | 现有认证集成 | AuthGuard 启用条件为静态或 OIDC；静态 Bearer/X-API-Key 优先，失败/缺失读 OIDC 会话 Cookie，均无效 401；无两者保持 default/local/admin；AuthController `authEnabled` 为二者 OR；RateLimitGuard 识别会话主体按 principal 限流；新增依赖均 `@Optional()` |
+| `web/src/lib/api.ts` + `AuthScreen.tsx` + `App.tsx` | Web 入口 | `fetchOidcStatus` 查询状态；启用时登录界面显示“使用 OIDC 登录”链接 `/auth/oidc/login`，保留 Token 登录；退出时尽力 POST `/auth/logout` 再清本地 token/SSE/状态 |
+| `oidc-*.spec.ts` + `api/oidc.spec.ts` | 回归 | 用生成 RSA 密钥 + fake fetch 覆盖 discovery、PKCE、token exchange、RS256 验签成功/失败（alg none/iss/aud/exp/nbf/nonce/签名/kid）、角色租户默认、登录/回调/state 重放/401/403/退出/静态 Token 兼容/默认禁用/限流主体 |
+
+### 一条 S19 OIDC 登录数据流
+
+1. Web 登录界面调用 `GET /auth/oidc/status`，启用时显示链接；用户点击跳转 `GET /auth/oidc/login`；
+2. 后端发现提供方元数据，创建一次性 `state`/`nonce`/`code_verifier`，计算 S256 challenge，设置 `HttpOnly` state Cookie 并 302 到 `authorization_endpoint`；
+3. 提供方回调 `GET /auth/oidc/callback?code&state`；后端校验 state Cookie 与 query 一致并一次性消费 pending，向 `token_endpoint` 发 `code_verifier`（有 secret 时附带）兑换 `id_token`；
+4. 后端用 discovery 的 `jwks_uri` 按 `kid` 取 RSA 公钥，`crypto.verify('RSA-SHA256')` 验签，再校验 `iss/aud/exp/nbf/nonce/sub`，把 claims 映射为 `{tenantId,userId,role}`（安全默认 viewer/默认租户），创建服务端会话并设 HttpOnly 会话 Cookie，302 到登录后地址；
+5. 浏览器后续同源请求自动带 Cookie，`AuthGuard`/`RateLimitGuard`/`/auth/me` 识别会话主体；退出 POST `/auth/logout` 撤销服务端会话并清 Cookie。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么 ID Token 必须验签并校验 nonce**：只看 `OidcClient.verifyIdToken` 的算法限制、JWKS kid 选择、claims 校验与 `OidcService.completeLogin` 的 pending nonce 来源，解释重放/伪造/换客户端/过期分别如何被拒绝。
+2. **state Cookie 与一次性 state 如何防登录 CSRF**：只看 `startLogin`/`completeLogin` 与 `OidcPendingStore.consume`，解释为什么 query state 必须与 HttpOnly Cookie 一致、为什么重复回调返回 400。
+3. **OIDC 会话如何与静态 Token 共存**：只看 `AuthGuard.canActivate` 与 `AuthController.getMe`，解释静态 token 优先、Cookie 兜底、两者都无效 401、都未启用时本地模式。
+4. **为什么角色默认是最低权限**：只看 `mapOidcClaimsToPrincipal`，解释缺失/未知角色、数组角色与非法租户 claim 的映射结果及其安全意义。

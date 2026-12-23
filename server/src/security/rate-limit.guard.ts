@@ -8,7 +8,13 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { AUTH_CONFIG, type AuthConfig, type AuthPrincipal } from '../auth';
+import {
+  AUTH_CONFIG,
+  OIDC_SERVICE,
+  type AuthConfig,
+  type AuthPrincipal,
+  type OidcService,
+} from '../auth';
 import { SECURITY_CONFIG, type SecurityConfig } from './security-config';
 
 export const RATE_LIMIT_NOW = 'TRIAGELOOP_RATE_LIMIT_NOW';
@@ -50,6 +56,9 @@ export class RateLimitGuard implements CanActivate {
     @Optional()
     @Inject(RATE_LIMIT_NOW)
     private readonly now: () => number = Date.now,
+    @Optional()
+    @Inject(OIDC_SERVICE)
+    private readonly oidc?: OidcService,
   ) {}
 
   canActivate(context: ExecutionContext): boolean {
@@ -88,7 +97,7 @@ export class RateLimitGuard implements CanActivate {
   }
 
   private resolveKey(req: RequestWithMaybeAuth): string {
-    const principal =
+    let principal =
       req.auth ??
       (this.authConfig?.enabled
         ? (() => {
@@ -96,6 +105,9 @@ export class RateLimitGuard implements CanActivate {
             return token ? this.authConfig?.authenticate(token) : undefined;
           })()
         : undefined);
+    if (!principal && this.oidc?.enabled) {
+      principal = this.oidc.readSession(req.headers.cookie);
+    }
     if (principal) {
       return `principal:${principal.tenantId}:${principal.userId}:${principal.role}`;
     }

@@ -619,3 +619,23 @@ pnpm build            vite build 通过
 - `pnpm --dir agents typecheck`/`test`（23 tests）通过；`pnpm --dir web typecheck`/`build` 通过（JS 279.43 kB / gzip 84.41 kB）。
 - `openspec validate harden-auth-security --strict`：valid；主规格（归档后）校验见归档记录。
 - 本地 gitignored `.env.example` 已同步新增安全配置说明（未提交）；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交；未读取/修改/暴露 `.env`。
+
+## S19：add-oidc-login——可选 OIDC Authorization Code + PKCE 登录与 Web 入口（2026-12-23）
+
+- **关联变更**：`add-oidc-login`
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=26`，其中 `reviewable_count=16`、`excluded_count=10`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档与 `*.spec.ts` 默认排除，已人工复核；含 `evals/reports/agent-report.json` JSON 键名与 `.openspec.yaml` 键名审查）
+- **coverage**：`total_files=16`（可审文件口径）、`reviewed_files=16`、`skipped_files=0`、`coverage_rate=100%`（16/16）
+- **reviewable files**：`server/src/auth/{oidc-config,oidc-client,oidc-store,oidc-service,index}.ts`、`server/src/api/{oidc.controller,auth.controller,auth.guard,index}.ts`、`server/src/security/rate-limit.guard.ts`、`server/src/app.module.ts`、`web/src/{lib/api.ts,components/AuthScreen.tsx,App.tsx}`、`evals/reports/agent-report.json`、`openspec/changes/add-oidc-login/.openspec.yaml`
+- **规则来源**：`ocr delegate rule --format json` 获取 TS/JS/TSX 代码质量与安全规则、JSON 键拼写规则、YAML 键拼写规则
+
+### 发现与处理
+
+- 未发现 Critical/High/Medium/Low 遗留问题。复核要点：`createOidcConfig` 默认禁用、部分配置/非法 URL/TTL/cookie/claim 抛 `OidcConfigError` 且不含 client secret；`OidcClient` discovery 校验 issuer/endpoint 并缓存、authorization URL 使用 state/nonce/PKCE S256；token 交换使用表单 `code_verifier`/可选 `client_secret`，失败为通用错误不泄露响应体；`verifyIdToken` 仅接受 `RS256`、校验 RSA 签名（未知 kid 刷新一次 JWKS）、`iss/aud/exp/nbf/nonce/sub`，`mapOidcClaimsToPrincipal` 角色默认 `viewer`、非法租户回退默认租户；`OidcPendingStore` state 一次性消费 + TTL，`OidcSessionStore` 不透明随机 token + TTL + 撤销，Cookie `HttpOnly/SameSite=Lax/Path=/` 与可选 `Secure`；`OidcController` 禁用 404、login 302 + state Cookie + no-store、callback 校验 state/失败 400/401 不回显 code/id_token/secret、logout 204 幂等撤销并清 Cookie；`AuthGuard`/`AuthController`/`RateLimitGuard` 的 OIDC 注入均为 `@Optional()`，静态 Token 优先、Cookie 兜底、两者无效 401、都禁用保持本地模式，并识别会话主体限流；Web 仅增加状态查询、OIDC 链接与退出调用，保留 Token/sessionStorage/SSE 行为；`oidc-*.spec.ts`/`api/oidc.spec.ts`、README/ADR/OpenSpec 文档已人工复核；无 `any`/`var`/宽松相等/嵌套三元/危险方法/密钥拼接；报告 JSON 与 `.openspec.yaml` 键名无问题。
+
+### 复验
+
+- `pnpm --dir server typecheck`/`lint`/`test`（35 suites / 235 tests）/`test:e2e`/`validate:data`/`check:boundaries`（127 source files、18 modules、63 module edges、0 cycles）/`build`/`eval:agent`（FakeLlm 三策略 100%，runs=36）通过。
+- `pnpm --dir agents typecheck`/`test`（23 tests）通过；`pnpm --dir web typecheck`/`build` 通过（JS 280.04 kB / gzip 84.58 kB）。
+- `openspec validate add-oidc-login --strict`：valid；主规格（归档后）校验见归档记录。
+- 本地 gitignored `.env.example` 已同步 OIDC 可选配置说明（未提交）；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交；未读取/修改/暴露 `.env`。

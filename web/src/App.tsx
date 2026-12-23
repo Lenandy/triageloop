@@ -13,6 +13,7 @@ import {
   fetchAuthMe,
   fetchHealth,
   getRun,
+  logoutSession,
   getTicket,
   listTickets,
   toErrorMessage,
@@ -406,6 +407,7 @@ export function App() {
   );
 
   const handleLogout = useCallback(() => {
+    void logoutSession();
     closeStream();
     clearCoreToken();
     clearStoredSelection();

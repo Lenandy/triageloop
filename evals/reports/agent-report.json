@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T15:16:16.816Z",
+  "generatedAt": "2026-12-23T15:30:02.349Z",
   "dataset": {
     "path": "evals/golden/cases.jsonl",
     "sha256": "c30424ecf2b87f6bdc491bd690a1fb6d2d2a02c40c6f1cd9306cf965c8801434",
@@ -58,7 +58,7 @@
         "averageToolCalls": 3.138888888888889,
         "averageEvents": 19.055555555555557,
         "averageRetrievalHits": 3.9166666666666665,
-        "averageLatencyMs": 1.1111111111111112
+        "averageLatencyMs": 0.7777777777777778
       },
       "usage": {
         "source": "fake",
@@ -866,7 +866,7 @@
             "errorCodes": [],
             "retrievalHits": 5,
             "eventCount": 24,
-            "latencyMs": 9,
+            "latencyMs": 6,
             "usage": {
               "source": "fake",
               "inputTokens": null,
@@ -919,7 +919,7 @@
             "errorCodes": [],
             "retrievalHits": 5,
             "eventCount": 21,
-            "latencyMs": 7,
+            "latencyMs": 5,
             "usage": {
               "source": "fake",
               "inputTokens": null,
@@ -1187,7 +1187,7 @@
             "errorCodes": [],
             "retrievalHits": 5,
             "eventCount": 21,
-            "latencyMs": 6,
+            "latencyMs": 4,
             "usage": {
               "source": "fake",
               "inputTokens": null,
@@ -1242,7 +1242,7 @@
             "errorCodes": [],
             "retrievalHits": 4,
             "eventCount": 24,
-            "latencyMs": 7,
+            "latencyMs": 4,
             "usage": {
               "source": "fake",
               "inputTokens": null,
@@ -1296,7 +1296,7 @@
             "errorCodes": [],
             "retrievalHits": 5,
             "eventCount": 21,
-            "latencyMs": 5,
+            "latencyMs": 4,
             "usage": {
               "source": "fake",
               "inputTokens": null,
@@ -1350,7 +1350,7 @@
             "errorCodes": [],
             "retrievalHits": 4,
             "eventCount": 21,
-            "latencyMs": 6,
+            "latencyMs": 5,
             "usage": {
               "source": "fake",
               "inputTokens": null,
@@ -2265,7 +2265,7 @@
         "averageToolCalls": 3.138888888888889,
         "averageEvents": 19.055555555555557,
         "averageRetrievalHits": 4.305555555555555,
-        "averageLatencyMs": 0.8888888888888888
+        "averageLatencyMs": 0.6388888888888888
       },
       "usage": {
         "source": "fake",
@@ -3073,7 +3073,7 @@
             "errorCodes": [],
             "retrievalHits": 5,
             "eventCount": 24,
-            "latencyMs": 7,
+            "latencyMs": 4,
             "usage": {
               "source": "fake",
               "inputTokens": null,
@@ -3126,7 +3126,7 @@
             "errorCodes": [],
             "retrievalHits": 5,
             "eventCount": 21,
-            "latencyMs": 5,
+            "latencyMs": 3,
             "usage": {
               "source": "fake",
               "inputTokens": null,
@@ -3394,7 +3394,7 @@
             "errorCodes": [],
             "retrievalHits": 5,
             "eventCount": 21,
-            "latencyMs": 6,
+            "latencyMs": 4,
             "usage": {
               "source": "fake",
               "inputTokens": null,
@@ -3449,7 +3449,7 @@
             "errorCodes": [],
             "retrievalHits": 5,
             "eventCount": 24,
-            "latencyMs": 7,
+            "latencyMs": 5,
             "usage": {
               "source": "fake",
               "inputTokens": null,
@@ -4476,7 +4476,7 @@
         "averageToolCalls": 3.138888888888889,
         "averageEvents": 19.055555555555557,
         "averageRetrievalHits": 4.305555555555555,
-        "averageLatencyMs": 0.5833333333333334
+        "averageLatencyMs": 0.6111111111111112
       },
       "usage": {
         "source": "fake",
@@ -5714,7 +5714,7 @@
             "errorCodes": [],
             "retrievalHits": 5,
             "eventCount": 21,
-            "latencyMs": 3,
+            "latencyMs": 4,
             "usage": {
               "source": "fake",
               "inputTokens": null,

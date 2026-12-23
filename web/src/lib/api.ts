@@ -158,6 +158,35 @@ export async function fetchAuthMe(token?: string): Promise<AuthMeResponse> {
   }
 }
 
+export interface OidcStatusResponse {
+  enabled: boolean;
+}
+
+/** 查询是否启用 OIDC 登录；失败时按未启用处理，不影响 Token 登录。 */
+export async function fetchOidcStatus(): Promise<OidcStatusResponse> {
+  try {
+    const response = await fetch('/auth/oidc/status', {
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) {
+      return { enabled: false };
+    }
+    const parsed = (await response.json()) as { enabled?: unknown };
+    return { enabled: parsed.enabled === true };
+  } catch {
+    return { enabled: false };
+  }
+}
+
+/** 退出时尽力清理服务端 OIDC 会话；失败不阻塞本地清理。 */
+export async function logoutSession(): Promise<void> {
+  try {
+    await fetch('/auth/logout', { method: 'POST' });
+  } catch {
+    // 本地清理仍然继续
+  }
+}
+
 export function getTicket(id: string): Promise<Ticket> {
   return requestJson<Ticket>(`/tickets/${segment(id)}`);
 }

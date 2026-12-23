@@ -1,5 +1,10 @@
-import { useState, type FormEvent } from 'react';
-import { ApiError, fetchAuthMe, toErrorMessage } from '../lib/api';
+import { useEffect, useState, type FormEvent } from 'react';
+import {
+  ApiError,
+  fetchAuthMe,
+  fetchOidcStatus,
+  toErrorMessage,
+} from '../lib/api';
 import { clearCoreToken, saveCoreToken } from '../lib/auth';
 import type { AuthMeResponse, AuthPrincipal } from '../lib/types';
 
@@ -12,6 +17,20 @@ export function AuthScreen({ notice, onSuccess }: AuthScreenProps) {
   const [tokenInput, setTokenInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [oidcEnabled, setOidcEnabled] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const status = await fetchOidcStatus();
+      if (!cancelled) {
+        setOidcEnabled(status.enabled);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -90,6 +109,15 @@ export function AuthScreen({ notice, onSuccess }: AuthScreenProps) {
             {submitting ? '正在验证 Token…' : '登录'}
           </button>
         </form>
+
+        {oidcEnabled ? (
+          <a
+            href="/auth/oidc/login"
+            className="mt-3 block w-full rounded-md border border-slate-200 px-4 py-2 text-center text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            使用 OIDC 登录
+          </a>
+        ) : null}
 
         <p className="mt-4 text-xs leading-relaxed text-slate-500">
           Token 来自服务端 <code className="rounded bg-slate-100 px-1 py-0.5">TRIAGELOOP_AUTH_TOKENS</code> 配置，

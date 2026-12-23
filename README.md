@@ -323,8 +323,13 @@ curl -H "X-API-Key: <acme-viewer-token>" http://localhost:3000/tickets
   - **关键操作审计**：工单创建/运行/流式订阅、审批决定、运行恢复及 401/403/429 以 JSONL 追加到 `TRIAGELOOP_AUDIT_LOG_PATH`（留空默认 `<runtimeDir>/audit/audit.jsonl`），记录时间/动作/方法/路径/状态码/耗时与可得的主体信息，不记录 token、认证头、请求体或 query；写入失败不影响业务响应。单实例本地文件，需自行做日志轮转。
 - **租户隔离**：默认租户使用 base `runtimeDir`；其他合法 `tenantId`（`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`）使用 `<runtimeDir>/tenants/<tenantId>` 独立目录（JSON 文件或 SQLite DB 全部隔离），首次访问自动 seed 初始化；跨租户访问工单/审批/运行均为 404。
 - **重置**：`resetRuntimeData` 同时重置 base 与已有 `tenants/*` 目录（默认保留 runs，`--all` 清空）。
+- **可选 OIDC 登录（Authorization Code + PKCE）**：同时配置 `TRIAGELOOP_OIDC_ISSUER` 与 `TRIAGELOOP_OIDC_CLIENT_ID` 后启用（可选 `TRIAGELOOP_OIDC_CLIENT_SECRET`、`TRIAGELOOP_OIDC_REDIRECT_URI`、`TRIAGELOOP_OIDC_POST_LOGIN_REDIRECT`、`TRIAGELOOP_OIDC_SCOPES`、`TRIAGELOOP_OIDC_TENANT_CLAIM`、`TRIAGELOOP_OIDC_DEFAULT_TENANT`、`TRIAGELOOP_OIDC_ROLE_CLAIM`、`TRIAGELOOP_OIDC_SESSION_TTL_MS`、`TRIAGELOOP_OIDC_COOKIE_NAME`、`TRIAGELOOP_OIDC_COOKIE_SECURE`）。
+  - 流程：`GET /auth/oidc/status` 查询是否启用；`GET /auth/oidc/login` 生成一次性 state/nonce + PKCE S256 + state Cookie 并 302 到提供方；`GET /auth/oidc/callback` 校验 state Cookie/一次性 state、兑换授权码、经 discovery + JWKS 验证 RS256 ID Token（iss/aud/exp/nbf/nonce/sub），映射为 `{tenantId,userId,role}` 后设置 HttpOnly/SameSite=Lax 会话 Cookie 并 302 到登录后地址；`POST /auth/logout` 幂等撤销会话并清 Cookie。
+  - 安全边界：角色仅接受 `admin`/`agent`/`viewer`（数组取最高），缺失/未知默认 `viewer`；租户 claim 非法/缺失回退 `TRIAGELOOP_OIDC_DEFAULT_TENANT`；默认 `TRIAGELOOP_OIDC_POST_LOGIN_REDIRECT=http://localhost:5173/` 便于本地 Web；Cookie 默认在 https 回调下自动 `Secure`。会话/待完成登录/state 均为单实例内存态（重启失效），不支持 refresh token、多 provider、多实例共享；不新增第三方依赖。
+  - Web：认证界面在 OIDC 启用时显示“使用 OIDC 登录”入口（跳转 `/auth/oidc/login`），仍保留静态 Token 输入；退出时尽力调用 `/auth/logout` 并清理本地状态。回调失败返回通用 400/401，不回显 code/id_token/client secret。
+  - 详见 `docs/adr/0019-oidc-login.md`。
 - **Agents SDK Supervisor**：启用认证后可在 `.env` 设置 `TRIAGELOOP_API_TOKEN=<token>`，`agents/` 的 REST 工具会带 `Authorization: Bearer`。
-- **限制**：无 OAuth/OIDC/JWT 登录、无租户管理 API/细粒度 RBAC、无自动 Token 签发/撤销 API；限流/审计为单实例本地语义；MCP stdio 仍为本地只读进程，不走 HTTP 认证。详见 `docs/adr/0012-auth-multi-tenant.md` 与 `docs/adr/0018-auth-security-hardening.md`。
+- **限制**：OIDC 可选但不含 refresh token/多 provider/多实例会话；无租户管理 API/细粒度 RBAC/自动 Token 签发撤销 API；限流/审计为单实例本地语义；MCP stdio 仍为本地只读进程，不走 HTTP 认证。详见 `docs/adr/0012-auth-multi-tenant.md`、`docs/adr/0018-auth-security-hardening.md` 与 `docs/adr/0019-oidc-login.md`。
 - **Web Token 登录界面**：工作台启动先调用 `GET /auth/me`；认证关闭时直接进入本地模式（右上角“本地模式”徽章）；启用认证时未登录显示 Token 登录界面，输入 Core API Token 校验成功保存到 `sessionStorage` 后进入，右上角显示 `tenantId / userId / role` 与“退出”。所有核心 REST 与核心工单 SSE（已从 EventSource 改为 fetch 流）都自动带 `Authorization: Bearer`；任意 401 会清空登录态并提示重新输入 Token。Supervisor 面板另有独立的可选 `AGENTS_HTTP_TOKEN` 输入（同样存 `sessionStorage`，用于 `/api/agents` SSE/审批），与 Core Token 分开。详见 `docs/adr/0016-auth-ui.md`。
 
 ## SQLite 运行期存储与并发锁（可选）
