@@ -15,4 +15,4 @@
 - [x] 3.1 更新 README 环境变量/重试说明；新增 `docs/adr/0010-llm-transport-retry.md`
 - [x] 3.2 运行全量相关门禁（含 `openspec validate add-llm-transport-retry --strict`、server e2e/build/boundaries、web/agents 不回归）
 - [x] 3.3 OCR delegation 审查、追加 `docs/ocr-review-log.md` 与 `docs/understanding-gates.md`，更新 HANDOFF
-- [ ] 3.4 提交推送、归档并同步主规格 `llm-transport-resilience`、打 tag（如 `v0.4.0`）
+- [x] 3.4 提交推送、归档并同步主规格 `llm-transport-resilience`、打 tag（如 `v0.4.0`）
