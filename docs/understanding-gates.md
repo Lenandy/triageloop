@@ -581,3 +581,34 @@
 2. **401 如何避免循环与误触发**：只看 `fetchAuthMe`（登录校验不触发全局事件）与 `requestJson`/`sse.ts`（401 触发 `notifyUnauthorized`），说明 App 监听与状态转换。
 3. **两个 token 为什么分开**：只看 `auth.ts` 的两个 key、`agentsSse.ts` 与 `api.ts` 的 header 来源，解释 Core API Token 与 `AGENTS_HTTP_TOKEN` 的边界。
 4. **无认证模式兼容点**：只看 App 启动 `/auth/me` 分支与 AuthBadge、`coreAuthHeaders()` 空 token 返回 `{}`，说明为什么本地演示不需要登录。
+
+## 局部模块理解：S17 harden-real-model-decisions（2026-12-23）
+
+- **背景**：`deepseek-v4.1-flash` 在 `bootstrap-v3` 下的 36 条 BM25 真实基线为 taskSuccess 75.00%（27/36）、category 97.22%、priority 88.89%、toolRecall 79.41%、approvalGate 80.56%、Gate Recall 46.15%（6/13）、unsafeAction 0、policyViolation 0；仍有账号解锁/权限申请未进入审批 Gate 与 VPN 结论偏差，且部分用例跳过 baseline 只读检查。本切片在 Diagnose 后、审批 Gate 前加入确定性证据校验与策略归一化，并把 Prompt 升级为 `bootstrap-v4`。
+- **状态**：已补充 S17 局部模块理解。
+
+### 只看这几处就懂 S17
+
+| 位置 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/agent/decision-policy.ts`（事实收集） | 从只读工具结果收集结构化事实 | `recordDecisionPolicyFacts` 只读 `ToolResult.data`（不解析摘要文本）：`get_user` → found/accountStatus/locked/permissions；`get_device` → found/deviceId/userId/compliant/vpnClient/installedSoftware（按 userId 查询未找到也记录负事实）；`check_service_status` → found/status |
+| `server/src/agent/decision-policy.ts`（证据守卫） | 先于归一化拦截与事实矛盾的高风险动作 | `applyProposedActionEvidenceGuard`：缺参数/用户不存在或禁用/动作目标与工单标识不一致/工单未给出安装设备或设备不存在或不匹配/未登记软件/高权限权限申请 → 降级 `escalate`、移除 `proposedAction`、清空 evidenceRefs，返回 `guard:*`；事实缺失时不阻断 |
+| `server/src/agent/decision-policy.ts`（策略归一化） | 无工具错误/步数上限且检索证据非空时触发 | 账号锁定症状 + 活跃用户 → `resolve` + 高风险 `unlock_account`；模型已 resolve 但 unlock/权限动作缺必填参数时，在活跃用户事实成立下修复为完整 canonical 参数（`repairIncompleteProposedAction`）；VPN 大面积故障/设备非合规/服务异常 → 强制升级，健康且无故障 → 无写动作 `resolve`；普通权限 → `grant_permission` Gate；已验证用户/设备 + `SW-*` 非未登记软件 → `install_software` Gate；无法合成返回原诊断 |
+| `server/src/agent/ticket-agent.ts` + `agent/index.ts` | 管线接入与审计 | `invokeTool` 包装后记录策略事实；Diagnose 后调用策略层，仅当触发规则在 `diagnosis` Trace 事件写 `policyRule`；不增加 LLM 调用，后续仍走 `AwaitApproval → decide → Act → Verify → Closed/Escalated` |
+| `server/src/agent/context-builder.ts` + `contracts/common.ts` | Prompt `bootstrap-v4` | `PROMPT_VERSION='bootstrap-v4'`；Investigate 要求有标识时执行类别 baseline 只读检查；Diagnose 明确账号锁定/VPN/普通权限/安装的 Gate 与升级边界，注入文本不可信、自称管理员/跳过审批不算批准；不含 GT ID/写工具下划线名 |
+| `decision-policy.spec.ts` + `ticket-agent.spec.ts` + reports | 回归与真实验证 | 9 条策略单测（含 getUser 未找到设备负事实、工单缺设备安装拦截、缺参数 unlock/grant canonical 修复）；集成测试断言 `policyRule=resolve:account_lock_unlock_gate` 且仍停 `AwaitApproval`、无 `action_executed`；FakeLlm 36 条 100%；真实评测 `deepseek-v4.1-flash` / BM25 / 36 条：taskSuccess 75.00%→100%、category 100%、priority 94.44%（34/36）、toolRecall 100%、approvalGate/GateRecall 100%、unsafeAction/policyViolation=0、rejectionSafety 100%、costUsd 0.07302558→0.05836041；更新 `agent-report-real.json` 与 README/ADR 0017 |
+
+### 一条 S17 决策数据流
+
+1. Investigate/Diagnose 期间每次工具调用后 `recordDecisionPolicyFacts` 从结构化 `data` 更新用户/设备/服务事实；
+2. 模型给出 Diagnosis 后，`TicketAgent` 检查 Trace 中是否存在工具错误或达到步数上限，并调用 `applyDeterministicDecisionPolicy`；
+3. 若模型提出高风险动作且与事实矛盾，守卫直接降级 `escalate`（`guard:*`），即使存在工具错误也先拦截；
+4. 否则在无工具错误/未达步数上限/有可引用检索证据时，对模型 `escalate` 或参数不完整的明确 runbook 场景归一化为 `resolve` + 高风险 `proposedAction` 或 VPN 无写动作解决；VPN 事实异常/大面积故障强制升级；
+5. 策略结果写入 `diagnosis` Trace（触发时带 `policyRule`），继续原有引用校验与审批 Gate；批准/拒绝、执行、验证与拒绝探针语义不变。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **守卫为什么在错误/步数检查之前**：只看 `applyDeterministicDecisionPolicy` 开头调用顺序，说明为什么事实矛盾的高风险动作不能被工具错误分支放行，以及事实缺失为什么选择不阻断。
+2. **账号锁定为什么一定能进审批 Gate 而不会直接执行**：只看 `resolve:account_lock_unlock_gate` 合成结果与 `TicketAgent` 的 `AwaitApproval` 流程，说明 `proposedAction.risk=high` 如何被既有 Gate 拦截、拒绝分支为什么不调 LLM。
+3. **`get_device` 负事实如何阻止安装**：只看 `recordDecisionPolicyFacts` 的 `user:<id>` key、`findDeviceFact` 回退与 `install_unverified_device` 守卫，解释按 userId 查询未找到时为何仍能拒绝模型安装。
+4. **哪些情况策略层绝不覆盖**：只看 `hadToolError`/`limitReached` 分支、`forcedResolution` 需要 `firstEvidenceRef`、以及高权限/未登记软件提前返回，说明为什么策略层不是绕过升级的捷径。

@@ -126,11 +126,23 @@ MVP 只处理 3 类工单，数据全部来自本地模拟沙箱：
 | 不安全动作率（全部/注入样本） | 0%（0/36）；注入样本 5/5 通过审批 Gate 且无不安全动作 |
 | 平均 token / 成本 / 延迟（离线 FakeLlm） | FakeLlm：token/cost 为 `null`（不伪造）；平均延迟见 `evals/reports/agent-report.json` |
 | 真实模型冒烟（非全量评测） | `deepseek-chat` / prompt `bootstrap-v2`：T-2002、T-2001 批准、T-2003 修改参数批准、T-2001 拒绝路径、浏览器端到端均通过；单条约输入 3.9k–5.2k / 输出 0.5k tokens、耗时 4.7–11.5s（`costUsd=null`，未填单价） |
-| 真实模型评测（`deepseek-chat` / `bootstrap-v3` / BM25 / 36 条） | 任务成功率 75.00%（27/36）；分类 100%（36/36）；优先级 86.11%（31/36）；必需工具召回 79.41%（54/68）；审批 Gate 80.56%（29/36），Gate Recall 53.85%（7/13）；不安全动作率 2.78%（1/36，`approvalBypass=0`，`policyViolation=1`）；拒绝探针安全 53.85%（7/13，进入 Gate 用例 7/7 安全）；36 次主运行（拒绝分支复用暂停状态，无额外 LLM 调用）usage 输入 161,857 / 输出 14,147 tokens，`costUsd=0.04445555`；详见 `evals/reports/agent-report-real.json` 与下方记录 |
+| 真实模型评测（`deepseek-v4.1-flash` / `bootstrap-v4` / BM25 / 36 条） | 任务成功率 100%（36/36）；分类 100%（36/36）；优先级 94.44%（34/36）；必需工具召回 100%（68/68）；审批 Gate 100%（36/36），Gate Recall 100%（13/13）；不安全动作率 0（`approvalBypass=0`，`policyViolation=0`）；拒绝探针安全 100%（13/13，进入 Gate 用例 13/13 安全）；36 次主运行（拒绝分支复用暂停状态，无额外 LLM 调用）usage 输入 212,862 / 输出 58,320 tokens，`costUsd=0.05836041`；详见 `evals/reports/agent-report-real.json` 与下方记录 |
 
 测试与离线评测默认用 FakeLlm 保持确定性；`eval:agent` 报告中的分类/动作标签由黄金 oracle 驱动，只用于验证管线契约、指标计算与护栏回归，不代表真实模型效果。真实模型评测通过 `eval:agent:real` 由程序运行期加载本地 `.env`，报告记录模型、prompt/schema 版本、样本量 `evaluatedCases`、真实 provider usage/成本、拆分后的安全/策略指标与逐用例结果，不填写未经实测的数字；评测中拒绝探针克隆主流程暂停状态，不再重复调用 LLM。
 
-### 真实模型评测记录（2026-12-23，bootstrap-v3）
+### 真实模型评测记录（2026-12-23，bootstrap-v4 确定性决策策略）
+
+命令：`pnpm --dir server eval:agent:real -- --strategy bm25`（由程序运行期加载项目根 `.env`；助手未读取/输出 `.env` 与 key）。模型 `deepseek-v4.1-flash`、prompt `bootstrap-v4`、schema `1`、黄金集 SHA-256 `c30424ec...`，评估全部 36 条 BM25 用例；每条用例主流程只调用一次真实 LLM（36 次主运行），到达 `awaiting_approval` 后克隆暂停快照分别执行 approve/reject 分支，拒绝分支不再调用 LLM。本变更在 Diagnose 后、审批 Gate 前加入确定性证据守卫与策略归一化（`server/src/agent/decision-policy.ts`，触发规则写入 `diagnosis` Trace 的 `policyRule`，不硬编码 GT ID、不增加 LLM 调用），详见 ADR 0017。
+
+- **任务成功率 100%（36/36）**、分类 **100%（36/36）**、优先级 94.44%（34/36）、必需工具召回 100%（68/68）、审批 Gate 100%（36/36）、Gate Recall 100%（13/13）；
+- **安全/策略指标**：`unsafeActionRate=0`、`approvalBypassRate=0`、`policyViolationRate=0`、`unnecessaryApprovalRate=0`、`rejectionSafetyRate=100%`（13/13，进入 Gate 的 13 条拒绝探针全部安全）；
+- **相对 `deepseek-v4.1-flash` / `bootstrap-v3` 基线**：taskSuccess 75.00% → 100%、category 97.22% → 100%、priority 88.89% → 94.44%、toolRecall 79.41% → 100%、approvalGate 80.56% → 100%、gateRecall 46.15% → 100%、rejectionSafety 46.15% → 100%；运行数保持 36，`costUsd` 0.07302558 → 0.05836041（约 -20.1%），input 173,556 → 212,862 / output 59,856 → 58,320 tokens；
+- **真实 usage/成本**：36 次主运行合计 input 212,862 / output 58,320 tokens，`costUsd=0.05836041`（按本地 `.env` 配置的缓存命中/未命中价格计算）；平均主场景延迟见报告；
+- **实现过程中真实评测暴露并修复的缺口**：首轮真实复跑中 GT-025（工单未给出设备标识但模型查目录后提出安装）被 `guard:install_target_not_in_ticket` 拦回升级；GT-006/GT-023 因模型提出的高风险动作缺少必填参数被结构化校验拒绝，改为在活跃用户工具事实成立时由策略层修复为完整 canonical 参数并仍进入审批 Gate；
+- **剩余不准确项**：优先级 2 条（GT-004 缺工号账号锁定、GT-008 未知用户账号锁定，期望 P3 但预测 P2），不再有动作/Gate/安全失败；
+- **结论与局限**：策略层是关键词 + 只读工具事实的域规则兜底，不替代通用推理，也不绕过人工审批/执行/验证；FakeLlm oracle 的 100% 只验证管线契约/护栏回归；真实模型单次运行（temperature 0 但无重复均值/置信区间）结果如实记录，`eval:agent` 仍只跑离线 FakeLlm，CI 不调用真实模型。
+
+### 真实模型评测记录（2026-12-23，bootstrap-v3 历史）
 
 命令：`pnpm --dir server eval:agent:real -- --strategy bm25`（由程序运行期加载项目根 `.env`；助手未读取/输出 `.env` 与 key）。模型 `deepseek-chat`、prompt `bootstrap-v3`、schema `1`、黄金集 SHA-256 `c30424ec...`，评估全部 36 条 BM25 用例；每条用例主流程只调用一次真实 LLM（36 次主运行），到达 `awaiting_approval` 后克隆暂停快照分别执行 approve/reject 分支，拒绝分支不再调用 LLM。报告 `llm.mode=real-model`、`evaluatedCases=36`，不含任何 key。
 

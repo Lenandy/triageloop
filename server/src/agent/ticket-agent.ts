@@ -52,6 +52,11 @@ import type {
 import { AgentResumeError } from './agent-errors';
 import { validateDiagnosisCitations } from './citation-validator';
 import {
+  applyDeterministicDecisionPolicy,
+  createDecisionPolicyFacts,
+  recordDecisionPolicyFacts,
+} from './decision-policy';
+import {
   buildAgentContext,
   DEFAULT_CONTEXT_MAX_TOKENS,
   type ToolSummary,
@@ -269,19 +274,20 @@ export class TicketAgent {
       toolSummaries: [],
     };
     const toolSummaries = run.toolSummaries;
+    const decisionFacts = createDecisionPolicyFacts();
     let toolCallCount = 0;
     const record = (type: TraceEventType, payload: JsonObject) =>
       this.recordEvent(run, type, payload);
     const moveTo = (to: AgentState, extra: JsonObject = {}) =>
       this.moveState(run, to, extra);
-    const invokeTool = (
+    const invokeTool = async (
       name: string,
       args: JsonObject,
       phase: ToolPhase,
       approval?: ApprovalRequest,
       idempotencyKey?: string,
-    ) =>
-      this.invokeTool(
+    ) => {
+      const result = await this.invokeTool(
         run,
         name,
         args,
@@ -289,6 +295,9 @@ export class TicketAgent {
         approval,
         idempotencyKey,
       );
+      recordDecisionPolicyFacts(decisionFacts, name, args, result);
+      return result;
+    };
     const finalize = (outcome: AgentOutcome) =>
       this.finalizeRun(run, outcome, startedAtMs);
     const escalateAndFinish = (
@@ -443,8 +452,26 @@ export class TicketAgent {
     if (!diagnosisResult.ok) {
       return diagnosisResult.result;
     }
-    const diagnosis: Diagnosis = diagnosisResult.output;
-    await record('diagnosis', { diagnosis, limitReached });
+    const hadToolError = run.trace.events.some(
+      (event) =>
+        event.type === 'error' ||
+        (event.type === 'tool_result' && event.payload.ok === false),
+    );
+    const policyResult = applyDeterministicDecisionPolicy({
+      ticket,
+      assessment,
+      diagnosis: diagnosisResult.output,
+      retrievedEvidence,
+      facts: decisionFacts,
+      hadToolError,
+      limitReached,
+    });
+    const diagnosis: Diagnosis = policyResult.diagnosis;
+    await record('diagnosis', {
+      diagnosis,
+      limitReached,
+      ...(policyResult.rule ? { policyRule: policyResult.rule } : {}),
+    });
 
     const citationResult = validateDiagnosisCitations(
       diagnosis.evidenceRefs,

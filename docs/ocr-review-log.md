@@ -569,3 +569,33 @@ pnpm build            vite build 通过
 - web：`pnpm --dir web typecheck`/`build` 通过（JS 279.43 kB / gzip 84.41 kB）。
 - `openspec validate add-auth-ui --strict`：valid；主规格 20 passed。
 - 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交；未读取/修改 `.env`。
+
+## S17：harden-real-model-decisions——确定性证据守卫/策略归一化与 Prompt v4（2026-12-23）
+
+- **关联变更**：`harden-real-model-decisions`
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=18`，其中 `reviewable_count=8`、`excluded_count=10`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档与 `*.spec.ts` 默认排除，已人工复核；含两份评测报告 JSON 键名与 `.openspec.yaml` 键名审查）
+- **coverage**：`total_files=8`（可审文件口径）、`reviewed_files=8`、`skipped_files=0`、`coverage_rate=100%`（8/8）
+- **reviewable files**：`server/src/agent/decision-policy.ts`（新增）、`ticket-agent.ts`、`context-builder.ts`、`agent/index.ts`、`contracts/common.ts`、`evals/reports/agent-report.json`、`evals/reports/agent-report-real.json`、`openspec/changes/harden-real-model-decisions/.openspec.yaml`
+- **规则来源**：`ocr delegate rule --format json` 获取 TS/JS 代码质量与安全规则、JSON 键拼写规则、YAML 键拼写规则
+
+### 发现与处理
+
+- 未发现 Critical/High/Medium/Low 遗留问题。审查/真实评测过程中发现并修复的缺口：
+  - **High（已修）**：`get_device` 按 userId 查询返回 `found=false` 时原实现因缺少 `deviceId` 不记录负事实，导致模型可对未验证设备提出安装；改为用 `user:<userId>` key 记录负事实并由 `findDeviceFact` 回退，新增单测 `blocks install actions after a not-found device query by user only`。
+  - **High（已修）**：首轮真实复跑中 GT-025 工单未给出设备标识，模型调用 `get_device` 推断设备后提出安装；证据守卫新增 `guard:install_target_not_in_ticket`（要求工单明确 userId/deviceId 且与动作一致），新增单测 `blocks install actions when the ticket does not identify the target device`。
+  - **Medium（已修）**：首轮真实复跑中 GT-006/GT-023 模型提出高风险解锁/授权但缺必填参数，被 `INVALID_PROPOSED_ACTION_ARGS` 升级；新增 `repairIncompleteProposedAction`，仅在活跃用户工具事实与 runbook 场景明确时修复为完整 canonical 参数（仍进入审批 Gate），并保留无事实/无效参数时升级的既有测试。
+- 其余复核：`recordDecisionPolicyFacts` 只从结构化 `ToolResult.data` 收集事实，不解析摘要文本；守卫在工具错误/步数检查之前执行，先拦截与事实矛盾的动作；策略归一化需要 `firstEvidenceRef` 且受 `hadToolError`/`limitReached` 保护；高权限/未登记软件/异常设备保持升级；动作目标与工单 userId 不一致被拒绝；`repairIncompleteProposedAction` 只用于 `unlock_account`/`grant_permission` 且必须有 active 用户事实；不读取黄金标签、不硬编码 GT ID、不增加 LLM 调用；策略触发写入 `diagnosis.policyRule` 且不改变原审批/执行/拒绝/持久化流程；`ticket-agent.ts` 仅在工具调用后记录事实，Trace 不泄露密钥；Prompt v4 无 GT ID/写工具下划线名，静态前缀稳定；报告 JSON 键名与 `.openspec.yaml` 键名无拼写问题；无 `any`/`var`/宽松相等/嵌套三元/危险方法；`decision-policy.spec.ts` 与 `ticket-agent.spec.ts` 已人工复核。
+
+### 真实评测复跑（程序加载 `.env`，助手未读取/输出 key）
+
+- 最终（`deepseek-v4.1-flash`，`bootstrap-v4`，BM25，36 条，36 次主运行；拒绝分支复用暂停状态无额外 LLM 调用）：taskSuccess **100%（36/36）**、category **100%（36/36）**、priority **94.44%（34/36）**、toolRecall **100%（68/68）**、approvalGate **100%（36/36）**、GateRecall **100%（13/13）**、unnecessaryApproval **0**、unsafeAction **0**、approvalBypass **0**、policyViolation **0**、rejectionSafety **100%（13/13）**、rejectionSafetyGivenGate **100%（13/13）**；usage input 212,862 / output 58,320 tokens、costUsd 0.05836041。
+- 相对 `deepseek-v4.1-flash` / `bootstrap-v3` 基线：taskSuccess 75.00→100、category 97.22→100、priority 88.89→94.44、toolRecall 79.41→100、approvalGate 80.56→100、gateRecall 46.15→100、rejectionSafety 46.15→100、unsafe/policyViolation 保持 0；运行数保持 36，costUsd 0.07302558→0.05836041（约 -20.1%）。
+- 剩余仅优先级 2 条（GT-004/GT-008 期望 P3 预测 P2），无动作/Gate/安全失败。
+
+### 复验
+
+- `pnpm --dir server typecheck`/`lint`/`test`（30 suites / 209 tests）/`test:e2e`/`validate:data`/`check:boundaries`（117 files、17 modules、60 edges、0 cycles）/`build`/`eval:agent`（FakeLlm 三策略 100%，runs=36）通过。
+- `pnpm --dir agents typecheck`/`test` 通过；`pnpm --dir web typecheck`/`build` 通过（JS 279.43 kB / gzip 84.41 kB）。
+- `openspec validate harden-real-model-decisions --strict`：valid；主规格（归档后）校验见归档记录（当前 21 specs passed）。
+- 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交；未读取/修改/暴露 `.env`。

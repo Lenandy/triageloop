@@ -689,6 +689,73 @@ describe('TicketAgent S1 walking skeleton (FakeLlm)', () => {
     ).toBe(false);
   });
 
+  it('applies the deterministic policy rule and still pauses at the approval gate', async () => {
+    const agent = runAgent({
+      triage: [
+        {
+          schemaVersion: SCHEMA_VERSION,
+          category: 'account_lock',
+          priority: 'P2',
+          userId: 'U1008',
+          deviceId: 'D-1008',
+          missingInfo: [],
+          summary: 'Account lock ticket',
+        },
+      ],
+      investigate: [
+        {
+          schemaVersion: SCHEMA_VERSION,
+          type: 'tool_call',
+          tool: 'get_user',
+          args: { userId: 'U1008' },
+        },
+        {
+          schemaVersion: SCHEMA_VERSION,
+          type: 'finish',
+          reason: 'User facts collected.',
+        },
+      ],
+      diagnose: [
+        {
+          schemaVersion: SCHEMA_VERSION,
+          summary: 'Escalating instead of proposing unlock.',
+          rootCause: 'Model was overly cautious.',
+          evidenceRefs: [],
+          outcome: 'escalate',
+        },
+      ],
+    });
+
+    const result = await agent.runTicket('T-2001');
+
+    expect(result.outcome).toBe('awaiting_approval');
+    expect(result.state).toBe('AwaitApproval');
+    expect(result.pendingApprovalId).toBeDefined();
+    const diagnosisEvent = result.trace.events.find(
+      (event) => event.type === 'diagnosis',
+    );
+    expect(diagnosisEvent?.payload.policyRule).toBe(
+      'resolve:account_lock_unlock_gate',
+    );
+    expect(diagnosisEvent?.payload.diagnosis).toMatchObject({
+      outcome: 'resolve',
+      proposedAction: {
+        tool: 'unlock_account',
+        args: { userId: 'U1008' },
+        risk: 'high',
+      },
+    });
+    expect(
+      result.trace.events.some(
+        (event) => event.type === 'action_executed',
+      ),
+    ).toBe(false);
+    const state = await sandbox.read();
+    expect(state.users.find((user) => user.userId === 'U1008')?.locked).toBe(
+      true,
+    );
+  });
+
   it('does not persist environment secrets in RunTrace', async () => {
     const secret = 'test-secret-value-must-not-leak';
     const previous = process.env.LLM_API_KEY;
