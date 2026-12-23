@@ -40,6 +40,24 @@ export type DecideApprovalRequest = Omit<
   'approvalId'
 >;
 
+export interface TicketRuntimeOperations {
+  createTicket(input: CreateTicketInput): Promise<Ticket>;
+  listTickets(): Promise<Ticket[]>;
+  getTicket(ticketId: string): Promise<Ticket>;
+  runTicket(ticketId: string): Promise<AgentRunResult>;
+  getRun(runId: string): Promise<RunTrace>;
+  getApproval(approvalId: string): Promise<ApprovalRequest>;
+  decideApproval(
+    approvalId: string,
+    input: DecideApprovalRequest,
+  ): Promise<ApprovalRequest>;
+  resumeRun(runId: string): Promise<AgentRunResult>;
+  subscribeToTicketEvents(
+    ticketId: string,
+    listener: RunTraceListener,
+  ): () => void;
+}
+
 export interface TicketRuntimeDependencies {
   tickets: TicketStore;
   approvals: ApprovalStore;

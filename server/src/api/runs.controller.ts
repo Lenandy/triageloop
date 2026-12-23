@@ -8,34 +8,46 @@ import {
   Post,
   Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import {
   TICKET_RUNTIME_SERVICE,
-  type TicketRuntimeService,
+  resolveTenantRuntime,
+  type TicketRuntimeOperations,
 } from '../runtime';
 import { executeRuntimeCall } from './api-errors';
+import { AuthGuard, getRequestTenantId } from './auth.guard';
 import {
   startSseResponse,
   writeSseEvent,
 } from './sse';
 
 @Controller('runs')
+@UseGuards(AuthGuard)
 export class RunsController {
   constructor(
     @Inject(TICKET_RUNTIME_SERVICE)
-    private readonly runtime: TicketRuntimeService,
+    private readonly runtime: TicketRuntimeOperations,
   ) {}
 
+  private async runtimeFor(req: Request): Promise<TicketRuntimeOperations> {
+    return executeRuntimeCall(() =>
+      resolveTenantRuntime(this.runtime, getRequestTenantId(req)),
+    );
+  }
+
   @Get(':runId')
-  getRun(@Param('runId') runId: string) {
-    return executeRuntimeCall(() => this.runtime.getRun(runId));
+  async getRun(@Param('runId') runId: string, @Req() req: Request) {
+    const runtime = await this.runtimeFor(req);
+    return executeRuntimeCall(() => runtime.getRun(runId));
   }
 
   @Post(':runId/resume')
   @HttpCode(HttpStatus.OK)
-  resumeRun(@Param('runId') runId: string) {
-    return executeRuntimeCall(() => this.runtime.resumeRun(runId));
+  async resumeRun(@Param('runId') runId: string, @Req() req: Request) {
+    const runtime = await this.runtimeFor(req);
+    return executeRuntimeCall(() => runtime.resumeRun(runId));
   }
 
   @Get(':runId/stream')
@@ -44,10 +56,9 @@ export class RunsController {
     @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
+    const runtime = await this.runtimeFor(req);
     // Validate before sending SSE headers so unknown runs return 404.
-    const trace = await executeRuntimeCall(() =>
-      this.runtime.getRun(runId),
-    );
+    const trace = await executeRuntimeCall(() => runtime.getRun(runId));
 
     startSseResponse(res);
     let closed = false;

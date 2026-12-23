@@ -85,7 +85,7 @@ S7 `add-agent-evaluation` 已完成（确定性 FakeLlm 契约/护栏评测；�
 
 以上为少量真实模型冒烟验证，不是完整 36 条真实模型评测；`eval:agent` 的 100% 指标仍属确定性 FakeLlm oracle，不代表真实模型质量。
 
-尚未实现（后续 OpenSpec change / 可选增强）：真实模型全量评测/抽样、认证与多租户；MCP 写操作、SSE token 级流式与 Docker 化未纳入（MCP 保持只读；LLM 传输重试、OpenAI Agents SDK Supervisor、SQLite 运行期存储与并发锁已完成）。
+尚未实现（后续 OpenSpec change / 可选增强）：真实模型全量评测/抽样；MCP 写操作、SSE token 级流式与 Docker 化未纳入（MCP 保持只读；LLM 传输重试、OpenAI Agents SDK Supervisor、SQLite 运行期存储与并发锁、认证与基础多租户已完成）。
 
 ## 默认场景：内部 IT 服务台（MVP）
 
@@ -241,7 +241,7 @@ pnpm --dir agents install --frozen-lockfile
 pnpm --dir agents typecheck
 pnpm --dir agents test
 
-# 真实运行（需项目根 .env 的 LLM_BASE_URL/LLM_API_KEY/LLM_MODEL；需先启动 server 才能创建/运行工单）
+# 真实运行（需项目根 .env 的 LLM_BASE_URL/LLM_API_KEY/LLM_MODEL；可选 TRIAGELOOP_API_TOKEN 用于启用 API 认证的服务端；需先启动 server 才能创建/运行工单）
 pnpm --dir agents chat -- --message "帮我查一下工号 U1008 的账号状态，只查询不要执行任何动作"
 pnpm --dir agents chat -- --draft "账号被锁了，工号 U1008"
 pnpm --dir agents chat   # 交互多轮（MemorySession），quit/exit 退出
@@ -250,6 +250,26 @@ pnpm --dir agents chat   # 交互多轮（MemorySession），quit/exit 退出
 覆盖的 SDK 能力：Agents/instructions/model；function tools（Zod）`create_ticket` / `start_ticket_run`；MCP client（只读 7 工具白名单）；handoffs 与 agents-as-tools；input/output guardrails（绕过审批/密钥泄露 tripwire）；Zod `outputType` 结构化输出；工具 HITL approval/reject/resume；`MemorySession` 多轮；streaming 事件消费；本地 tracing（`.data/agents/traces.jsonl`，只写本地，不导出到 OpenAI 云端）；`ScriptedModel` 离线测试。
 
 安全边界：Supervisor 不暴露/不调用 TriageLoop 的解锁、安装、授权、更新工单或审批操作；`start_ticket_run` 只启动核心运行，高风险动作仍需在 Web/CLI 人工审批。Realtime/Voice、Sandbox、OpenAI Hosted tools 等与项目无关能力未实现。详见 `docs/adr/0009-openai-agents-supervisor.md`、`docs/understanding-gates.md`。
+
+## 认证与基础多租户（可选）
+
+默认**关闭认证**（本地演示/测试无需 token，使用默认 principal `default/local/admin`）。共享环境请设置 `TRIAGELOOP_AUTH_TOKENS`（JSON 数组）并重启服务：
+
+```bash
+# .env 示例（令牌请自行生成并妥善保管，不要提交）
+TRIAGELOOP_AUTH_TOKENS=[{"token":"<acme-agent-token>","tenantId":"acme","userId":"alice","role":"agent"},{"token":"<acme-viewer-token>","tenantId":"acme","userId":"carol","role":"viewer"}]
+
+# 调用示例
+curl -H "Authorization: Bearer <acme-agent-token>" http://localhost:3000/tickets
+curl -H "X-API-Key: <acme-viewer-token>" http://localhost:3000/tickets
+```
+
+- **受保护接口**：`/tickets*`、`/approvals*`、`/runs*` 需要 `Authorization: Bearer <token>` 或 `X-API-Key: <token>`；缺失/无效返回 401；`GET /health` 保持公开。`GET /tickets/:id/stream` 会启动运行，按写操作处理。
+- **角色**：`viewer` 只读（非 GET/HEAD 与 ticket stream 返回 403）；`agent`/`admin` 允许现有全部操作。token 以 SHA-256 摘要 + `timingSafeEqual` 比较，不在响应/错误/日志中回显；非法配置在启动时抛 `AuthConfigError`（不包含 token）。
+- **租户隔离**：默认租户使用 base `runtimeDir`；其他合法 `tenantId`（`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`）使用 `<runtimeDir>/tenants/<tenantId>` 独立目录（JSON 文件或 SQLite DB 全部隔离），首次访问自动 seed 初始化；跨租户访问工单/审批/运行均为 404。
+- **重置**：`resetRuntimeData` 同时重置 base 与已有 `tenants/*` 目录（默认保留 runs，`--all` 清空）。
+- **Agents SDK Supervisor**：启用认证后可在 `.env` 设置 `TRIAGELOOP_API_TOKEN=<token>`，`agents/` 的 REST 工具会带 `Authorization: Bearer`。
+- **限制**：无 OAuth/OIDC/JWT 登录、无 Web 登录 UI、无租户管理 API/细粒度 RBAC/限流；MCP stdio 仍为本地只读进程，不走 HTTP 认证。详见 `docs/adr/0012-auth-multi-tenant.md`。
 
 ## SQLite 运行期存储与并发锁（可选）
 

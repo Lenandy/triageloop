@@ -20,6 +20,7 @@
 | S9 add-openai-agents-supervisor / 2026-12-23 | 0（局部模块讲解） | 已补充 S9 局部模块理解 | `30e4756` |
 | S10 add-llm-transport-retry / 2026-12-23 | 0（局部模块讲解） | 已补充 S10 局部模块理解 | `057bd3e` |
 | S11 add-sqlite-runtime-locks / 2026-12-23 | 0（局部模块讲解） | 已补充 S11 局部模块理解 | `84b5bf4` |
+| S12 add-auth-multi-tenant / 2026-12-23 | 0（局部模块讲解） | 已补充 S12 局部模块理解 | 待提交（随认证与多租户交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -421,3 +422,35 @@
 2. **为什么并发 decide 只会有一个成功**：只看 `ApprovalService.decide` 的 lock key 与 get/status/save 顺序，解释第二个调用为什么得到 `ALREADY_DECIDED`。
 3. **为什么并发 resume 不会执行两次**：只看 `TicketAgent.resume` 的 lock key 与 `resumeInternal` 的 snapshot delete，说明第二个请求看到什么。
 4. **SQLite 为什么不会留下文件句柄/损坏行**：只看 `withSqliteDatabase` 的 try/finally 与 `parseStoredJson`/Zod 校验，说明每次操作如何关闭连接、坏数据如何报错。
+
+## 局部模块理解：S12 add-auth-multi-tenant（2026-12-23）
+
+- **背景**：REST API 原无认证且数据无租户隔离；本切片增加可选 API Token 认证（`TRIAGELOOP_AUTH_TOKENS`，默认关闭以兼容本地演示/测试）、`viewer/agent/admin` 角色与基于独立 runtimeDir 的基础多租户隔离，并让 `agents/` REST client 支持 `TRIAGELOOP_API_TOKEN`。
+- **状态**：已补充 S12 局部模块理解。
+
+### 只看这几处就懂 S12
+
+| 位置 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/auth/auth-config.ts` | Token 配置与认证 | 解析 `TRIAGELOOP_AUTH_TOKENS` JSON；只存 SHA-256 摘要，`authenticate` 遍历全部条目 `timingSafeEqual`；错误不回显 token；空白 -> disabled + `default/local/admin` |
+| `server/src/api/auth.guard.ts` | 请求认证与角色 | 取 Bearer 或 X-API-Key；无/错 -> 401；`viewer` 仅 GET/HEAD，`GET /tickets/:id/stream`（大小写不敏感）视为写操作 -> 403；无注入配置时匿名本地兼容；设置 `req.auth`，导出 `getRequestTenantId` |
+| `server/src/runtime/tenant-runtime-registry.ts` | 多租户路由 | `forTenant(tenantId)` 校验 `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`、缓存 Promise、失败移除；`resolveTenantRuntime` 对无 `forTenant` 的普通 `TicketRuntimeService` 原样返回 |
+| `server/src/app-runtime.ts` + `app.module.ts` | 组合根 | `createTenantAwareTicketRuntimeService`：默认租户 base runtimeDir，其他 `tenants/<tenantId>`，首次访问不存在数据时自动 `resetRuntimeData` seed 初始化；AppModule 提供 `AUTH_CONFIG` 与 registry |
+| Controller + `reset-runtime.ts` + `agents/src/config.ts` | 按租户执行与重置 | Tickets/Approvals/Runs（含 SSE）按 `req.auth.tenantId` 解析 runtime；reset 递归重置 `tenants/*`；agents API client 可选 Bearer token |
+
+### 一条 S12 认证+多租户数据流
+
+1. `main.ts` 加载 `.env`（如有），`AppModule` 用 `process.env` 创建 `AuthConfig` 和租户感知 runtime；
+2. 请求进入 Controller 前 `AuthGuard` 解析 `Authorization: Bearer` 或 `X-API-Key`，用摘要恒定时间匹配得到 principal；未带/错 token 返回 401；
+3. viewer 做写操作或访问 `GET /tickets/:id/stream`（即使大小写变化）返回 403；agent/admin 放行；
+4. Controller 的 `runtimeFor(req)` 调 `resolveTenantRuntime(registry, tenantId)`；registry 第一次见某租户时创建 `<runtimeDir>/tenants/<tenantId>`（JSON 文件或 `triageloop.sqlite`）并自动 seed 初始化；
+5. 后续创建工单/审批/运行/SSE 只作用于该租户目录；beta 的 token 看不到 acme 的工单（404）；
+6. `resetRuntimeData` 同时重置 base 与已有租户目录；agents CLI 若配置 `TRIAGELOOP_API_TOKEN` 会带 Bearer 调 REST；
+7. 限制：无 OAuth/JWT/登录 UI/细粒度 RBAC/限流；认证默认关闭，共享环境必须显式配置。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么没带 token 的旧测试还通过**：只看 `AuthGuard` 的 `@Optional` 配置分支与 `DEFAULT_LOCAL_PRINCIPAL`，说明认证关闭/无 provider 时如何回退。
+2. **viewer 为什么不能通过 `/tickets/:id/stream` 绕过只读**：只看 `isReadOnlyRequest` 正则与测试中的 `/STREAM` 断言，解释为什么大小写不敏感很重要。
+3. **两个租户如何做到完全隔离**：只看 `createTenantAwareTicketRuntimeService` 的目录计算与 Controller 的 `runtimeFor`，说明 tickets/approvals/runs/sandbox 为什么不共享。
+4. **token 会不会出现在错误/日志里**：只看 `createAuthConfig` 的错误构造与 `AuthGuard` 的异常消息，说明哪些内容被刻意不插值。

@@ -23,7 +23,9 @@ import {
   getDefaultRuntimeDir,
   getDefaultSeedDir,
   loadSandboxDocs,
+  resetRuntimeData,
   resolveRuntimeStoreKind,
+  sqliteRuntimePath,
   type RuntimeStoreKind,
 } from './infra';
 import {
@@ -40,7 +42,9 @@ import {
 } from './rag';
 import {
   InMemoryRunEventBus,
+  TenantRuntimeRegistry,
   TicketRuntimeService,
+  assertValidTenantId,
 } from './runtime';
 import {
   createBuiltinTools,
@@ -177,5 +181,58 @@ export async function createDefaultTicketRuntimeService(
     runEventBus,
     now: options.now,
     idFactory: options.idFactory,
+  });
+}
+
+export interface CreateTenantAwareRuntimeOptions
+  extends CreateDefaultRuntimeOptions {
+  defaultTenantId?: string;
+}
+
+export async function createTenantAwareTicketRuntimeService(
+  options: CreateTenantAwareRuntimeOptions = {},
+): Promise<TenantRuntimeRegistry> {
+  const { defaultTenantId = 'default', ...runtimeOptions } = options;
+  const env = runtimeOptions.env ?? process.env;
+  const baseRuntimeDir = runtimeOptions.runtimeDir ?? getDefaultRuntimeDir();
+  const seedDir = runtimeOptions.seedDir ?? getDefaultSeedDir();
+  const runtimeStore =
+    runtimeOptions.runtimeStore ?? resolveRuntimeStoreKind(env);
+
+  const createRuntimeForTenant = async (
+    tenantId: string,
+  ): Promise<TicketRuntimeService> => {
+    const normalized = assertValidTenantId(tenantId);
+    const tenantRuntimeDir =
+      normalized === defaultTenantId
+        ? baseRuntimeDir
+        : join(baseRuntimeDir, 'tenants', normalized);
+    if (normalized !== defaultTenantId) {
+      const initialized =
+        runtimeStore === 'sqlite'
+          ? existsSync(sqliteRuntimePath(tenantRuntimeDir))
+          : existsSync(join(tenantRuntimeDir, 'tickets.json'));
+      if (!initialized) {
+        await resetRuntimeData({
+          runtimeDir: tenantRuntimeDir,
+          seedDir,
+          all: false,
+        });
+      }
+    }
+    return createDefaultTicketRuntimeService({
+      ...runtimeOptions,
+      env,
+      runtimeDir: tenantRuntimeDir,
+      seedDir,
+      runtimeStore,
+    });
+  };
+
+  const defaultRuntime = await createRuntimeForTenant(defaultTenantId);
+  return new TenantRuntimeRegistry({
+    defaultTenantId,
+    defaultRuntime,
+    createRuntime: createRuntimeForTenant,
   });
 }

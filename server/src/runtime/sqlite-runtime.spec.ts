@@ -1,8 +1,12 @@
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SCHEMA_VERSION, type RetrievedEvidence } from '../contracts';
-import { createDefaultTicketRuntimeService } from '../app-runtime';
+import {
+  createDefaultTicketRuntimeService,
+  createTenantAwareTicketRuntimeService,
+} from '../app-runtime';
 import { FakeLlm, type FakeLlmScript } from '../llm';
 import {
   RuntimeStoreConfigError,
@@ -198,6 +202,31 @@ describe('SQLite runtime service and concurrency locks', () => {
         ?.locked,
     ).toBe(true);
     expect(await runs.get('run-sqlite')).toBeDefined();
+  });
+
+  it('initializes and isolates SQLite tenant runtime directories', async () => {
+    const registry = await createTenantAwareTicketRuntimeService({
+      runtimeDir,
+      seedDir,
+      docsDir,
+      runtimeStore: 'sqlite',
+      llm: new FakeLlm({}),
+      retriever: new LexicalRetriever(docChunks),
+    });
+    const acme = await registry.forTenant('acme');
+    const created = await acme.createTicket({
+      message: 'acme sqlite ticket',
+      userId: 'U1008',
+    });
+    expect(
+      existsSync(join(runtimeDir, 'tenants', 'acme', 'triageloop.sqlite')),
+    ).toBe(true);
+    const beta = await registry.forTenant('beta');
+    expect(await acme.listTickets()).toHaveLength(7);
+    expect(await beta.listTickets()).toHaveLength(6);
+    await expect(beta.getTicket(created.id)).rejects.toMatchObject({
+      name: 'RuntimeNotFoundError',
+    });
   });
 
   it('selects SQLite from TRIAGELOOP_RUNTIME_STORE and rejects invalid values', async () => {

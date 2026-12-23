@@ -22,6 +22,7 @@
 | S9 add-openai-agents-supervisor / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 21 | 13 | 13 | 0 | 100%（13/13） | 0 Critical/High；1 项 Low 已修（pin GitHub Action SHA） | `30e4756` |
 | S10 add-llm-transport-retry / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 9 | 2 | 2 | 0 | 100%（2/2） | 0 Critical/High；未发现需要修复的问题 | `057bd3e` |
 | S11 add-sqlite-runtime-locks / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 24 | 12 | 12 | 0 | 100%（12/12） | 0 Critical/High；未发现需要修复的问题 | `84b5bf4` |
+| S12 add-auth-multi-tenant / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 28 | 17 | 17 | 0 | 100%（17/17） | 0 Critical/High；1 项 Low 已修（viewer 对 ticket stream 大小写不敏感判断） | 待提交（随认证与多租户交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -446,4 +447,24 @@ pnpm build            vite build 通过
 
 - `pnpm --dir server typecheck` / `lint` 通过；`pnpm --dir server test` 27 suites / 182 tests passed；`test:e2e`、`validate:data`（36 cases/10 docs）、`check:boundaries`（111 files、16 modules、58 edges、0 cycles）、`build`、`eval:agent` 通过。
 - `openspec validate add-sqlite-runtime-locks --strict`：valid；主规格 15 passed。
+- 本轮未读取 `.env`、未访问真实模型/网络；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。
+
+## S12：add-auth-multi-tenant——API Token 认证与基础多租户（2026-12-23）
+
+- **关联变更**：`add-auth-multi-tenant`
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=28`，其中 `reviewable_count=17`、`excluded_count=11`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档、测试文件与 lockfile 默认排除；`eval:agent` 时间戳噪声已还原）
+- **coverage**：`total_files=17`（可审文件口径）、`reviewed_files=17`、`skipped_files=0`、`coverage_rate=100%`（17/17）
+- **规则来源**：`ocr delegate rule --format json` 获取 TS/JS 代码质量与安全规则、YAML 键拼写规则
+
+### 发现与处理
+
+- **Low（已修）**：`AuthGuard` 对 `GET /tickets/:id/stream` 的只读例外判断原为正则大小写敏感，而 Express 默认路由大小写不敏感，viewer 可能通过 `/tickets/T-2001/STREAM` 触发运行 → 正则改为大小写不敏感并补测试断言该路径返回 403。
+- 其余复核：token 以 SHA-256 + `timingSafeEqual` 比较，配置错误/401/403 均不回显 token；认证默认关闭且无配置时保持本地 admin 兼容；`viewer` 写操作与 ticket stream 均 403；tenantId 正则限制并拒绝路径穿越，租户目录隔离 tickets/approvals/runs/paused/sandbox；`resetRuntimeData` 递归重置 tenants；`agents` API client 仅按配置附加 Bearer header，不打印 token；无 `any`/`var`/宽松相等/嵌套三元/危险方法/业务硬编码；YAML/`.openspec.yaml` 键名无问题。**0 Critical/High/Medium 遗留**。
+
+### 复验
+
+- `pnpm --dir server typecheck` / `lint` 通过；`pnpm --dir server test` 29 suites / 192 tests passed；`test:e2e`、`validate:data`（36 cases/10 docs）、`check:boundaries`（115 files、17 modules、60 edges、0 cycles）、`build`、`eval:agent` 通过。
+- `pnpm --dir agents typecheck`/`test`（12 tests）通过；`pnpm --dir web typecheck`/`build` 通过。
+- `openspec validate add-auth-multi-tenant --strict`：valid；主规格 16 passed。
 - 本轮未读取 `.env`、未访问真实模型/网络；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。

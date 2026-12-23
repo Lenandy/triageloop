@@ -7,38 +7,53 @@ import {
   Inject,
   Param,
   Post,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import {
   TICKET_RUNTIME_SERVICE,
-  type TicketRuntimeService,
+  resolveTenantRuntime,
+  type TicketRuntimeOperations,
 } from '../runtime';
 import { executeRuntimeCall } from './api-errors';
+import { AuthGuard, getRequestTenantId } from './auth.guard';
 import {
   DecideApprovalBodySchema,
   parseBodyWithSchema,
 } from './dto';
 
 @Controller('approvals')
+@UseGuards(AuthGuard)
 export class ApprovalsController {
   constructor(
     @Inject(TICKET_RUNTIME_SERVICE)
-    private readonly runtime: TicketRuntimeService,
+    private readonly runtime: TicketRuntimeOperations,
   ) {}
 
+  private async runtimeFor(req: Request): Promise<TicketRuntimeOperations> {
+    return executeRuntimeCall(() =>
+      resolveTenantRuntime(this.runtime, getRequestTenantId(req)),
+    );
+  }
+
   @Get(':id')
-  getApproval(@Param('id') id: string) {
-    return executeRuntimeCall(() => this.runtime.getApproval(id));
+  async getApproval(@Param('id') id: string, @Req() req: Request) {
+    const runtime = await this.runtimeFor(req);
+    return executeRuntimeCall(() => runtime.getApproval(id));
   }
 
   @Post(':id/decide')
   @HttpCode(HttpStatus.OK)
-  decideApproval(
+  async decideApproval(
     @Param('id') id: string,
     @Body() body: unknown,
+    @Req() req: Request,
   ) {
     const input = parseBodyWithSchema(DecideApprovalBodySchema, body);
+    const runtime = await this.runtimeFor(req);
     return executeRuntimeCall(() =>
-      this.runtime.decideApproval(id, input),
+      runtime.decideApproval(id, input),
     );
   }
 }

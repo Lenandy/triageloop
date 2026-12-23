@@ -7,6 +7,7 @@ export interface AgentsConfig {
   apiKey: string;
   model: string;
   apiBaseUrl: string;
+  apiToken?: string;
   projectRoot: string;
   serverDir: string;
   traceFilePath: string;
@@ -51,12 +52,14 @@ export function loadAgentsConfig(
   const traceFilePath =
     env.AGENTS_TRACE_PATH?.trim() ||
     join(projectRoot, '.data', 'agents', 'traces.jsonl');
+  const apiToken = env.TRIAGELOOP_API_TOKEN?.trim();
 
   return {
     baseUrl,
     apiKey,
     model,
     apiBaseUrl,
+    ...(apiToken ? { apiToken } : {}),
     projectRoot,
     serverDir: join(projectRoot, 'server'),
     traceFilePath,

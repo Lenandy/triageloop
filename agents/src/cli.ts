@@ -31,6 +31,7 @@ Options:
 Environment (loaded from project root .env if present):
   LLM_BASE_URL, LLM_API_KEY, LLM_MODEL       DeepSeek OpenAI-compatible config
   TRIAGELOOP_API_URL                          default http://localhost:3000
+  TRIAGELOOP_API_TOKEN                        optional Bearer token when API auth is enabled
   AGENTS_TRACE_PATH                           default .data/agents/traces.jsonl (local only)
 
 Interactive mode reads multiple lines and keeps session memory. Type "quit" or "exit" to leave.`;

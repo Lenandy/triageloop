@@ -23,10 +23,16 @@ export class TriageLoopApiError extends Error {
 export class TriageLoopApiClient {
   private readonly baseUrl: string;
   private readonly fetchImpl: FetchLike;
+  private readonly apiToken?: string;
 
-  constructor(options: { baseUrl: string; fetchImpl?: FetchLike }) {
+  constructor(options: {
+    baseUrl: string;
+    fetchImpl?: FetchLike;
+    apiToken?: string;
+  }) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, '');
     this.fetchImpl = options.fetchImpl ?? fetch;
+    this.apiToken = options.apiToken;
   }
 
   createTicket(input: CreateTicketInput): Promise<Record<string, unknown>> {
@@ -54,6 +60,9 @@ export class TriageLoopApiClient {
         headers: {
           Accept: 'application/json',
           ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(this.apiToken
+            ? { Authorization: `Bearer ${this.apiToken}` }
+            : {}),
         },
       });
     } catch {

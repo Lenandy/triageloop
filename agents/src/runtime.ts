@@ -62,6 +62,7 @@ export async function createTriageLoopRuntime(
     new TriageLoopApiClient({
       baseUrl: config.apiBaseUrl,
       fetchImpl: options.fetchImpl,
+      ...(config.apiToken ? { apiToken: config.apiToken } : {}),
     });
 
   let mcpServer: ReturnType<typeof createTriageLoopMcpServer> | undefined;

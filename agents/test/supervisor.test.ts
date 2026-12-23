@@ -51,6 +51,7 @@ interface ApiCall {
   url: string;
   method: string;
   body?: string;
+  headers: Record<string, string>;
 }
 
 function createFakeFetch(
@@ -61,7 +62,10 @@ function createFakeFetch(
     const url = String(input);
     const method = init?.method ?? 'GET';
     const body = typeof init?.body === 'string' ? init.body : undefined;
-    calls.push({ url, method, ...(body ? { body } : {}) });
+    const headers = Object.fromEntries(
+      new Headers(init?.headers).entries(),
+    );
+    calls.push({ url, method, headers, ...(body ? { body } : {}) });
     const path = new URL(url).pathname;
     const payload = handlers[path] ?? { ok: true, path };
     return new Response(JSON.stringify(payload), {
@@ -126,6 +130,16 @@ test('config validation requires LLM env and never includes the key in errors', 
   assert.equal(config.apiBaseUrl, 'http://localhost:4000');
   assert.equal(config.serverDir, join('F:/fake-root', 'server'));
   assert.equal(config.traceFilePath, 'F:/traces.jsonl');
+  const withToken = loadAgentsConfig(
+    {
+      LLM_BASE_URL: 'https://api.deepseek.test/v1',
+      LLM_API_KEY: 'sk-test',
+      LLM_MODEL: 'deepseek-chat',
+      TRIAGELOOP_API_TOKEN: ' agent-token ',
+    },
+    'F:/fake-root',
+  );
+  assert.equal(withToken.apiToken, 'agent-token');
 });
 
 test('API client maps REST calls and errors', async () => {
@@ -152,6 +166,18 @@ test('API client maps REST calls and errors', async () => {
     userId: 'U1008',
   });
   assert.equal(calls[1]?.url, 'http://api.triageloop.test/tickets/T-9001/run');
+  assert.equal(calls[0]?.headers.authorization, undefined);
+
+  const authCalls: ApiCall[] = [];
+  const authClient = new TriageLoopApiClient({
+    baseUrl: 'http://api.triageloop.test',
+    apiToken: 'agent-token',
+    fetchImpl: createFakeFetch(authCalls, {
+      '/tickets': { id: 'T-9002', status: 'new' },
+    }),
+  });
+  await authClient.createTicket({ message: 'with token' });
+  assert.equal(authCalls[0]?.headers.authorization, 'Bearer agent-token');
 
   const failing = new TriageLoopApiClient({
     baseUrl: 'http://api.triageloop.test',

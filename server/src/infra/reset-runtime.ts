@@ -1,4 +1,4 @@
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   ApprovalFileSchema,
@@ -25,6 +25,13 @@ export interface ResetRuntimeResult {
 
 export async function resetRuntimeData(
   options: ResetRuntimeOptions,
+): Promise<ResetRuntimeResult> {
+  return resetRuntimeDataInternal(options, true);
+}
+
+async function resetRuntimeDataInternal(
+  options: ResetRuntimeOptions,
+  includeTenants: boolean,
 ): Promise<ResetRuntimeResult> {
   const { runtimeDir, seedDir, all = false } = options;
 
@@ -64,16 +71,39 @@ export async function resetRuntimeData(
     seed,
     all,
   });
+  const resetFiles = [
+    sandboxPath,
+    ticketsPath,
+    approvalsPath,
+    pausedRunsPath,
+    sqlitePath,
+  ];
+
+  if (includeTenants) {
+    const tenantsDir = join(runtimeDir, 'tenants');
+    let tenantEntries: Array<{ name: string; isDirectory(): boolean }> = [];
+    try {
+      tenantEntries = await readdir(tenantsDir, { withFileTypes: true });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error;
+      }
+    }
+    for (const entry of tenantEntries) {
+      if (!entry.isDirectory()) {
+        continue;
+      }
+      const tenantResult = await resetRuntimeDataInternal(
+        { runtimeDir: join(tenantsDir, entry.name), seedDir, all },
+        false,
+      );
+      resetFiles.push(...tenantResult.resetFiles);
+    }
+  }
 
   return {
     runtimeDir,
-    resetFiles: [
-      sandboxPath,
-      ticketsPath,
-      approvalsPath,
-      pausedRunsPath,
-      sqlitePath,
-    ],
+    resetFiles,
     clearedTraces: all,
   };
 }

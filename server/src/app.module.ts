@@ -5,8 +5,14 @@ import {
   TicketsController,
 } from './api';
 import { AppController } from './app.controller';
-import { createDefaultTicketRuntimeService } from './app-runtime';
+import {
+  createTenantAwareTicketRuntimeService,
+} from './app-runtime';
 import { AppService } from './app.service';
+import {
+  AUTH_CONFIG,
+  createAuthConfig,
+} from './auth';
 import { TICKET_RUNTIME_SERVICE } from './runtime';
 
 @Module({
@@ -20,9 +26,13 @@ import { TICKET_RUNTIME_SERVICE } from './runtime';
   providers: [
     AppService,
     {
+      provide: AUTH_CONFIG,
+      useFactory: () => createAuthConfig(process.env),
+    },
+    {
       provide: TICKET_RUNTIME_SERVICE,
       useFactory: () =>
-        createDefaultTicketRuntimeService({
+        createTenantAwareTicketRuntimeService({
           allowUnconfiguredLlm: true,
         }),
     },

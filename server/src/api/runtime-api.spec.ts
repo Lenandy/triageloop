@@ -791,6 +791,8 @@ describe('Ticket runtime API', () => {
 
     const envKeys = [
       'TRIAGELOOP_RUNTIME_DIR',
+      'TRIAGELOOP_RUNTIME_STORE',
+      'TRIAGELOOP_AUTH_TOKENS',
       'LLM_BASE_URL',
       'LLM_MODEL',
       'LLM_API_KEY',
