@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
         with:
           version: 12.5.1
       - uses: actions/setup-node@v7
@@ -53,7 +53,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
         with:
           version: 12.5.1
       - uses: actions/setup-node@v7
@@ -67,6 +67,27 @@ jobs:
         run: pnpm --dir web typecheck
       - name: Build web
         run: pnpm --dir web build
+
+  agents:
+    name: agents (typecheck, test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
+        with:
+          version: 12.5.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: agents/pnpm-lock.yaml
+      - name: Install agents dependencies
+        run: pnpm --dir agents install --frozen-lockfile
+      - name: Typecheck agents
+        run: pnpm --dir agents typecheck
+      - name: Test agents
+        run: pnpm --dir agents test
 
   openspec:
     name: openspec validate

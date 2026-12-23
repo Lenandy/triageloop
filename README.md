@@ -133,8 +133,9 @@ MVP 只处理 3 类工单，数据全部来自本地模拟沙箱：
 
 ```text
 triageloop/
-├─ server/                 # NestJS：REST/SSE + agent + tools + rag + infra 适配器
+├─ server/                 # NestJS：REST/SSE + 自研 Agent 核心 + tools + rag + infra 适配器
 ├─ web/                    # 最小 React 工作台（React + Vite + TypeScript + Tailwind）
+├─ agents/                 # 外部 OpenAI Agents SDK Supervisor（TypeScript，DeepSeek 兼容）
 ├─ data/sandbox/           # 沙箱 seed：runbook、政策、工单、用户/设备/服务
 ├─ evals/                  # 黄金工单 + 评测脚本 + reports
 ├─ docs/                   # ADR、踩坑记录、OCR 审查记录、理解关记录
@@ -166,7 +167,7 @@ pnpm --dir web typecheck
 pnpm --dir web build
 ```
 
-CI（`.github/workflows/ci.yml`）在每次 push 到 `main`、PR 或手动触发时自动执行上述 server/web 门禁与 `openspec validate --specs --strict`；不读取 `.env`、不调用真实模型。
+CI（`.github/workflows/ci.yml`）在每次 push 到 `main`、PR 或手动触发时自动执行 server/web/agents 门禁与 `openspec validate --specs --strict`；不读取 `.env`、不调用真实模型。
 
 检索评测（本地 GGUF 模型路径只通过命令行参数或 `EMBEDDING_MODEL_PATH` 传入，不写入仓库）：
 
@@ -230,6 +231,25 @@ pnpm --dir web dev
 工作台包含：左侧工单列表与新建表单；右侧工单详情/对话/时间线、证据引用面板、审批 Gate 面板（批准 / 拒绝 / 原因 / 可编辑参数 JSON 后批准）与 RunTrace 查看器。真实模型与真实浏览器端到端冒烟已用 DeepSeek `deepseek-chat` 验证（见上方“真实模型冒烟记录”）；未配置 `.env` 时 API 仍可启动，但运行接口返回 503 配置提示。
 
 沙箱数据说明见 [`data/sandbox/README.md`](data/sandbox/README.md)，黄金集字段与校验说明见 [`evals/golden/README.md`](evals/golden/README.md)。`GET /health` 返回服务存活文本；业务 REST 与 SSE 接口已全部接入。
+
+## OpenAI Agents SDK Supervisor（可选）
+
+`agents/` 是独立 TypeScript 子项目，保留 TriageLoop 自研核心，在外部用 **OpenAI Agents SDK**（`@openai/agents`，DeepSeek OpenAI 兼容 Chat Completions）做服务台 Supervisor，学习并覆盖常用 SDK 能力：
+
+```bash
+pnpm --dir agents install --frozen-lockfile
+pnpm --dir agents typecheck
+pnpm --dir agents test
+
+# 真实运行（需项目根 .env 的 LLM_BASE_URL/LLM_API_KEY/LLM_MODEL；需先启动 server 才能创建/运行工单）
+pnpm --dir agents chat -- --message "帮我查一下工号 U1008 的账号状态，只查询不要执行任何动作"
+pnpm --dir agents chat -- --draft "账号被锁了，工号 U1008"
+pnpm --dir agents chat   # 交互多轮（MemorySession），quit/exit 退出
+```
+
+覆盖的 SDK 能力：Agents/instructions/model；function tools（Zod）`create_ticket` / `start_ticket_run`；MCP client（只读 7 工具白名单）；handoffs 与 agents-as-tools；input/output guardrails（绕过审批/密钥泄露 tripwire）；Zod `outputType` 结构化输出；工具 HITL approval/reject/resume；`MemorySession` 多轮；streaming 事件消费；本地 tracing（`.data/agents/traces.jsonl`，只写本地，不导出到 OpenAI 云端）；`ScriptedModel` 离线测试。
+
+安全边界：Supervisor 不暴露/不调用 TriageLoop 的解锁、安装、授权、更新工单或审批操作；`start_ticket_run` 只启动核心运行，高风险动作仍需在 Web/CLI 人工审批。Realtime/Voice、Sandbox、OpenAI Hosted tools 等与项目无关能力未实现。详见 `docs/adr/0009-openai-agents-supervisor.md`、`docs/understanding-gates.md`。
 
 ## MCP 只读服务（可选）
 

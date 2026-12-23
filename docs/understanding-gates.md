@@ -17,6 +17,7 @@
 | S6 add-web-workbench / 2026-12-22 | 0（局部模块讲解） | 已补充 S6 局部模块理解 | `0814e96` |
 | S7 add-agent-evaluation / 2026-12-22 | 0（局部模块讲解） | 已补充 S7 局部模块理解 | `8d7075e` |
 | S8 add-readonly-mcp / 2026-12-23 | 0（局部模块讲解） | 已补充 S8 局部模块理解 | `68d57b9` |
+| S9 add-openai-agents-supervisor / 2026-12-23 | 0（局部模块讲解） | 已补充 S9 局部模块理解 | 待提交（随 SDK Supervisor 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -324,3 +325,36 @@
 2. **为什么不需要 `.env` / LLM**：只看 `cli/mcp-server.ts` 与 `createDefaultMcpContext`，说明启动时创建了哪些依赖、为什么调用 `get_user` 不会初始化模型或读密钥。
 3. **stdio 协议为什么不能被日志污染**：只看 `cli/mcp-server.ts` 与 `runStdioMcpServer`，说明 stdout 与 stderr 的分工。
 4. **runtime fallback 为什么是只读的**：只看 `createDefaultMcpContext` 的 `existsSync` 分支与 `InMemory*Store`，说明缺少 runtime 文件时为什么不会创建 `.data/runtime` 文件。
+
+## 局部模块理解：S9 add-openai-agents-supervisor（2026-12-23）
+
+- **背景**：在保留自研核心的前提下，用 OpenAI Agents SDK（TypeScript，`@openai/agents@0.25.0`）在独立 `agents/` 子项目实现外部 Supervisor，接入 DeepSeek Chat Completions、MCP 只读工具、REST 工具和多 Agent 编排；目的是学习并展示主流 SDK 能力，同时不破坏 TriageLoop 核心审批边界。Tracing 仅本地 JSONL，不上云。
+- **状态**：已补充 S9 局部模块理解。
+
+### 只看这 5 个文件就懂 S9
+
+| 文件 | 一句话职责 | 关键点 |
+|---|---|---|
+| `agents/src/agents.ts` | 构建 5 个 SDK Agent | Concierge 用 handoffs 到 TriageDesk/ApprovalGuide；TriageDesk 用 function tools + `asTool` 专员；Research 挂只读 MCP；Draft 用 Zod `outputType`；所有文本 agent 带 input/output guardrails |
+| `agents/src/tools.ts` | REST function tools + MCP client | `create_ticket` → POST `/tickets`；`start_ticket_run` → POST `/tickets/:id/run` 且 `needsApproval:true`；`MCPServerStdio` 启动 server MCP 并用 `toolFilter.allowedToolNames` 限制 7 个只读工具 |
+| `agents/src/runtime.ts` | DeepSeek provider、Runner、HITL/流式循环 | `OpenAIProvider({baseURL, useResponses:false})`；`runSupervisorTurn` 消费 stream 事件/文本 delta、遇到 `interruptions` 调 confirm 再 `state.approve/reject` 后恢复（最多 5 轮）；`memory` session 由 CLI 传入 |
+| `agents/src/tracing.ts` | 本地 tracing | `LocalTraceProcessor` 写内存 + `.data/agents/traces.jsonl`；`configureLocalTracing` 用 `setTraceProcessors([processor])` 替换默认 processor，避免向 OpenAI 云导出；`traceIncludeSensitiveData:false` |
+| `agents/src/cli.ts` + `src/api.ts` + `src/config.ts` | CLI 与配置/REST | 加载根 `.env`（不打印 key）；`--draft`/`--message`/`--no-stream`/`--auto-approve-tools`；交互多轮用 `MemorySession`；API Key 错误不外泄；默认 `TRIAGELOOP_API_URL=http://localhost:3000` |
+
+### 一条 S9 运行数据流
+
+1. `pnpm --dir agents chat` 启动 CLI，加载项目根 `.env` 的 `LLM_*` 配置；`OpenAIProvider` 指向 DeepSeek OpenAI 兼容 Chat Completions；
+2. `createTriageLoopRuntime` 连接只读 MCP（`pnpm --dir server mcp`）并注册本地 `LocalTraceProcessor`；
+3. 用户消息进入 `ConciergeAgent`，input guardrail 先检查绕过审批注入；模型可通过 handoff 转 `TriageDeskAgent` 或 `ApprovalGuideAgent`；
+4. `TriageDeskAgent` 可调用 `ask_research_specialist`（ResearchAgent 用只读 MCP 查询）、`ask_approval_guide`、`create_ticket`（REST POST /tickets）或 `start_ticket_run`；
+5. `start_ticket_run` 因 `needsApproval:true` 触发 SDK interruption：CLI 询问 y/N 或 `--auto-approve-tools`；调用 `state.approve/reject` 后用同一 state 继续 `Runner.run`；
+6. `start_ticket_run` 返回 `awaiting_approval` 时只转述 `pendingApprovalId`，不调用 `decide`/`resume`；
+7. 输出 guardrail 检查密钥泄露；SDK trace/span 事件写入本地 JSONL，不发送到云端；
+8. `--draft` 单独运行 `TicketDraftAgent`，通过 Zod `outputType` 解析结构化草稿。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **保留核心体现在哪里**：只看 `agents/src/api.ts` 与 `agents/src/tools.ts`，列出 Supervisor 能调用的所有 TriageLoop 接口；说明为什么它不能直接批准/解锁/安装。
+2. **HITL 如何暂停与恢复**：只看 `runSupervisorTurn` 的 interruptions 循环与 `tools.ts` 的 `needsApproval`，解释 approve 和 reject 分别会发生什么、为什么拒绝不会调用 REST。
+3. **为什么 tracing 不上云**：只看 `src/tracing.ts` 与 `runtime.ts` 的 Runner 配置，说明 `setTraceProcessors` 如何替换默认导出器，以及 `traceIncludeSensitiveData:false` 的作用。
+4. **SDK 能力如何分工**：只看 `src/agents.ts`，区分哪个 Agent 使用 handoff、哪个使用 agents-as-tools、MCP、structured output，说明各自触发条件。

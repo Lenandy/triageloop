@@ -19,6 +19,7 @@
 | S6 add-web-workbench / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 48 | 32 | 32 | 0 | 100%（32/32） | 0 Critical/High；2 项 Low 已修；真实模型/浏览器冒烟最后统一执行 | `0814e96` |
 | S7 add-agent-evaluation / 2026-12-22 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 28 | 11 | 11 | 0 | 100%（11/11） | 0 Critical/High；3 项 Low/维护项已修；FakeLlm 契约/护栏评测，非真实模型质量 | `8d7075e` |
 | S8 add-readonly-mcp / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 14 | 6 | 6 | 0 | 100%（6/6） | 0 Critical/High；未发现问题 | `68d57b9` |
+| S9 add-openai-agents-supervisor / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 21 | 13 | 13 | 0 | 100%（13/13） | 0 Critical/High；1 项 Low 已修（pin GitHub Action SHA） | 待提交（随 SDK Supervisor 交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -387,3 +388,23 @@ pnpm build            vite build 通过
   - `list_tickets({})` 返回 `Found 6 ticket(s).`；
   - `unlock_account(...)` 返回 `isError=true`、`MCP error -32602: Tool unlock_account not found`，写工具不可通过 MCP 调用。
 - 本轮未读取 `.env`、未调用真实模型、未编造模型输出/成本；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入本次审查或提交，未做修改或删除。
+
+## S9：add-openai-agents-supervisor——OpenAI Agents SDK 外部 Supervisor（2026-12-23）
+
+- **关联变更**：`add-openai-agents-supervisor`
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=21`，其中 `reviewable_count=13`、`excluded_count=8`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档、测试文件与 lockfile 默认排除）
+- **coverage**：`total_files=13`（可审文件口径）、`reviewed_files=13`、`skipped_files=0`、`coverage_rate=100%`（13/13）
+- **规则来源**：`ocr delegate rule --format json` 获取 GitHub Actions 安全规则、TS/JS 代码质量与安全规则、YAML 键拼写、JSON 键拼写、`package.json` 依赖规则
+
+### 发现与处理
+
+- **Low（已修）**：`.github/workflows/ci.yml` 中第三方 action `pnpm/action-setup@v6` 未固定 commit SHA（tag 可变）→ 固定为 `pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1`；`actions/*` 第一方按规则保留 major tag。
+- 其余审查点：无 `any`/`var`/宽松相等/嵌套三元/密钥硬编码；配置错误不包含 key；安全边界只使用 REST 创建/启动与只读 MCP，不调用写/审批；guardrails 拦截绕过审批与密钥泄露；本地 tracing 替换默认 processor、写本地 JSONL 不上云；`package.json` 版本非 latest/*、工具依赖已声明；CI 有 `permissions: contents: read`、`concurrency`、`timeout-minutes`、依赖缓存；YAML/JSON 键名无拼写问题。**0 Critical / High / Medium 遗留**。
+
+### 复验
+
+- `agents/`：`pnpm --dir agents typecheck` 通过；`pnpm --dir agents test` 12 tests passed（node:test + ScriptedModel/fake API，不读 `.env`、不调用真实模型）。
+- 真实 DeepSeek 小规模冒烟：`pnpm --dir agents chat -- --draft "账号被锁了，工号 U1008"` 返回结构化草稿；`--message "帮我查一下工号 U1008 的账号状态，只查询不要执行任何动作"` 触发 handoff → TriageDeskAgent → MCP 只读查询，回复清晰且不执行写操作；未读取/输出 `.env`。
+- `openspec validate add-openai-agents-supervisor --strict`：valid。
+- 本轮未读取 `.env`、未使用云端 tracing；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。
