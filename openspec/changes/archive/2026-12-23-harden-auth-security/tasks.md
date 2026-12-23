@@ -21,4 +21,4 @@
 
 - [x] 4.1 新增 ADR（Token 过期/轮换、限流、CORS/安全头、审计与单实例边界），更新 README 安全/运行说明、`docs/understanding-gates.md` 与本地 `.env.example`
 - [x] 4.2 执行 OCR delegation 审查（`ocr delegate preview/rule`，覆盖全部 reviewable files，人工复核 `*.spec.ts`/Markdown），修复 Critical/High，追加 `docs/ocr-review-log.md` S18 记录与 coverage
-- [ ] 4.3 最终门禁后提交、推送 main、确认 CI 四 job 绿；`openspec archive harden-auth-security -y` 同步主规格并校验；提交归档、tag（预计 `v0.12.0`）并推送；更新外部 HANDOFF
+- [x] 4.3 最终门禁后提交、推送 main、确认 CI 四 job 绿；`openspec archive harden-auth-security -y` 同步主规格并校验；提交归档、tag（预计 `v0.12.0`）并推送；更新外部 HANDOFF
