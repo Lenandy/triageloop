@@ -23,7 +23,7 @@
 | S10 add-llm-transport-retry / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 9 | 2 | 2 | 0 | 100%（2/2） | 0 Critical/High；未发现需要修复的问题 | `057bd3e` |
 | S11 add-sqlite-runtime-locks / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 24 | 12 | 12 | 0 | 100%（12/12） | 0 Critical/High；未发现需要修复的问题 | `84b5bf4` |
 | S12 add-auth-multi-tenant / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 28 | 17 | 17 | 0 | 100%（17/17） | 0 Critical/High；1 项 Low 已修（viewer 对 ticket stream 大小写不敏感判断） | `734d6e0` |
-| S13 add-real-model-eval / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 15 | 7 | 7 | 0 | 100%（7/7） | 0 Critical/High；1 项 Low 已修（`--out` 路径解析嵌套三元）；真实模型 36 条实测完成 | 待提交（随真实模型评测交付） |
+| S13 add-real-model-eval / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 17 | 7 | 7 | 0 | 100%（7/7） | 0 Critical/High；1 项 Low 已修（`--out` 路径解析嵌套三元）；真实模型 36 条实测完成 | `caaf47e` |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 

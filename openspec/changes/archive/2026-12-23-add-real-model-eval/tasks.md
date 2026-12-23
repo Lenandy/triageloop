@@ -20,4 +20,4 @@
 
 - [x] 4.1 更新 README（真实评测命令、结果、模型/prompt/样本/usage/成本与局限）、`evals/golden/README.md`、ADR 0013
 - [x] 4.2 OCR delegation 审查、追加 `docs/ocr-review-log.md` 与 `docs/understanding-gates.md`，更新 HANDOFF
-- [ ] 4.3 提交推送、归档并同步主规格 `real-model-evaluation`、打 tag（如 `v0.7.0`）
+- [x] 4.3 提交推送、归档并同步主规格 `real-model-evaluation`、打 tag（如 `v0.7.0`）
