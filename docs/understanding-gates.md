@@ -17,7 +17,7 @@
 | S6 add-web-workbench / 2026-12-22 | 0（局部模块讲解） | 已补充 S6 局部模块理解 | `0814e96` |
 | S7 add-agent-evaluation / 2026-12-22 | 0（局部模块讲解） | 已补充 S7 局部模块理解 | `8d7075e` |
 | S8 add-readonly-mcp / 2026-12-23 | 0（局部模块讲解） | 已补充 S8 局部模块理解 | `68d57b9` |
-| S9 add-openai-agents-supervisor / 2026-12-23 | 0（局部模块讲解） | 已补充 S9 局部模块理解 | 待提交（随 SDK Supervisor 交付） |
+| S9 add-openai-agents-supervisor / 2026-12-23 | 0（局部模块讲解） | 已补充 S9 局部模块理解 | `30e4756` |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
