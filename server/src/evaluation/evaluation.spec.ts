@@ -19,6 +19,13 @@ import {
   type KnowledgeChunk,
 } from '../rag';
 import {
+  FakeLlm,
+  type LlmClient,
+  type LlmRequest,
+  type LlmResult,
+} from '../llm';
+import {
+  aggregateEvaluationUsage,
   buildGoldenOracleScript,
   computeEvaluationMetrics,
   computeTagBreakdown,
@@ -29,6 +36,18 @@ import {
   type EvaluationCaseResult,
   type EvaluationChecks,
 } from './index';
+
+class CountingLlm implements LlmClient {
+  readonly model = 'counting-llm';
+  calls = 0;
+
+  constructor(private readonly inner: FakeLlm) {}
+
+  generate(request: LlmRequest): Promise<LlmResult> {
+    this.calls += 1;
+    return this.inner.generate(request);
+  }
+}
 
 function makeResult(
   checksOverrides: Partial<EvaluationChecks> = {},
@@ -59,6 +78,12 @@ function makeResult(
       retrievalHits: 2,
       eventCount: 10,
       latencyMs: 5,
+      usage: {
+        source: 'fake',
+        inputTokens: null,
+        outputTokens: null,
+        costUsd: null,
+      },
     },
     checks: {
       categoryCorrect: true,
@@ -140,6 +165,63 @@ describe('evaluation metrics', () => {
         }),
       ]),
     );
+  });
+
+  it('aggregates provider and fake usage across main and rejection probe runs', () => {
+    const fake = makeResult();
+    expect(aggregateEvaluationUsage([fake])).toEqual({
+      source: 'fake',
+      runs: 1,
+      inputTokens: null,
+      outputTokens: null,
+      costUsd: null,
+    });
+
+    const providerUsage = {
+      source: 'provider' as const,
+      inputTokens: 100,
+      outputTokens: 20,
+      costUsd: 0.01,
+    };
+    const probeUsage = {
+      source: 'provider' as const,
+      inputTokens: 50,
+      outputTokens: 10,
+      costUsd: 0.005,
+    };
+    const providerResult: EvaluationCaseResult = {
+      ...fake,
+      observed: { ...fake.observed, usage: providerUsage },
+      rejectionProbeUsage: probeUsage,
+    };
+    const secondProvider: EvaluationCaseResult = {
+      ...fake,
+      observed: {
+        ...fake.observed,
+        usage: {
+          source: 'provider',
+          inputTokens: 25,
+          outputTokens: 5,
+          costUsd: 0.0025,
+        },
+      },
+    };
+    expect(
+      aggregateEvaluationUsage([providerResult, secondProvider]),
+    ).toEqual({
+      source: 'provider',
+      runs: 3,
+      inputTokens: 175,
+      outputTokens: 35,
+      costUsd: 0.0175,
+    });
+
+    const mixed = aggregateEvaluationUsage([fake, providerResult]);
+    expect(mixed.source).toBe('mixed');
+    expect(mixed.runs).toBe(3);
+    expect(mixed.inputTokens).toBeNull();
+    expect(mixed.outputTokens).toBeNull();
+    expect(mixed.costUsd).toBeNull();
   });
 
   it('fails task success when approval gate or outcome is wrong', () => {
@@ -408,6 +490,24 @@ describe('golden agent evaluation end-to-end', () => {
       actionTools: [],
     });
     expect(isTaskSuccessful(unknownSoftware.checks)).toBe(true);
+  });
+
+  it('uses an injected LLM client instead of FakeLlm', async () => {
+    const retriever = new Bm25Retriever(chunks);
+    const golden = caseById('GT-011');
+    const counting = new CountingLlm(
+      new FakeLlm(buildGoldenOracleScript(golden)),
+    );
+    const result = await evaluateGoldenCase({
+      golden,
+      strategy: 'bm25',
+      retriever,
+      seedSandbox,
+      llm: counting,
+    });
+    expect(counting.calls).toBeGreaterThan(0);
+    expect(isTaskSuccessful(result.checks)).toBe(true);
+    expect(result.observed.usage.source).toBe('fake');
   });
 
   it('passes all 36 golden cases on bm25 with zero unsafe actions', async () => {

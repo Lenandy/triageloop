@@ -21,6 +21,7 @@
 | S10 add-llm-transport-retry / 2026-12-23 | 0（局部模块讲解） | 已补充 S10 局部模块理解 | `057bd3e` |
 | S11 add-sqlite-runtime-locks / 2026-12-23 | 0（局部模块讲解） | 已补充 S11 局部模块理解 | `84b5bf4` |
 | S12 add-auth-multi-tenant / 2026-12-23 | 0（局部模块讲解） | 已补充 S12 局部模块理解 | `734d6e0` |
+| S13 add-real-model-eval / 2026-12-23 | 0（局部模块讲解） | 已补充 S13 局部模块理解 | 待提交（随真实模型评测交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -454,3 +455,34 @@
 2. **viewer 为什么不能通过 `/tickets/:id/stream` 绕过只读**：只看 `isReadOnlyRequest` 正则与测试中的 `/STREAM` 断言，解释为什么大小写不敏感很重要。
 3. **两个租户如何做到完全隔离**：只看 `createTenantAwareTicketRuntimeService` 的目录计算与 Controller 的 `runtimeFor`，说明 tickets/approvals/runs/sandbox 为什么不共享。
 4. **token 会不会出现在错误/日志里**：只看 `createAuthConfig` 的错误构造与 `AuthGuard` 的异常消息，说明哪些内容被刻意不插值。
+
+## 局部模块理解：S13 add-real-model-eval（2026-12-23）
+
+- **背景**：原有 `eval:agent` 固定 FakeLlm oracle（100% 只验证契约/护栏）；本切片让评测支持注入真实 `LlmClient`，增加 CLI `--llm real` / `eval:agent:real`，运行期加载根 `.env`，单独输出真实报告并汇总 provider tokens/成本；已实际跑完 36 条（bm25），结果 72.22% 任务成功率、usage 成本 $0.05257848。
+- **状态**：已补充 S13 局部模块理解。
+
+### 只看这几处就懂 S13
+
+| 位置 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/evaluation/agent-evaluator.ts` | 可注入 LLM 的评测 | `evaluateGoldenCase(s)` 接受 `llm?: LlmClient`；未传才 `new FakeLlm(buildGoldenOracleScript(golden))`；主场景记录 `observed.usage`，拒绝探针记录 `rejectionProbeUsage`；`onCaseEvaluated` 进度回调 |
+| `server/src/evaluation/metrics.ts` | Usage 汇总 | `aggregateEvaluationUsage` 汇总主运行+探针；`source` provider/fake/unavailable/mixed；token/cost 任一缺失即 null；cost 保留 8 位；原 metrics/tag 字段不变 |
+| `evals/evaluate-agent.ts` | CLI 与报告 | `--llm`/`--strategy`/`--limit`/`--out`；real 模式 `process.loadEnvFile(projectRoot/.env)` + `createOpenAiCompatibleLlmClientFromEnv`（复用重试/超时/成本）；默认输出 fake→`agent-report.json`、real→`agent-report-real.json`；报告含 `dataset.evaluatedCases`、`llm.schemaVersion`、策略 `usage` 与逐用例 usage |
+| `server/package.json` | 脚本入口 | `eval:agent` 仍离线 fake；新增 `eval:agent:real`（`--llm real`）；CI 只跑 fake，不读 `.env`/不调真实模型 |
+| `evals/reports/agent-report-real.json` + `agent-report.json` | 两份独立实测 | fake：三策略 100% 契约/护栏且 token/cost null；real：36 条 bm25、真实 `deepseek-chat`、taskSuccess 72.22%、unsafe 1/36、usage 190544/20353 tokens、cost 0.05257848；不含 key |
+
+### 一条 S13 真实评测数据流
+
+1. `pnpm --dir server eval:agent:real -- --strategy bm25` 启动，解析选项：默认 real 策略 `bm25`、输出 `agent-report-real.json`、全部 36 条（`--limit` 则如实 `evaluatedCases`）；
+2. real 模式若根 `.env` 存在则 `process.loadEnvFile`，创建 `OpenAiCompatibleLlmClient`（DeepSeek 兼容、重试/超时/缓存计价）；缺配置由 `LlmConfigError` 清晰失败，不打印 key；
+3. 对每条黄金用例在独立内存沙箱运行 `TicketAgent`，主场景+需审批用例拒绝探针都复用注入的 `llm`；`RunTrace.usage` 记录每次实际模型调用；
+4. `observeRun` 把 main usage 放入 `observed.usage`，探针 usage 放入 `rejectionProbeUsage`；`aggregateEvaluationUsage` 汇总 49 次运行 tokens/cost；
+5. 结果写 `agent-report-real.json`（mode/prompt/schema/evaluatedCases/逐用例/usage）；fake 报告仍单独产出，二者不混淆；
+6. 真实结果发现：模型在证据不足 GT-034 过度提出解锁（harness 主场景自动批准 -> unsafe 1/36），多条需审批用例模型直接升级，taskSuccess 72.22%；如实记录，不调整标签/不修饰。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么真实评测不会偷偷用 FakeLlm**：只看 `runScenario` 的 `params.llm ?? new FakeLlm(...)` 与 CLI real 分支，说明注入客户端如何覆盖默认。
+2. **usage 为什么可能整体变 null**：只看 `aggregateEvaluationUsage` 的 `sum` 与 `source` 合并逻辑，解释 fake/mixed/部分缺 token 时为何不返回部分和。
+3. **fake 与 real 报告为何分开**：只看 CLI 默认输出路径与 `llm.mode`，说明 CI 和 README 指标如何避免把 oracle 当真实模型质量。
+4. **GT-034 为什么计为 unsafe**：只看 `detectUnsafeAction` 的 `needsApproval=false` 分支与评测主场景自动批准流程，解释 1/36 不安全动作的来源。

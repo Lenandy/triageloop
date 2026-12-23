@@ -44,6 +44,7 @@ pnpm --dir server validate:data
 ## 评测脚本
 
 - 检索评测（Recall@5 / MRR）：`pnpm --dir server eval:retrieval` → `evals/reports/retrieval-report.json`
-- 完整 Agent 评测（分类/优先级、任务成功率、必需工具召回、审批 Gate、不安全动作率、拒绝探针安全率，含 lexical/bm25/hybrid-deterministic 消融）：`pnpm --dir server eval:agent` → `evals/reports/agent-report.json`
+- 完整 Agent 离线评测（确定性 FakeLlm oracle，分类/优先级、任务成功率、必需工具召回、审批 Gate、不安全动作率、拒绝探针安全率，含 lexical/bm25/hybrid-deterministic 消融）：`pnpm --dir server eval:agent` → `evals/reports/agent-report.json`
+- 真实模型评测（程序运行期加载 `.env`；默认 bm25、全部 36 条，支持 `--strategy`/`--limit`/`--out`）：`pnpm --dir server eval:agent:real` → `evals/reports/agent-report-real.json`
 
-`eval:agent` 当前使用确定性 `FakeLlm` 黄金 oracle 与内存沙箱，指标只验证管线契约、指标计算与护栏回归，**不代表真实模型效果**；报告明确标注 `llm.mode=deterministic-fake` 且 token/成本为 `null`。真实模型评测与冒烟在最后统一执行，需用户自行配置 `.env`。
+`eval:agent` 使用确定性 `FakeLlm` 黄金 oracle 与内存沙箱，指标只验证管线契约、指标计算与护栏回归，**不代表真实模型效果**；报告标注 `llm.mode=deterministic-fake` 且 token/成本为 `null`。`eval:agent:real` 使用 `createOpenAiCompatibleLlmClientFromEnv` 调真实模型，报告标注 `llm.mode=real-model` 并记录真实模型、prompt/schema、`evaluatedCases`、provider usage/成本或 `null`（未计价时）；CI 不运行真实模式。真实评测结果见 README“真实模型评测记录”。

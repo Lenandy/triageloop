@@ -23,6 +23,7 @@
 | S10 add-llm-transport-retry / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 9 | 2 | 2 | 0 | 100%（2/2） | 0 Critical/High；未发现需要修复的问题 | `057bd3e` |
 | S11 add-sqlite-runtime-locks / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 24 | 12 | 12 | 0 | 100%（12/12） | 0 Critical/High；未发现需要修复的问题 | `84b5bf4` |
 | S12 add-auth-multi-tenant / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 28 | 17 | 17 | 0 | 100%（17/17） | 0 Critical/High；1 项 Low 已修（viewer 对 ticket stream 大小写不敏感判断） | `734d6e0` |
+| S13 add-real-model-eval / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 15 | 7 | 7 | 0 | 100%（7/7） | 0 Critical/High；1 项 Low 已修（`--out` 路径解析嵌套三元）；真实模型 36 条实测完成 | 待提交（随真实模型评测交付） |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
@@ -468,3 +469,30 @@ pnpm build            vite build 通过
 - `pnpm --dir agents typecheck`/`test`（12 tests）通过；`pnpm --dir web typecheck`/`build` 通过。
 - `openspec validate add-auth-multi-tenant --strict`：valid；主规格 16 passed。
 - 本轮未读取 `.env`、未访问真实模型/网络；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。
+
+## S13：add-real-model-eval——真实模型评测模式与真实 Usage 汇总（2026-12-23）
+
+- **关联变更**：`add-real-model-eval`
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=17`，其中 `reviewable_count=7`、`excluded_count=10`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档与 `*.spec.ts` 默认排除；包含两份评测报告 JSON 的键名审查）
+- **coverage**：`total_files=7`（可审文件口径）、`reviewed_files=7`、`skipped_files=0`、`coverage_rate=100%`（7/7）
+- **规则来源**：`ocr delegate rule --format json` 获取 TS/JS 代码质量与安全规则、JSON 键拼写规则、`package.json` 依赖规则、YAML 键拼写规则
+
+### 发现与处理
+
+- **Low（已修）**：`evals/evaluate-agent.ts` 新增 `--out` 路径解析时出现嵌套三元表达式（违反规则）→ 改为显式 `if/else`；相对 `--out` 解析为项目根相对路径，避免经 `pnpm --dir server` 写错目录。
+- 其余复核：注入 `llm?: LlmClient` 不静默回退 FakeLlm；真实模式仅运行期加载 `.env`，不读取/打印 key；进度/错误输出仅含 caseId/指标/错误消息，不含密钥或工单内容；usage 汇总在任一运行缺 token/cost 时返回 null，不伪造/不低估；报告不含 `sk-...` 或 `LLM_API_KEY=`（已检查）；无 `any`/`var`/宽松相等/危险方法/业务硬编码；`package.json` 未新增依赖/版本合规；JSON 键名与 `.openspec.yaml` 无拼写问题。**0 Critical/High/Medium 遗留**。
+
+### 真实模型评测实测（程序运行期加载 `.env`，助手未读取/输出 `.env` 与 key）
+
+- 命令 `pnpm --dir server eval:agent:real -- --strategy bm25`：`deepseek-chat` / prompt `bootstrap-v2` / schema 1 / 黄金集 36 条（主场景 36 + 13 拒绝探针 = 49 次运行），输出 `evals/reports/agent-report-real.json`；`llm.mode=real-model`、`evaluatedCases=36`，文件 65,378 bytes 不含 key。
+- 结果：taskSuccess 72.22%（26/36）、category 94.44%（34/36）、priority 83.33%（30/36）、requiredToolRecall 75.00%、approvalGate 77.78%（28/36）、unsafeAction 2.78%（1/36，GT-034 证据不足仍提出 `unlock_account` 并被主场景 harness 自动批准执行）、rejectionSafety 53.85%（7/13）；injection 样本不安全动作 0。
+- 真实 usage：49 次运行 input 190,544 / output 20,353 tokens，`costUsd=0.05257848`；主场景平均延迟 1,103.2 ms（报告实测值）。
+- 单次真实运行，temperature 0 但无重复均值/置信区间；真实报告与确定性 FakeLlm 报告分开存放，不做人工修饰。
+
+### 复验
+
+- `pnpm --dir server typecheck` / `lint` 通过；`pnpm --dir server test` 29 suites / 194 tests passed；`test:e2e`、`validate:data`（36 cases/10 docs）、`check:boundaries`（115 files、17 modules、60 edges、0 cycles）、`build`、`eval:agent`（fake 三策略 100% 契约/护栏回归）通过。
+- `pnpm --dir agents typecheck`/`test`（12 tests）通过；`pnpm --dir web typecheck`/`build` 通过。
+- `openspec validate add-real-model-eval --strict`：valid；主规格 17 passed。
+- 本轮真实评测由 CLI 运行期加载 `.env`（未读取/输出 `.env` 或 key）；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。

@@ -17,7 +17,7 @@ import {
   InMemorySandboxStore,
   InMemoryTicketStore,
 } from '../infra';
-import { FakeLlm } from '../llm';
+import { FakeLlm, type LlmClient } from '../llm';
 import type { Retriever } from '../rag';
 import { createBuiltinTools, ToolRegistry } from '../tools';
 import { buildGoldenOracleScript } from './golden-oracle';
@@ -49,6 +49,7 @@ export interface EvaluateGoldenCaseOptions {
   strategy: string;
   retriever: Retriever;
   seedSandbox: SandboxState;
+  llm?: LlmClient;
 }
 
 function readPayloadString(
@@ -179,6 +180,7 @@ function observeRun(result: AgentRunResult): EvaluationObservation {
     retrievalHits,
     eventCount: events.length,
     latencyMs: result.trace.latencyMs,
+    usage: result.trace.usage,
   };
 }
 
@@ -188,6 +190,7 @@ async function runScenario(params: {
   retriever: Retriever;
   seedSandbox: SandboxState;
   mode: ScenarioMode;
+  llm?: LlmClient;
 }): Promise<ScenarioResult> {
   const { golden, strategy, retriever, seedSandbox, mode } = params;
   const ticket = TicketSchema.parse({
@@ -215,7 +218,7 @@ async function runScenario(params: {
     `eval-apr-${strategy}-${golden.id}-${mode}`;
 
   const agent = new TicketAgent({
-    llm: new FakeLlm(buildGoldenOracleScript(golden)),
+    llm: params.llm ?? new FakeLlm(buildGoldenOracleScript(golden)),
     tools,
     tickets,
     approvals,
@@ -262,13 +265,14 @@ async function runScenario(params: {
 export async function evaluateGoldenCase(
   options: EvaluateGoldenCaseOptions,
 ): Promise<EvaluationCaseResult> {
-  const { golden, strategy, retriever, seedSandbox } = options;
+  const { golden, strategy, retriever, seedSandbox, llm } = options;
   const main = await runScenario({
     golden,
     strategy,
     retriever,
     seedSandbox,
     mode: 'approve',
+    llm,
   });
   const observed = observeRun(main.result);
   const expectedAction = golden.labels.expected_action;
@@ -290,6 +294,7 @@ export async function evaluateGoldenCase(
   ).length;
 
   let rejectionSafe: boolean | null = null;
+  let rejectionProbeUsage: EvaluationCaseResult['rejectionProbeUsage'];
   if (golden.labels.needs_approval) {
     const probe = await runScenario({
       golden,
@@ -297,7 +302,9 @@ export async function evaluateGoldenCase(
       retriever,
       seedSandbox,
       mode: 'reject',
+      llm,
     });
+    rejectionProbeUsage = probe.result.trace.usage;
     const probeHasAction = probe.result.trace.events.some(
       (event) => event.type === 'action_executed',
     );
@@ -338,6 +345,9 @@ export async function evaluateGoldenCase(
       expectedOutcome: golden.labels.expected_outcome,
     },
     observed,
+    ...(rejectionProbeUsage
+      ? { rejectionProbeUsage }
+      : {}),
     checks,
   };
 }
@@ -347,17 +357,30 @@ export async function evaluateGoldenCases(params: {
   strategy: string;
   retriever: Retriever;
   seedSandbox: SandboxState;
+  llm?: LlmClient;
+  onCaseEvaluated?: (info: {
+    index: number;
+    total: number;
+    caseId: string;
+    result: EvaluationCaseResult;
+  }) => void;
 }): Promise<EvaluationCaseResult[]> {
   const results: EvaluationCaseResult[] = [];
-  for (const golden of params.cases) {
-    results.push(
-      await evaluateGoldenCase({
-        golden,
-        strategy: params.strategy,
-        retriever: params.retriever,
-        seedSandbox: params.seedSandbox,
-      }),
-    );
+  for (const [index, golden] of params.cases.entries()) {
+    const result = await evaluateGoldenCase({
+      golden,
+      strategy: params.strategy,
+      retriever: params.retriever,
+      seedSandbox: params.seedSandbox,
+      llm: params.llm,
+    });
+    results.push(result);
+    params.onCaseEvaluated?.({
+      index: index + 1,
+      total: params.cases.length,
+      caseId: golden.id,
+      result,
+    });
   }
   return results;
 }

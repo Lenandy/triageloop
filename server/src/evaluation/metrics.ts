@@ -1,3 +1,5 @@
+import type { TraceUsage } from '../contracts';
+
 export interface EvaluationChecks {
   categoryCorrect: boolean;
   priorityCorrect: boolean;
@@ -24,6 +26,7 @@ export interface EvaluationObservation {
   retrievalHits: number;
   eventCount: number;
   latencyMs: number | null;
+  usage: TraceUsage;
 }
 
 export interface EvaluationCaseResult {
@@ -38,7 +41,57 @@ export interface EvaluationCaseResult {
     expectedOutcome: string;
   };
   observed: EvaluationObservation;
+  rejectionProbeUsage?: TraceUsage;
   checks: EvaluationChecks;
+}
+
+export interface EvaluationUsageSummary {
+  source: TraceUsage['source'] | 'mixed';
+  runs: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  costUsd: number | null;
+}
+
+export function aggregateEvaluationUsage(
+  results: EvaluationCaseResult[],
+): EvaluationUsageSummary {
+  const usages: TraceUsage[] = [];
+  for (const result of results) {
+    usages.push(result.observed.usage);
+    if (result.rejectionProbeUsage) {
+      usages.push(result.rejectionProbeUsage);
+    }
+  }
+  const sources = [...new Set(usages.map((usage) => usage.source))];
+  let source: EvaluationUsageSummary['source'] = 'unavailable';
+  if (sources.length === 1 && sources[0]) {
+    source = sources[0];
+  } else if (sources.length > 1) {
+    source = 'mixed';
+  }
+  const sum = (values: Array<number | null>): number | null => {
+    if (values.length === 0) {
+      return null;
+    }
+    let total = 0;
+    for (const value of values) {
+      if (value === null) {
+        return null;
+      }
+      total += value;
+    }
+    return total;
+  };
+  const costUsd = sum(usages.map((usage) => usage.costUsd));
+  return {
+    source,
+    runs: usages.length,
+    inputTokens: sum(usages.map((usage) => usage.inputTokens)),
+    outputTokens: sum(usages.map((usage) => usage.outputTokens)),
+    costUsd:
+      costUsd === null ? null : Number(costUsd.toFixed(8)),
+  };
 }
 
 export interface EvaluationMetrics {
