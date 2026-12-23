@@ -17,6 +17,7 @@ import {
   resolveTenantRuntime,
   type TicketRuntimeOperations,
 } from '../runtime';
+import { RateLimitGuard } from '../security';
 import { AuthGuard, getRequestTenantId } from './auth.guard';
 import {
   executeRuntimeCall,
@@ -33,7 +34,7 @@ import {
 } from './sse';
 
 @Controller('tickets')
-@UseGuards(AuthGuard)
+@UseGuards(RateLimitGuard, AuthGuard)
 export class TicketsController {
   constructor(
     @Inject(TICKET_RUNTIME_SERVICE)

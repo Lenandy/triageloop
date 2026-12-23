@@ -61,10 +61,10 @@ export class AuthGuard implements CanActivate {
     if (!principal) {
       throw new UnauthorizedException('Missing or invalid API token');
     }
+    req.auth = principal;
     if (principal.role === 'viewer' && !isReadOnlyRequest(req)) {
       throw new ForbiddenException('Viewer role is read-only');
     }
-    req.auth = principal;
     return true;
   }
 }

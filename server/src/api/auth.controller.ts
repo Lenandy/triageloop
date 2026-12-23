@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { AUTH_CONFIG, type AuthConfig } from '../auth';
+import { RateLimitGuard } from '../security';
 import {
   AuthGuard,
   getRequestPrincipal,
@@ -15,7 +16,7 @@ import {
 } from './auth.guard';
 
 @Controller('auth')
-@UseGuards(AuthGuard)
+@UseGuards(RateLimitGuard, AuthGuard)
 export class AuthController {
   constructor(
     @Optional()

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { join } from 'node:path';
 import {
   ApprovalsController,
   AuthController,
@@ -14,7 +15,16 @@ import {
   AUTH_CONFIG,
   createAuthConfig,
 } from './auth';
+import { getDefaultRuntimeDir } from './infra';
 import { TICKET_RUNTIME_SERVICE } from './runtime';
+import {
+  AUDIT_LOG,
+  AuditLog,
+  RateLimitGuard,
+  SECURITY_CONFIG,
+  createSecurityConfig,
+  type SecurityConfig,
+} from './security';
 
 @Module({
   imports: [],
@@ -31,6 +41,24 @@ import { TICKET_RUNTIME_SERVICE } from './runtime';
       provide: AUTH_CONFIG,
       useFactory: () => createAuthConfig(process.env),
     },
+    {
+      provide: SECURITY_CONFIG,
+      useFactory: () =>
+        createSecurityConfig(process.env, {
+          defaultAuditLogPath: join(
+            getDefaultRuntimeDir(),
+            'audit',
+            'audit.jsonl',
+          ),
+        }),
+    },
+    {
+      provide: AUDIT_LOG,
+      inject: [SECURITY_CONFIG],
+      useFactory: (config: SecurityConfig) =>
+        new AuditLog(config.auditLogPath),
+    },
+    RateLimitGuard,
     {
       provide: TICKET_RUNTIME_SERVICE,
       useFactory: () =>

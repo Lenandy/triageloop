@@ -599,3 +599,23 @@ pnpm build            vite build 通过
 - `pnpm --dir agents typecheck`/`test` 通过；`pnpm --dir web typecheck`/`build` 通过（JS 279.43 kB / gzip 84.41 kB）。
 - `openspec validate harden-real-model-decisions --strict`：valid；主规格（归档后）校验见归档记录（当前 21 specs passed）。
 - 用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交；未读取/修改/暴露 `.env`。
+
+## S18：harden-auth-security——Token 过期/轮换、按主体限流、CORS/安全头与关键操作审计（2026-12-23）
+
+- **关联变更**：`harden-auth-security`
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=26`，其中 `reviewable_count=15`、`excluded_count=11`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档与 `*.spec.ts` 默认排除，已人工复核；含 `evals/reports/agent-report.json` JSON 键名与 `.openspec.yaml` 键名审查）
+- **coverage**：`total_files=15`（可审文件口径）、`reviewed_files=15`、`skipped_files=0`、`coverage_rate=100%`（15/15）
+- **reviewable files**：`server/src/auth/auth-config.ts`、`server/src/app.module.ts`、`server/src/main.ts`、`server/src/api/{approvals,auth,runs,tickets}.controller.ts`、`server/src/api/auth.guard.ts`、`server/src/security/{security-config,rate-limit.guard,audit-log,security.middleware,index}.ts`、`evals/reports/agent-report.json`、`openspec/changes/harden-auth-security/.openspec.yaml`
+- **规则来源**：`ocr delegate rule --format json` 获取 TS/JS 代码质量与安全规则、JSON 键拼写规则、YAML 键拼写规则
+
+### 发现与处理
+
+- 未发现 Critical/High/Medium/Low 遗留问题。复核要点：`expiresAt` 严格 ISO 8601 + `Date.parse` 校验，过期与无效 Token 统一 401，同 principal 多 Token 重叠轮换，重复/非法配置抛 `AuthConfigError` 不回显 Token；`RateLimitGuard` 在 `AuthGuard` 之前执行，从 `req.auth` 或已认证 Token 取 principal（本地/无效 Token 退回 IP），超限 429 + `Retry-After`，窗口/桶清理与 `@Optional` 兼容既有直接构造 Controller 测试；`OPTIONS` 与 `/health` 不计入；CORS 精确白名单、拒绝 `*`、不返回 credentials、预检 204；安全响应头覆盖正常/401/403/429/SSE 并移除 `X-Powered-By`；审计仅记录固定字段（无 token/认证头/body/query），401/403/429 优先映射，`AuditLog` 串行 append 捕获全部 IO 异常不抛错，`AuthGuard` 在 403 前设置 principal；`security-config` 错误消息含变量名不含敏感值；`security*.spec.ts` 与 `auth-config.spec.ts`、README/ADR/OpenSpec 文档已人工复核；无 `any`/`var`/宽松相等/嵌套三元/危险方法/密钥拼接；报告 JSON 键名与 `.openspec.yaml` 键名无问题。
+
+### 复验
+
+- `pnpm --dir server typecheck`/`lint`/`test`（32 suites / 219 tests）/`test:e2e`/`validate:data`/`check:boundaries`（122 source files、18 modules、63 module edges、0 cycles）/`build`/`eval:agent`（FakeLlm 三策略 100%，runs=36）通过。
+- `pnpm --dir agents typecheck`/`test`（23 tests）通过；`pnpm --dir web typecheck`/`build` 通过（JS 279.43 kB / gzip 84.41 kB）。
+- `openspec validate harden-auth-security --strict`：valid；主规格（归档后）校验见归档记录。
+- 本地 gitignored `.env.example` 已同步新增安全配置说明（未提交）；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交；未读取/修改/暴露 `.env`。

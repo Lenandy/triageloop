@@ -86,4 +86,86 @@ describe('createAuthConfig', () => {
       }
     }
   });
+
+  it('rejects expired tokens and supports overlapping token rotation', () => {
+    const config = createAuthConfig({
+      TRIAGELOOP_AUTH_TOKENS: JSON.stringify([
+        {
+          token: 'old-token',
+          tenantId: 'acme',
+          userId: 'alice',
+          role: 'agent',
+          expiresAt: '2026-12-23T10:00:00.000Z',
+        },
+        {
+          token: 'new-token',
+          tenantId: 'acme',
+          userId: 'alice',
+          role: 'agent',
+          expiresAt: '2026-12-24T10:00:00.000Z',
+        },
+        {
+          token: 'never-expires',
+          tenantId: 'beta',
+          userId: 'bob',
+          role: 'viewer',
+        },
+      ]),
+    });
+
+    const beforeOldExpiry = Date.parse('2026-12-23T09:59:59.000Z');
+    const atOldExpiry = Date.parse('2026-12-23T10:00:00.000Z');
+    expect(new Set([config.authenticate('old-token', beforeOldExpiry)])).toEqual(
+      new Set([
+        {
+          tenantId: 'acme',
+          userId: 'alice',
+          role: 'agent',
+        },
+      ]),
+    );
+    expect(config.authenticate('new-token', beforeOldExpiry)).toEqual({
+      tenantId: 'acme',
+      userId: 'alice',
+      role: 'agent',
+    });
+    expect(config.authenticate('old-token', atOldExpiry)).toBeUndefined();
+    expect(config.authenticate('new-token', atOldExpiry)).toEqual({
+      tenantId: 'acme',
+      userId: 'alice',
+      role: 'agent',
+    });
+    expect(
+      config.authenticate('never-expires', Date.parse('2099-01-01T00:00:00.000Z')),
+    ).toEqual({
+      tenantId: 'beta',
+      userId: 'bob',
+      role: 'viewer',
+    });
+  });
+
+  it('rejects invalid expiresAt values without exposing token values', () => {
+    for (const expiresAt of ['not-a-date', '2026-13-01T00:00:00Z', '']) {
+      try {
+        createAuthConfig({
+          TRIAGELOOP_AUTH_TOKENS: JSON.stringify([
+            {
+              token: TOKEN,
+              tenantId: 'acme',
+              userId: 'u',
+              role: 'agent',
+              expiresAt,
+            },
+          ]),
+        });
+        throw new Error('expected AuthConfigError');
+      } catch (error) {
+        expect(error).toBeInstanceOf(AuthConfigError);
+        const message = (error as Error).message;
+        expect(message).toContain('TRIAGELOOP_AUTH_TOKENS');
+        expect(message).toContain('expiresAt');
+        expect(message).not.toContain(TOKEN);
+      }
+    }
+  });
 });

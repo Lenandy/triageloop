@@ -16,6 +16,7 @@ import {
   resolveTenantRuntime,
   type TicketRuntimeOperations,
 } from '../runtime';
+import { RateLimitGuard } from '../security';
 import { executeRuntimeCall } from './api-errors';
 import { AuthGuard, getRequestTenantId } from './auth.guard';
 import {
@@ -24,7 +25,7 @@ import {
 } from './dto';
 
 @Controller('approvals')
-@UseGuards(AuthGuard)
+@UseGuards(RateLimitGuard, AuthGuard)
 export class ApprovalsController {
   constructor(
     @Inject(TICKET_RUNTIME_SERVICE)

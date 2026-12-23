@@ -612,3 +612,34 @@
 2. **账号锁定为什么一定能进审批 Gate 而不会直接执行**：只看 `resolve:account_lock_unlock_gate` 合成结果与 `TicketAgent` 的 `AwaitApproval` 流程，说明 `proposedAction.risk=high` 如何被既有 Gate 拦截、拒绝分支为什么不调 LLM。
 3. **`get_device` 负事实如何阻止安装**：只看 `recordDecisionPolicyFacts` 的 `user:<id>` key、`findDeviceFact` 回退与 `install_unverified_device` 守卫，解释按 userId 查询未找到时为何仍能拒绝模型安装。
 4. **哪些情况策略层绝不覆盖**：只看 `hadToolError`/`limitReached` 分支、`forcedResolution` 需要 `firstEvidenceRef`、以及高权限/未登记软件提前返回，说明为什么策略层不是绕过升级的捷径。
+
+## 局部模块理解：S18 harden-auth-security（2026-12-23）
+
+- **背景**：`auth-multi-tenant` 已有可选静态 Token 与租户隔离，但 Token 不会过期/轮换、核心 API 无限流、无 CORS 白名单/安全响应头、关键操作无审计；本切片在保持默认无认证本地模式兼容的前提下补齐部署安全基线，为后续 OAuth/OIDC 与租户管理 UI 铺路。
+- **状态**：已补充 S18 局部模块理解。
+
+### 只看这几处就懂 S18
+
+| 位置 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/auth/auth-config.ts` | Token 过期与重叠轮换 | `expiresAt` 可选、严格 ISO 8601 + `Date.parse` 校验；`authenticate(token, nowMs)` 只接受 `expiresAtMs > nowMs` 或未设置；同 principal 可配置新旧不同 token；重复/非法配置抛 `AuthConfigError` 不回显 token；默认关闭认证兼容 |
+| `server/src/security/security-config.ts` | 安全配置与 fail-fast | `TRIAGELOOP_RATE_LIMIT_MAX`（默认 120）、`TRIAGELOOP_RATE_LIMIT_WINDOW_MS`（默认 60000，≥1000）、`TRIAGELOOP_CORS_ORIGINS`（精确 http(s) origin、默认 localhost/127.0.0.1:5173、拒绝 `*`）、`TRIAGELOOP_AUDIT_LOG_PATH`（默认 `<runtimeDir>/audit/audit.jsonl`）；非法值抛 `SecurityConfigError` |
+| `server/src/security/rate-limit.guard.ts` | 按主体/IP 固定窗口限流 | `@UseGuards(RateLimitGuard, AuthGuard)`：限流先于认证；有有效 token 按 `principal:tenant:user:role`，否则按 `ip:`（本地/无效 token 都限流防暴力）；超限设 `Retry-After` 并 429；每 256 次清理过期桶；无配置时放行以兼容直接构造 Controller 的测试；`/health` 不挂 Guard，OPTIONS 由中间件提前 204 |
+| `server/src/security/security.middleware.ts` + `audit-log.ts` | 安全头/CORS/关键操作审计 | `configureHttpSecurity` 在 `main.ts` 挂载；所有响应（含错误/SSE）设置 nosniff/DENY/no-referrer/CSP/Permissions-Policy/Cross-Origin-Resource-Policy 并移除 `X-Powered-By`；白名单 Origin 返回 ACAO+Vary，预检 204 不含凭据；`finish` 时记录 `ticket.create/run/stream`、`approval.decide`、`run.resume` 与 401/403/429，字段无 token/headers/body/query；`AuditLog` 串行 append JSONL 且吞掉 IO 错误；`AuthGuard` 在 403 前设置 `req.auth` 以审计主体 |
+| `server/src/app.module.ts` + `main.ts` | 装配 | AppModule 提供 `SECURITY_CONFIG`/`AUDIT_LOG`/`RateLimitGuard`；main 在 listen 前调用 `configureHttpSecurity`；无新增依赖、无 API 响应结构变化 |
+| `security*.spec.ts` + `auth-config.spec.ts` | 回归 | 安全配置校验；过期 401/轮换重叠/非法 expiresAt 不泄露 token；安全头（health/401/403/429/SSE）；CORS 白名单/非白名单/`*` 拒绝；按 principal 隔离与 IP 回退、窗口重置、health/OPTIONS 不计入；审计动作字段与不泄露 token/body、写失败仍 200/201/401 |
+
+### 一条 S18 请求安全数据流
+
+1. 请求进入 Express 最前端的 `createSecurityMiddleware`：设置安全响应头、移除 `X-Powered-By`，识别 Origin 设置 CORS/Vary；`OPTIONS` 直接 204 返回（不进入限流/认证）；
+2. 进入 Controller 的 `RateLimitGuard`：从 `req.auth` 或 Bearer/X-API-Key 经 `AuthConfig.authenticate` 解析 principal（未过期才有效），得到限流 key 并计数，超限设置 `Retry-After` 抛 429；
+3. `AuthGuard` 再次认证并设置 `req.auth`，无认证模式使用 `default/local/admin`；viewer 非只读或 ticket stream 抛 403；
+4. Controller 处理业务返回；响应 `finish` 时中间件按状态码优先（401/403/429）或路由动作映射生成审计记录，`AuditLog` 异步追加 JSONL（不阻塞响应、失败不影响业务）；
+5. 任何响应（含错误与 SSE）都带着统一安全响应头；审计记录仅含时间/动作/方法/无 query 路径/状态码/耗时与可得主体，不含 token、认证头、body。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **Token 过期与轮换如何不破坏兼容**：只看 `auth-config.ts` 的 `expiresAt` 校验与 `authenticate` 过滤条件，解释未设置 `expiresAt` 为什么永不过期、过期为何与无效 token 同样 401、同 principal 两枚 token 如何重叠轮换。
+2. **限流为什么先于认证**：只看 `@UseGuards(RateLimitGuard, AuthGuard)` 顺序、`RateLimitGuard.resolveKey` 与 `AuthGuard`，解释认证启用时如何按 principal 限流、无效 token 为何按 IP 计、本地模式为什么也限流。
+3. **CORS 与安全头覆盖错误/SSE**：只看 `configureHttpSecurity` 挂载位置与中间件设置头/预检分支，解释为什么 401/429/SSE 也带安全头，以及非白名单/`*` 配置分别如何处理。
+4. **审计为什么不泄露密钥又不拖垮业务**：只看 `resolveAuditAction`、`AuditLog.record` 队列与 `res.on('finish')`，解释记录哪些动作/字段、为什么不记 body/query/token、写文件失败为什么不影响原响应。

@@ -26,11 +26,25 @@ export class AuthConfigError extends Error {
   }
 }
 
+const ISO_TIMESTAMP_PATTERN =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
 const AuthTokenEntrySchema = z.object({
   token: z.string().min(1),
   tenantId: z.string().regex(TENANT_ID_PATTERN),
   userId: z.string().min(1),
   role: z.enum(['admin', 'agent', 'viewer']),
+  expiresAt: z
+    .string()
+    .refine(
+      (value) =>
+        ISO_TIMESTAMP_PATTERN.test(value) &&
+        !Number.isNaN(Date.parse(value)),
+      {
+        message: 'expiresAt must be a valid ISO 8601 timestamp',
+      },
+    )
+    .optional(),
 });
 
 const AuthTokenEntriesSchema = z.array(AuthTokenEntrySchema);
@@ -40,6 +54,7 @@ export type AuthTokenEntry = z.infer<typeof AuthTokenEntrySchema>;
 interface StoredAuthTokenEntry {
   digest: Buffer;
   principal: AuthPrincipal;
+  expiresAtMs?: number;
 }
 
 function digestToken(token: string): Buffer {
@@ -58,11 +73,17 @@ export class AuthConfig {
         userId: entry.userId,
         role: entry.role,
       },
+      ...(entry.expiresAt !== undefined
+        ? { expiresAtMs: Date.parse(entry.expiresAt) }
+        : {}),
     }));
     this.enabled = this.entries.length > 0;
   }
 
-  authenticate(token: string): AuthPrincipal | undefined {
+  authenticate(
+    token: string,
+    nowMs: number = Date.now(),
+  ): AuthPrincipal | undefined {
     if (!token || this.entries.length === 0) {
       return undefined;
     }
@@ -71,7 +92,8 @@ export class AuthConfig {
     for (const entry of this.entries) {
       if (
         entry.digest.length === candidate.length &&
-        timingSafeEqual(entry.digest, candidate)
+        timingSafeEqual(entry.digest, candidate) &&
+        (entry.expiresAtMs === undefined || entry.expiresAtMs > nowMs)
       ) {
         matched = entry;
       }

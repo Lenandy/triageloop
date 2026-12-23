@@ -306,20 +306,25 @@ curl -N -X POST http://127.0.0.1:3100/api/agents/chat/stream \
 默认**关闭认证**（本地演示/测试无需 token，使用默认 principal `default/local/admin`）。共享环境请设置 `TRIAGELOOP_AUTH_TOKENS`（JSON 数组）并重启服务：
 
 ```bash
-# .env 示例（令牌请自行生成并妥善保管，不要提交）
-TRIAGELOOP_AUTH_TOKENS=[{"token":"<acme-agent-token>","tenantId":"acme","userId":"alice","role":"agent"},{"token":"<acme-viewer-token>","tenantId":"acme","userId":"carol","role":"viewer"}]
+# .env 示例（令牌请自行生成并妥善保管，不要提交；expiresAt 可选，ISO 8601）
+TRIAGELOOP_AUTH_TOKENS=[{"token":"<acme-agent-token>","tenantId":"acme","userId":"alice","role":"agent","expiresAt":"2026-12-24T00:00:00Z"},{"token":"<acme-agent-new-token>","tenantId":"acme","userId":"alice","role":"agent","expiresAt":"2027-01-24T00:00:00Z"},{"token":"<acme-viewer-token>","tenantId":"acme","userId":"carol","role":"viewer"}]
 
 # 调用示例
 curl -H "Authorization: Bearer <acme-agent-token>" http://localhost:3000/tickets
 curl -H "X-API-Key: <acme-viewer-token>" http://localhost:3000/tickets
 ```
 
-- **受保护接口**：`/tickets*`、`/approvals*`、`/runs*` 需要 `Authorization: Bearer <token>` 或 `X-API-Key: <token>`；缺失/无效返回 401；`GET /health` 保持公开。`GET /tickets/:id/stream` 会启动运行，按写操作处理。
-- **角色**：`viewer` 只读（非 GET/HEAD 与 ticket stream 返回 403）；`agent`/`admin` 允许现有全部操作。token 以 SHA-256 摘要 + `timingSafeEqual` 比较，不在响应/错误/日志中回显；非法配置在启动时抛 `AuthConfigError`（不包含 token）。
+- **受保护接口**：`/tickets*`、`/approvals*`、`/runs*` 需要 `Authorization: Bearer <token>` 或 `X-API-Key: <token>`；缺失/无效/已过期返回 401；`GET /health` 保持公开。`GET /tickets/:id/stream` 会启动运行，按写操作处理。
+- **Token 过期与轮换**：条目可选 `expiresAt`（ISO 8601 带时区/`Z`），到期后认证返回 401；同一 principal 可配置新旧多个不同 token，旧 token 设临期 `expiresAt` 实现重启加载后的重叠轮换；未设置 `expiresAt` 兼容永不过期。非法配置（含非法 `expiresAt`/重复 token）启动时抛 `AuthConfigError` 且消息不回显 token 值。
+- **角色**：`viewer` 只读（非 GET/HEAD 与 ticket stream 返回 403）；`agent`/`admin` 允许现有全部操作。token 以 SHA-256 摘要 + `timingSafeEqual` 比较，不在响应/错误/日志中回显。
+- **API 安全基线**（`server/src/security/`，默认值适合本地开发，均可选环境变量）：
+  - **限流**：`/tickets*`、`/approvals*`、`/runs*`、`/auth/me` 固定窗口限流；认证启用按 `tenantId+userId+role`，本地模式/无效 token 按 IP；默认 `TRIAGELOOP_RATE_LIMIT_MAX=120`、`TRIAGELOOP_RATE_LIMIT_WINDOW_MS=60000`（窗口 ≥ 1000）；超限返回 429 + `Retry-After`；`GET /health` 与 CORS 预检不计入。单实例内存态，不跨实例共享。
+  - **CORS 与安全响应头**：`TRIAGELOOP_CORS_ORIGINS` 逗号分隔精确 `http(s)` 来源，默认 `http://localhost:5173,http://127.0.0.1:5173`，拒绝 `*`，不启用 `Access-Control-Allow-Credentials`；白名单预检返回 204。所有响应（含错误/SSE）设置 `X-Content-Type-Options`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`、CSP、`Permissions-Policy`、`Cross-Origin-Resource-Policy: same-site` 并移除 `X-Powered-By`。
+  - **关键操作审计**：工单创建/运行/流式订阅、审批决定、运行恢复及 401/403/429 以 JSONL 追加到 `TRIAGELOOP_AUDIT_LOG_PATH`（留空默认 `<runtimeDir>/audit/audit.jsonl`），记录时间/动作/方法/路径/状态码/耗时与可得的主体信息，不记录 token、认证头、请求体或 query；写入失败不影响业务响应。单实例本地文件，需自行做日志轮转。
 - **租户隔离**：默认租户使用 base `runtimeDir`；其他合法 `tenantId`（`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`）使用 `<runtimeDir>/tenants/<tenantId>` 独立目录（JSON 文件或 SQLite DB 全部隔离），首次访问自动 seed 初始化；跨租户访问工单/审批/运行均为 404。
 - **重置**：`resetRuntimeData` 同时重置 base 与已有 `tenants/*` 目录（默认保留 runs，`--all` 清空）。
 - **Agents SDK Supervisor**：启用认证后可在 `.env` 设置 `TRIAGELOOP_API_TOKEN=<token>`，`agents/` 的 REST 工具会带 `Authorization: Bearer`。
-- **限制**：无 OAuth/OIDC/JWT 登录、无租户管理 API/细粒度 RBAC/限流；MCP stdio 仍为本地只读进程，不走 HTTP 认证。详见 `docs/adr/0012-auth-multi-tenant.md`。
+- **限制**：无 OAuth/OIDC/JWT 登录、无租户管理 API/细粒度 RBAC、无自动 Token 签发/撤销 API；限流/审计为单实例本地语义；MCP stdio 仍为本地只读进程，不走 HTTP 认证。详见 `docs/adr/0012-auth-multi-tenant.md` 与 `docs/adr/0018-auth-security-hardening.md`。
 - **Web Token 登录界面**：工作台启动先调用 `GET /auth/me`；认证关闭时直接进入本地模式（右上角“本地模式”徽章）；启用认证时未登录显示 Token 登录界面，输入 Core API Token 校验成功保存到 `sessionStorage` 后进入，右上角显示 `tenantId / userId / role` 与“退出”。所有核心 REST 与核心工单 SSE（已从 EventSource 改为 fetch 流）都自动带 `Authorization: Bearer`；任意 401 会清空登录态并提示重新输入 Token。Supervisor 面板另有独立的可选 `AGENTS_HTTP_TOKEN` 输入（同样存 `sessionStorage`，用于 `/api/agents` SSE/审批），与 Core Token 分开。详见 `docs/adr/0016-auth-ui.md`。
 
 ## SQLite 运行期存储与并发锁（可选）
