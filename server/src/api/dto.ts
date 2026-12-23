@@ -23,6 +23,18 @@ export type DecideApprovalBody = z.infer<
   typeof DecideApprovalBodySchema
 >;
 
+export const CreateTenantBodySchema = z.object({
+  tenantId: z.string().min(1),
+});
+
+export type CreateTenantBody = z.infer<typeof CreateTenantBodySchema>;
+
+export const ResetTenantBodySchema = z.object({
+  includeRuns: z.boolean().optional(),
+});
+
+export type ResetTenantBody = z.infer<typeof ResetTenantBodySchema>;
+
 export function parseBodyWithSchema<T>(
   schema: z.ZodType<T>,
   raw: unknown,

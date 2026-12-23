@@ -8,6 +8,7 @@ import { TicketCreateForm } from './components/TicketCreateForm';
 import { TicketList } from './components/TicketList';
 import { TicketPanel } from './components/TicketPanel';
 import { SupervisorChat } from './components/SupervisorChat';
+import { TenantManagementPanel } from './components/TenantManagementPanel';
 import {
   ApiError,
   fetchAuthMe,
@@ -102,6 +103,7 @@ export function App() {
   const [authEnabled, setAuthEnabled] = useState(false);
   const [principal, setPrincipal] = useState<AuthPrincipal | null>(null);
   const [loginNotice, setLoginNotice] = useState<string | null>(null);
+  const [showTenantManager, setShowTenantManager] = useState(false);
 
   const [health, setHealth] = useState<HealthState>('checking');
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -381,6 +383,7 @@ export function App() {
       resetBusinessState();
       setPrincipal(null);
       setAuthEnabled(false);
+      setShowTenantManager(false);
       setLoginNotice('登录已失效，请重新输入 Token');
       setAuthStatus('login');
     };
@@ -399,6 +402,7 @@ export function App() {
     (me: AuthMeResponse) => {
       setAuthEnabled(me.authEnabled);
       setPrincipal(me.principal);
+      setShowTenantManager(false);
       setLoginNotice(null);
       resetBusinessState();
       setAuthStatus('ready');
@@ -413,6 +417,7 @@ export function App() {
     clearStoredSelection();
     resetBusinessState();
     setPrincipal(null);
+    setShowTenantManager(false);
     setAuthEnabled(false);
     setLoginNotice(null);
     setAuthStatus('login');
@@ -530,6 +535,15 @@ export function App() {
             >
               检查连接
             </button>
+            {principal?.role === 'admin' ? (
+              <button
+                type="button"
+                onClick={() => setShowTenantManager((value) => !value)}
+                className="rounded-md border border-slate-200 px-2 py-1 text-slate-600 transition hover:bg-slate-50"
+              >
+                {showTenantManager ? '关闭租户管理' : '租户管理'}
+              </button>
+            ) : null}
             <AuthBadge
               authEnabled={authEnabled}
               principal={principal}
@@ -538,6 +552,14 @@ export function App() {
           </div>
         </div>
       </header>
+
+      {showTenantManager ? (
+        <div className="mx-auto max-w-7xl px-4 pt-4">
+          <TenantManagementPanel
+            onClose={() => setShowTenantManager(false)}
+          />
+        </div>
+      ) : null}
 
       <main className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 py-4 lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="space-y-4">

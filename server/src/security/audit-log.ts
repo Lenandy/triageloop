@@ -9,6 +9,8 @@ export type AuditAction =
   | 'ticket.stream'
   | 'approval.decide'
   | 'run.resume'
+  | 'tenant.create'
+  | 'tenant.reset'
   | 'auth.failure'
   | 'auth.forbidden'
   | 'rate.limited';

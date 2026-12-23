@@ -639,3 +639,23 @@ pnpm build            vite build 通过
 - `pnpm --dir agents typecheck`/`test`（23 tests）通过；`pnpm --dir web typecheck`/`build` 通过（JS 280.04 kB / gzip 84.58 kB）。
 - `openspec validate add-oidc-login --strict`：valid；主规格（归档后）校验见归档记录。
 - 本地 gitignored `.env.example` 已同步 OIDC 可选配置说明（未提交）；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交；未读取/修改/暴露 `.env`。
+
+## S20：add-tenant-management-ui——平台管理员租户管理 API 与 Web 面板（2026-12-23）
+
+- **关联变更**：`add-tenant-management-ui`
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=27`，其中 `reviewable_count=17`、`excluded_count=10`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档与 `*.spec.ts` 默认排除，已人工复核；含 `evals/reports/agent-report.json` JSON 键名与 `.openspec.yaml` 键名审查）
+- **coverage**：`total_files=17`（可审文件口径）、`reviewed_files=17`、`skipped_files=0`、`coverage_rate=100%`（17/17）
+- **reviewable files**：`server/src/tenants/{tenant-admin-config,tenant-management-service,index}.ts`、`server/src/api/{tenants.controller,dto,index}.ts`、`server/src/app.module.ts`、`server/src/auth/auth-config.ts`、`server/src/infra/reset-runtime.ts`、`server/src/runtime/tenant-runtime-registry.ts`、`server/src/security/{audit-log,security.middleware}.ts`、`web/src/{lib/api.ts,App.tsx,components/TenantManagementPanel.tsx}`、`evals/reports/agent-report.json`、`openspec/changes/add-tenant-management-ui/.openspec.yaml`
+- **规则来源**：`ocr delegate rule --format json` 获取 TS/JS/TSX 代码质量与安全规则、JSON 键拼写规则、YAML 键拼写规则
+
+### 发现与处理
+
+- 未发现 Critical/High/Medium/Low 遗留问题。复核要点：`createTenantAdminConfig` 严格解析 `tenantId:userId`、重复去重、非法格式抛 `TenantAdminConfigError` 且不含其他 env 值；`isPlatformAdmin` 要求 `admin` 角色，认证关闭仅 `default/local`，认证启用要求名单匹配；`TenantManagementService` 仅汇总 default/目录/静态配置/当前租户摘要，只有 initialized 才读 `ticketCount`，不返回其他租户工单内容；create 通过 `forTenant` 首次 seed、已有数据不覆盖；reset 只重置单个 tenantDir（`resetRuntimeDataOnly` 不扫描子租户）、默认保留 runs/traces 且 `includeRuns` 清空目标 traces、失败不影响其他租户；`TenantRuntimeRegistry.resetTenant` 删缓存→重置→工厂重建并更新 defaultRuntime、失败恢复旧缓存；`TenantsController` 有 `RateLimitGuard`/`AuthGuard`、Zod body 校验、403/401/400/503 映射且不泄露内部路径；审计中间件新增 `tenant.create`/`tenant.reset` 路由映射且不记 body/token；`AuthConfig.tenantIds()` 无副作用；Web 面板仅在 admin 角色显示入口、403/400 中文提示、创建/重置后刷新、不打印 token、不改变既有 SSE/工单逻辑；`*.spec.ts` 与 README/ADR/OpenSpec 文档已人工复核；无 `any`/`var`/宽松相等/嵌套三元/危险方法/密钥拼接；报告 JSON 与 `.openspec.yaml` 键名无问题。
+
+### 复验
+
+- `pnpm --dir server typecheck`/`lint`/`test`（38 suites / 248 tests）/`test:e2e`/`validate:data`/`check:boundaries`（131 source files、19 modules、68 module edges、0 cycles）/`build`/`eval:agent`（FakeLlm 三策略 100%，runs=36）通过。
+- `pnpm --dir agents typecheck`/`test`（23 tests）通过；`pnpm --dir web typecheck`/`build` 通过（JS 284.96 kB / gzip 85.53 kB）。
+- `openspec validate add-tenant-management-ui --strict`：valid；主规格（归档后）校验见归档记录。
+- 本地 gitignored `.env.example` 已同步 `TRIAGELOOP_PLATFORM_ADMINS` 说明（未提交）；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交；未读取/修改/暴露 `.env`。

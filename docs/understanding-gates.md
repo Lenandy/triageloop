@@ -676,3 +676,34 @@
 2. **state Cookie 与一次性 state 如何防登录 CSRF**：只看 `startLogin`/`completeLogin` 与 `OidcPendingStore.consume`，解释为什么 query state 必须与 HttpOnly Cookie 一致、为什么重复回调返回 400。
 3. **OIDC 会话如何与静态 Token 共存**：只看 `AuthGuard.canActivate` 与 `AuthController.getMe`，解释静态 token 优先、Cookie 兜底、两者都无效 401、都未启用时本地模式。
 4. **为什么角色默认是最低权限**：只看 `mapOidcClaimsToPrincipal`，解释缺失/未知角色、数组角色与非法租户 claim 的映射结果及其安全意义。
+
+## 局部模块理解：S20 add-tenant-management-ui（2026-12-23）
+
+- **背景**：租户运行期已按目录隔离，但缺少受控的租户列表、初始化与重置入口；本切片增加平台管理员策略、租户管理 API、单租户重置缓存刷新、审计动作与 Web 管理面板，保持现有租户隔离和认证兼容。
+- **状态**：已补充 S20 局部模块理解。
+
+### 只看这几处就懂 S20
+
+| 位置 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/tenants/tenant-admin-config.ts` | 平台管理员策略 | `TRIAGELOOP_PLATFORM_ADMINS` 逗号分隔严格 `tenantId:userId`；角色必须 `admin`；认证关闭仅 `default/local` 允许；认证启用需在名单；非法格式 `TenantAdminConfigError` 含变量名不含其他值 |
+| `server/src/tenants/tenant-management-service.ts` | 租户摘要/创建/重置 | 已知租户=default+当前租户+`AuthConfig.tenantIds()`+`<runtimeDir>/tenants/*`；摘要 `tenantId/isDefault/isCurrent/initialized/storageKind/ticketCount`（未初始化 ticketCount=0，不返回别人工单内容）；create 走 `forTenant` 幂等 seed；reset 仅重置目标 tenantDir 并通过 `runtime.resetTenant` 重建缓存；`assertPlatformAdmin` |
+| `server/src/infra/reset-runtime.ts` + `runtime/tenant-runtime-registry.ts` + `auth/auth-config.ts` | 核心辅助 | `resetRuntimeDataOnly` 只重置一个运行期目录不扫描子租户；`TenantRuntimeRegistry.resetTenant(tenantId, resetFn)` 删缓存→重置→工厂重建并更新 defaultRuntime；`AuthConfig.tenantIds()` 提供静态配置租户 |
+| `server/src/api/tenants.controller.ts` + `app.module.ts` | 受控 API 与装配 | `@UseGuards(RateLimitGuard, AuthGuard)`；`GET /tenants`、`POST /tenants`（Zod tenantId）、`POST /tenants/:tenantId/reset`（includeRuns）；403 非平台管理员/401 未认证/400 非法 tenantId/503 未配置；AppModule 提供 admin config/service/controller |
+| `server/src/security/security.middleware.ts` + `audit-log.ts` | 审计扩展 | `AuditAction` 加 `tenant.create`/`tenant.reset`；`POST /tenants` 与 `POST /tenants/:id/reset` 路由映射；不记录 body/token；401/403/429 仍优先 |
+| `web/src/lib/api.ts` + `TenantManagementPanel.tsx` + `App.tsx` | Web 管理面板 | 新增 list/create/reset API；admin 身份显示“租户管理”按钮，面板展示摘要、初始化表单、重置按钮+includeRuns 复选框、403/400 中文提示；登录成功/退出/401 关闭面板，不打印 token |
+
+### 一条 S20 租户管理数据流
+
+1. Web `App` 根据 `principal.role === 'admin'` 显示“租户管理”按钮；打开 `TenantManagementPanel` 调 `GET /tenants`；
+2. 后端 `AuthGuard` 认证（静态 Token/OIDC Cookie/本地模式）+ `RateLimitGuard` 限流；`TenantsController` 计算 `authEnabled`（静态或 OIDC 启用）并调用 `TenantManagementService.assertPlatformAdmin`，非平台管理员返回 403；
+3. `listTenants` 汇总 default/当前/静态配置/目录租户，只有 initialized 的租户才读取 `ticketCount`，不会读出其他租户工单内容；
+4. 创建租户 → `assertValidTenantId` → `forTenant` 首次 seed / 已有数据保留（幂等）→ 返回摘要；重置 → `resetRuntimeDataOnly` 只重置目标 tenantDir（`includeRuns` 决定是否删 traces/runs）→ `TenantRuntimeRegistry.resetTenant` 重建缓存 → 返回新摘要；
+5. 响应 `finish` 审计中间件按路由记录 `tenant.create`/`tenant.reset` 与主体信息，不记录 body/token；Web 成功后刷新列表。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么租户管理必须有平台管理员策略**：只看 `tenant-admin-config.ts` 与 `TenantsController.run`，解释本地模式、认证模式、角色与名单的组合如何决定 200/403/401。
+2. **创建租户为什么幂等且不覆盖数据**：只看 `TenantManagementService.createTenant` 与 `app-runtime` 的 `createRuntimeForTenant`，说明首次 seed 与已有 `tickets.json` 分支的差别。
+3. **重置一个租户为什么不波及其他租户**：只看 `resetRuntimeDataOnly`、`resetTenant` 缓存重建与 `TenantManagementService.resetTenant` 的 tenantDir 计算，解释默认租户 vs 子租户目录与 includeRuns 的作用。
+4. **摘要为什么安全**：只看 `summarize` 与 `knownTenantIds`，解释列表为何只返回 ticketCount 而不暴露其他租户工单内容，以及未初始化租户为何为 0。

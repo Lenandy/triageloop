@@ -187,6 +187,36 @@ export async function logoutSession(): Promise<void> {
   }
 }
 
+export interface TenantSummary {
+  tenantId: string;
+  isDefault: boolean;
+  isCurrent: boolean;
+  initialized: boolean;
+  storageKind: 'json' | 'sqlite';
+  ticketCount: number;
+}
+
+export function listTenants(): Promise<TenantSummary[]> {
+  return requestJson<TenantSummary[]>('/tenants');
+}
+
+export function createTenant(tenantId: string): Promise<TenantSummary> {
+  return requestJson<TenantSummary>('/tenants', {
+    method: 'POST',
+    body: JSON.stringify({ tenantId }),
+  });
+}
+
+export function resetTenant(
+  tenantId: string,
+  includeRuns: boolean,
+): Promise<TenantSummary> {
+  return requestJson<TenantSummary>(`/tenants/${segment(tenantId)}/reset`, {
+    method: 'POST',
+    body: JSON.stringify({ includeRuns }),
+  });
+}
+
 export function getTicket(id: string): Promise<Ticket> {
   return requestJson<Ticket>(`/tickets/${segment(id)}`);
 }

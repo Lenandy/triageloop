@@ -5,6 +5,7 @@ import {
   AuthController,
   OidcController,
   RunsController,
+  TenantsController,
   TicketsController,
 } from './api';
 import { AppController } from './app.controller';
@@ -25,8 +26,19 @@ import {
   createOidcConfig,
   type OidcConfig,
 } from './auth';
-import { getDefaultRuntimeDir } from './infra';
+import {
+  getDefaultRuntimeDir,
+  getDefaultSeedDir,
+  resolveRuntimeStoreKind,
+} from './infra';
 import { TICKET_RUNTIME_SERVICE } from './runtime';
+import {
+  TENANT_ADMIN_CONFIG,
+  TENANT_MANAGEMENT_SERVICE,
+  TenantManagementService,
+  createTenantAdminConfig,
+  type TenantAdminConfig,
+} from './tenants';
 import {
   AUDIT_LOG,
   AuditLog,
@@ -45,6 +57,7 @@ import {
     TicketsController,
     ApprovalsController,
     RunsController,
+    TenantsController,
   ],
   providers: [
     AppService,
@@ -92,10 +105,33 @@ import {
     },
     RateLimitGuard,
     {
+      provide: TENANT_ADMIN_CONFIG,
+      useFactory: () => createTenantAdminConfig(process.env),
+    },
+    {
       provide: TICKET_RUNTIME_SERVICE,
       useFactory: () =>
         createTenantAwareTicketRuntimeService({
           allowUnconfiguredLlm: true,
+        }),
+    },
+    {
+      provide: TENANT_MANAGEMENT_SERVICE,
+      inject: [TICKET_RUNTIME_SERVICE, TENANT_ADMIN_CONFIG, AUTH_CONFIG],
+      useFactory: (
+        runtime: Awaited<
+          ReturnType<typeof createTenantAwareTicketRuntimeService>
+        >,
+        adminConfig: TenantAdminConfig,
+        authConfig: Awaited<ReturnType<typeof createAuthConfig>>,
+      ) =>
+        new TenantManagementService({
+          runtime,
+          adminConfig,
+          authConfig,
+          runtimeDir: getDefaultRuntimeDir(),
+          seedDir: getDefaultSeedDir(),
+          storageKind: resolveRuntimeStoreKind(process.env),
         }),
     },
   ],

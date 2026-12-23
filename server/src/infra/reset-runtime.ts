@@ -29,6 +29,12 @@ export async function resetRuntimeData(
   return resetRuntimeDataInternal(options, true);
 }
 
+export async function resetRuntimeDataOnly(
+  options: ResetRuntimeOptions,
+): Promise<ResetRuntimeResult> {
+  return resetRuntimeDataInternal(options, false);
+}
+
 async function resetRuntimeDataInternal(
   options: ResetRuntimeOptions,
   includeTenants: boolean,

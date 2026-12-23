@@ -100,6 +100,10 @@ export class AuthConfig {
     }
     return matched ? { ...matched.principal } : undefined;
   }
+
+  tenantIds(): string[] {
+    return [...new Set(this.entries.map((entry) => entry.principal.tenantId))].sort();
+  }
 }
 
 export function createAuthConfig(

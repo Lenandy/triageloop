@@ -35,7 +35,7 @@ export interface TenantRuntimeRegistryOptions {
 
 export class TenantRuntimeRegistry implements TicketRuntimeOperations {
   private readonly defaultTenantId: string;
-  private readonly defaultRuntime: TicketRuntimeOperations;
+  private defaultRuntime: TicketRuntimeOperations;
   private readonly createRuntime: TenantRuntimeFactory;
   private readonly runtimes = new Map<
     string,
@@ -66,6 +66,31 @@ export class TenantRuntimeRegistry implements TicketRuntimeOperations {
     });
     this.runtimes.set(normalized, created);
     return created;
+  }
+
+  async resetTenant(
+    tenantId: string,
+    reset: (normalizedTenantId: string) => Promise<void>,
+  ): Promise<TicketRuntimeOperations> {
+    const normalized = assertValidTenantId(tenantId);
+    const previous = this.runtimes.get(normalized);
+    this.runtimes.delete(normalized);
+    try {
+      await reset(normalized);
+      const created = this.createRuntime(normalized);
+      this.runtimes.set(normalized, created);
+      const runtime = await created;
+      if (normalized === this.defaultTenantId) {
+        this.defaultRuntime = runtime;
+      }
+      return runtime;
+    } catch (error) {
+      this.runtimes.delete(normalized);
+      if (previous) {
+        this.runtimes.set(normalized, previous);
+      }
+      throw error;
+    }
   }
 
   private defaultService(): Promise<TicketRuntimeOperations> {

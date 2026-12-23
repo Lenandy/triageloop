@@ -37,6 +37,12 @@ function routeAction(method: string, path: string): AuditAction | undefined {
   if (upper === 'POST' && /^\/runs\/[^/]+\/resume\/?$/.test(path)) {
     return 'run.resume';
   }
+  if (upper === 'POST' && /^\/tenants\/?$/.test(path)) {
+    return 'tenant.create';
+  }
+  if (upper === 'POST' && /^\/tenants\/[^/]+\/reset\/?$/.test(path)) {
+    return 'tenant.reset';
+  }
   return undefined;
 }
 
