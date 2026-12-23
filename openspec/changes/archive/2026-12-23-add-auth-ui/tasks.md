@@ -17,4 +17,4 @@
 - [x] 3.1 门禁：server typecheck/lint/test/e2e/validate:data/check:boundaries/build/eval:agent、agents typecheck/test、web typecheck/build、openspec validate
 - [x] 3.2 README 认证章节更新（Web 登录/退出/401/两个 token）、ADR 0016
 - [x] 3.3 OCR 审查、追加 OCR 日志/理解关/HANDOFF
-- [ ] 3.4 提交推送、归档同步主规格 `auth-ui`、tag `v0.10.0`
+- [x] 3.4 提交推送、归档同步主规格 `auth-ui`、tag `v0.10.0`

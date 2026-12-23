@@ -26,7 +26,7 @@
 | S13 add-real-model-eval / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 17 | 7 | 7 | 0 | 100%（7/7） | 0 Critical/High；1 项 Low 已修（`--out` 路径解析嵌套三元）；真实模型 36 条实测完成 | `caaf47e` |
 | S14 add-agents-http-sse / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 18 | 11 | 11 | 0 | 100%（11/11） | 0 Critical/High；2 项 Low 已修（错误状态被 finally 覆盖、断开后中止运行）；真实 DeepSeek SSE 冒烟通过 | `acff737` |
 | S15 improve-real-model-quality / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 16 | 9 | 9 | 0 | 100%（9/9） | 0 Critical/High；分支评测/metrics/prompt v3 真实复跑完成 | `fe8124a` |
-| S16 add-auth-ui / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 21 | 14 | 14 | 0 | 100%（14/14） | 0 Critical/High；前端由 Kimi K3.2 Flash 实现并复审通过 | 待提交（随 Web 认证 UI 交付） |
+| S16 add-auth-ui / 2026-12-23 | delegation / workspace（排除 `docs/understand/**`、`.ua/**`） | 21 | 14 | 14 | 0 | 100%（14/14） | 0 Critical/High；前端由 Kimi K3.2 Flash 实现并复审通过 | `7135c4e` |
 
 ## S1：沙箱数据 + 确定性工具 + FakeLlm 骨架（2026-12-17）
 
