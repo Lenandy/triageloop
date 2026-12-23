@@ -22,4 +22,4 @@
 - [x] 4.1 README“认证与多租户（可选）”章节 + ADR 0012
 - [x] 4.2 全量门禁（含 `openspec validate add-auth-multi-tenant --strict`、web/agents 不回归）
 - [x] 4.3 OCR delegation 审查、追加 `docs/ocr-review-log.md` 与 `docs/understanding-gates.md`，更新 HANDOFF
-- [ ] 4.4 提交推送、归档并同步主规格 `auth-multi-tenant`、打 tag（如 `v0.6.0`）
+- [x] 4.4 提交推送、归档并同步主规格 `auth-multi-tenant`、打 tag（如 `v0.6.0`）
