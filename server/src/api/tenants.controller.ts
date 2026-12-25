@@ -28,7 +28,6 @@ import {
   TenantAdminForbiddenError,
   type TenantManagementService,
 } from '../tenants';
-import { executeRuntimeCall } from './api-errors';
 import {
   AuthGuard,
   getRequestPrincipal,
@@ -82,7 +81,7 @@ export class TenantsController {
       }
       throw error;
     }
-    return executeRuntimeCall(() => action(service));
+    return action(service);
   }
 
   @Get()

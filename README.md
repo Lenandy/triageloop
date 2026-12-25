@@ -38,7 +38,7 @@ S4 `add-llm-runtime-and-api` 已完成（真实模型冒烟已用 DeepSeek `deep
 - 新增 Vercel AI SDK OpenAI 兼容适配器 `OpenAiCompatibleLlmClient`（`ai` + `@ai-sdk/openai-compatible`），支持 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`，可选按任务模型分级与每百万 token 价格计算 `costUsd`；输入价格可用 `LLM_INPUT_CACHE_HIT_COST_PER_1M` + `LLM_INPUT_CACHE_MISS_COST_PER_1M` 区分缓存命中/未命中，未配置缓存价时回退到单一 `LLM_INPUT_COST_PER_1M`；密钥只从环境变量读取，不写入日志/Trace/错误消息；传输层对 HTTP 408/425/429/5xx、网络错误与超时做有限重试（指数退避 + 抖动、尊重 `Retry-After`，默认额外重试 2 次、每次超时 60s，可通过 `LLM_MAX_RETRIES` / `LLM_RETRY_BASE_DELAY_MS` / `LLM_RETRY_MAX_DELAY_MS` / `LLM_TIMEOUT_MS` 配置），非重试 4xx 与未知错误立即失败；
 - 上下文预算升级为 token + 字符双上限：`estimateTokenCount` 确定性估算，默认 `maxTokens=3000`、`maxChars=12000`，裁剪顺序与 system/schema 不可裁不变；
 - 每次结构化模型调用写 `llm_call` RunTrace 事件（task、实际 model、prompt/schema 版本、attempts/repaired、usage、latencyMs），顶层 RunTrace 累计 usage 与总延迟；
-- 新增 `TicketRuntimeService`、NestJS REST API、`app-runtime.ts` 默认组合根与 CLI `run:ticket`：
+- 新增 `TicketRuntimeService`、NestJS REST API、`composition/app-runtime.ts` 默认组合根与 CLI `run:ticket`：
   - `POST /tickets`、`GET /tickets`、`GET /tickets/:id`、`POST /tickets/:id/run`
   - `GET /approvals/:id`、`POST /approvals/:id/decide`
   - `GET /runs/:runId`、`POST /runs/:runId/resume`
@@ -90,6 +90,13 @@ S7 `add-agent-evaluation` 已完成（确定性 FakeLlm 契约/护栏评测；�
 - **前端（`web/`，零新增依赖，Corporate Clean 风格）**：轻量 hash 路由 + 8 个页面——总览（KPI/状态分布/待审批/最近运行/评测摘要）、工单工作台（重构现有 SSE/证据/审批/RunTrace 流程并保留全部安全语义）、审批中心（列表/筛选/`args` vs `originalArgs` 字段 diff/批准/拒绝/改参批准并依次 `decide`→`resume`，对 409 与 resume 失败给出明确提示）、运行历史（摘要列表 + Trace 详情）、知识库（文档分块浏览 + BM25/Hybrid 检索试玩与引用定位）、评测与质量（真实模型 / 离线 FakeLlm / 检索报告对比、逐用例筛选与 checks、tag 分组、无报告不造假）、AI 助手（Supervisor 独立页，保留流式对话/工具审批/离线提示）、平台管理（租户管理 + 系统配置摘要 + 审计日志，区块级 403 提示）；登录/启动页统一重构，响应式与键盘可访问性、移动端抽屉焦点陷阱、`prefers-reduced-motion`；Vite proxy 补齐 `/tenants` 与全部新接口路径。
 - **后端只读观测 API**：`GET /approvals`（审批列表，倒序）、`GET /runs`（Trace 摘要列表，含 outcome/pendingApprovalId/tools/errorCount/usage）、`GET /overview`（租户级工单/审批/运行聚合 + 评测 headline）、`GET /evaluations`（归一化三份评测报告，缺失/损坏文件跳过）、`GET /knowledge/docs` 与 `POST /knowledge/search`（全局只读知识库与已配置检索器试玩）、`GET /system/info`（`admin` 角色，脱敏配置摘要）、`GET /admin/audit-logs`（平台管理员，读取最近 N 条有效审计，limit 1–500）。
 - **边界**：`/overview`、`/runs`、`/approvals` 按租户隔离；`/evaluations` 与 `/knowledge/*` 为全局只读数据；`/knowledge/search` 对 `viewer` 因非 GET 返回 403；`/admin/audit-logs` 与 `/tenants*` 同平台管理员规则。未修改核心 FSM/工具/审批语义。
+
+NestJS 应用层整理已完成（2026-12-25，OpenSpec `refactor-nest-modules`，详见 ADR 0022）：
+
+- `AppModule` 只保留根装配；`server/src/modules/` 拆出 `SecurityModule`、`AuthModule`、`RuntimeModule`、`TenantModule`、`InsightsModule` 与 `ApiModule`；
+- `RuntimeModule` 提供共享 `RUNTIME_SETTINGS`（runtime/seed/docs 路径与存储类型）；`app-runtime.ts` 组合函数移至 `server/src/composition/app-runtime.ts`，保持纯 TypeScript、不依赖 NestJS；
+- 抽取 `TenantRuntimeResolver` 统一按请求租户解析 runtime；抽取全局 `ApiExceptionFilter` 统一领域错误到 HTTP 映射（SSE 流内错误仍保留显式 `run_error` 处理）；
+- 核心模块边界、API 路径/状态码/响应结构、认证/限流/审计语义与持久化格式均未改变，无新增依赖。
 
 尚未实现（后续 OpenSpec change / 可选增强）：自研核心 `server/` 的 LLM token 级 SSE（当前核心 SSE 仍推 RunTrace 事件；外部 `agents/` Supervisor 已提供 token 级 HTTP SSE 与 Web 聊天面板）、MCP 写操作与 Docker 化未纳入（MCP 保持只读；LLM 传输重试、OpenAI Agents SDK Supervisor、SQLite 运行期存储与并发锁、认证与基础多租户、真实模型评测模式已完成）。
 
@@ -164,6 +171,10 @@ MVP 只处理 3 类工单，数据全部来自本地模拟沙箱：
 ```text
 triageloop/
 ├─ server/                 # NestJS：REST/SSE + 只读观测 API + 自研 Agent 核心 + tools + rag + infra 适配器
+│  └─ src/
+│     ├─ modules/          # NestJS feature modules（组合根装配，非核心）
+│     ├─ composition/      # 纯 TS 运行期组合根（JSON/SQLite、LLM、工具、Agent、Runtime）
+│     └─ agent/ tools/ rag/ llm/ runtime/ api/ ...  # 核心与适配层
 ├─ web/                    # React 多页面控制台（React + Vite + TypeScript + Tailwind，Corporate Clean）
 ├─ agents/                 # 外部 OpenAI Agents SDK Supervisor（TypeScript，DeepSeek 兼容）
 ├─ data/sandbox/           # 沙箱 seed：runbook、政策、工单、用户/设备/服务
@@ -390,7 +401,7 @@ MCP 客户端配置示例（路径替换为本机仓库路径）：
 ## 规划入口
 
 - 已归档 change：`openspec/changes/archive/2026-12-22-bootstrap-ticket-agent/`、`openspec/changes/archive/2026-12-22-add-rag-retrieval/`、`openspec/changes/archive/2026-12-22-add-structured-output-reliability/`、`openspec/changes/archive/2026-12-22-add-llm-runtime-and-api/`、`openspec/changes/archive/2026-12-22-add-durable-approvals/`、`openspec/changes/archive/2026-12-22-add-web-workbench/`、`openspec/changes/archive/2026-12-22-add-agent-evaluation/`、`openspec/changes/archive/2026-12-23-add-readonly-mcp/`
-- 本轮规划与设计：[`docs/frontend-pages-plan.md`](docs/frontend-pages-plan.md)、[`docs/adr/0021-multi-page-console.md`](docs/adr/0021-multi-page-console.md)
+- 本轮规划与设计：[`docs/frontend-pages-plan.md`](docs/frontend-pages-plan.md)、[`docs/adr/0021-multi-page-console.md`](docs/adr/0021-multi-page-console.md)、[`docs/adr/0022-nest-module-layout.md`](docs/adr/0022-nest-module-layout.md)
 - 主规格：`openspec/specs/`
 - 变更流程：`propose → 用户审阅 → apply → 验证 → archive`
 - 设计原则：模块化单体 + 端口适配器；NestJS 做组合根；核心逻辑保持纯 TypeScript。

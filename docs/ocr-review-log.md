@@ -659,3 +659,29 @@ pnpm build            vite build 通过
 - `pnpm --dir agents typecheck`/`test`（23 tests）通过；`pnpm --dir web typecheck`/`build` 通过（JS 284.96 kB / gzip 85.53 kB）。
 - `openspec validate add-tenant-management-ui --strict`：valid；主规格（归档后）校验见归档记录。
 - 本地 gitignored `.env.example` 已同步 `TRIAGELOOP_PLATFORM_ADMINS` 说明（未提交）；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交；未读取/修改/暴露 `.env`。
+
+## S21：refactor-nest-modules——NestJS 应用层模块整理（2026-12-25）
+
+- **关联变更**：`refactor-nest-modules`（OpenSpec change，`skip_specs: true`：纯应用层重构，无 spec 级行为变化）
+- **审查模式**：`delegation`，workspace 模式（仓库根目录 `F:\Code\WorkSpace\TriageLoop`）
+- **preview**：`total_files=35`，其中 `reviewable_count=21`、`excluded_count=14`（使用 `--exclude 'docs/understand/**,.ua/**'`；Markdown/OpenSpec 文档与 `*.spec.ts` 默认排除，已人工复核）
+- **coverage**：`total_files=21`（可审文件口径）、`reviewed_files=21`、`skipped_files=0`、`coverage_rate=100%`（21/21）
+- **reviewable files**：`server/src/api/{api-errors,api-exception.filter,approvals.controller,index,overview.controller,runs.controller,tenant-runtime.resolver,tenants.controller,tickets.controller}.ts`、`server/src/app.module.ts`、`server/src/cli/run-ticket.ts`、`server/src/main.ts`、`server/src/composition/app-runtime.ts`、`server/src/modules/{api,auth,insights,runtime,security,tenant}.module.ts`、`server/src/modules/runtime-settings.ts`、`openspec/changes/refactor-nest-modules/.openspec.yaml`
+- **规则来源**：`ocr delegate rule --format json` 获取 TS/JS 代码质量与安全规则、YAML 键拼写规则
+
+### 发现与处理
+
+- 未发现 Critical/High/Medium/Low 遗留问题。复核要点：
+  - `AppModule` 仅剩 6 个 feature modules + `AppController` / `AppService`；`check:boundaries` 通过（151 source files、22 modules、79 module edges、0 cycles），核心目录未引入 `@nestjs/*`。
+  - `RuntimeModule` 的 `RUNTIME_SETTINGS` 与 `TICKET_RUNTIME_SERVICE` 保持原 `allowUnconfiguredLlm: true` 语义；`SecurityModule`/`AuthModule`/`TenantModule`/`InsightsModule`/`ApiModule` 的 provider token、工厂逻辑与依赖方向保持原行为；`main.ts` 仍在 listen 前调用 `configureHttpSecurity`。
+  - `TenantRuntimeResolver` 只替换 4 个控制器重复的 `runtimeFor(req)`；`ApiExceptionFilter` 复用 `toHttpException`，保留 400/404/409/502/503、未知错误 500 通用文案与 headersSent 保护；`TicketsController.streamTicket` 在 SSE 开始后仍显式 catch 并写 `run_error`，不改变 SSE 协议。
+  - `server/src/app-runtime.ts` 移至 `server/src/composition/app-runtime.ts`，通过 `Compare-Object` 核对仅 import 相对路径变化（`./` → `../`），无业务逻辑改动；CLI 与测试 import 路径同步更新。
+  - 新增 `ApiExceptionFilter` 单测覆盖领域错误映射、Nest HTTP 异常透传、未知错误脱敏与 headersSent 分支；现有直接挂载控制器测试补注册同一 filter 与 `TenantRuntimeResolver`；`*.spec.ts` 默认排除但已人工复核。
+  - 无 `any`/`var`/宽松相等/嵌套三元/危险方法/密钥拼接；无新增依赖、无 API 路由/响应结构/持久化/提示词变化；`.openspec.yaml` 键名无问题；README、ADR 0022 与图集 README 已人工复核。
+
+### 复验
+
+- `pnpm --dir server typecheck`/`lint`/`test`（41 suites / 271 tests）/`test:e2e`/`check:boundaries`（151 source files、22 modules、79 module edges、0 cycles）/`build` 通过。
+- `pnpm --dir web typecheck`/`build` 通过；`pnpm --dir agents typecheck`/`test`（23 tests）通过。
+- `openspec validate refactor-nest-modules --strict` 与 `openspec validate --specs --strict`（24 specs）通过。
+- 本轮未读取/修改/暴露 `.env`，未调用真实模型；用户生成的 `docs/understand/**` 与 `.ua/**` 未纳入审查/提交。

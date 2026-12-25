@@ -6,7 +6,7 @@ import { SCHEMA_VERSION, type RetrievedEvidence } from '../contracts';
 import {
   createDefaultTicketRuntimeService,
   createTenantAwareTicketRuntimeService,
-} from '../app-runtime';
+} from '../composition/app-runtime';
 import { FakeLlm, type FakeLlmScript } from '../llm';
 import {
   RuntimeStoreConfigError,

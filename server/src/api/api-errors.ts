@@ -15,16 +15,6 @@ import {
   RuntimeNotFoundError,
 } from '../runtime';
 
-export async function executeRuntimeCall<T>(
-  call: () => Promise<T>,
-): Promise<T> {
-  try {
-    return await call();
-  } catch (error) {
-    throw toHttpException(error);
-  }
-}
-
 export function toHttpException(error: unknown): HttpException {
   if (error instanceof HttpException) {
     return error;

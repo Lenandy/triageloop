@@ -3,6 +3,8 @@
 这组图用于**系统性地看懂全貌**，再**局部地定位到具体模块与文件**，解决仓库文件分散、不知道先看哪里的问题。
 
 > 证据基线：所有图都由 Archify 生成，源码引用固定到已提交的 `4eed7add874cfe1517e7ea5e1d563e0e9009bfa5`（`v0.14.0`）。当前工作区中尚未提交的改动不包含在这些图里。
+>
+> 后续变化：多页面控制台与只读观测 API 见 ADR 0021；NestJS 应用层模块整理（`server/src/modules/`、`server/src/composition/`、`TenantRuntimeResolver`、`ApiExceptionFilter`）见 ADR 0022，因此图 04 的目录快照早于这些文件，最新模块布局以 ADR 0022 为准。
 
 ## 推荐阅读顺序
 

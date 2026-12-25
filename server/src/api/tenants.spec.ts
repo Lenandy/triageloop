@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
-import { createTenantAwareTicketRuntimeService } from '../app-runtime';
+import { createTenantAwareTicketRuntimeService } from '../composition/app-runtime';
 import {
   AUTH_CONFIG,
   createAuthConfig,
@@ -29,6 +29,7 @@ import {
   TenantManagementService,
   createTenantAdminConfig,
 } from '../tenants';
+import { ApiExceptionFilter } from './api-exception.filter';
 import { TenantsController } from './tenants.controller';
 
 describe('TenantsController API', () => {
@@ -109,6 +110,7 @@ describe('TenantsController API', () => {
       ],
     }).compile();
     const app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new ApiExceptionFilter());
     configureHttpSecurity(app, securityConfig, auditLog);
     await app.init();
     apps.push(app);

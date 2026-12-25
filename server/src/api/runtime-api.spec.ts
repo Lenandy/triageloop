@@ -16,7 +16,7 @@ import {
 } from '../app.module';
 import {
   createDefaultTicketRuntimeService,
-} from '../app-runtime';
+} from '../composition/app-runtime';
 import { formatEvidenceRef } from '../agent/citation-validator';
 import { TicketAgent } from '../agent/ticket-agent';
 import {
@@ -48,8 +48,10 @@ import {
   ToolRegistry,
 } from '../tools';
 import {
+  ApiExceptionFilter,
   ApprovalsController,
   RunsController,
+  TenantRuntimeResolver,
   TicketsController,
 } from './index';
 
@@ -229,9 +231,11 @@ describe('Ticket runtime API', () => {
       controllers: [TicketsController, ApprovalsController, RunsController],
       providers: [
         { provide: TICKET_RUNTIME_SERVICE, useValue: service },
+        TenantRuntimeResolver,
       ],
     }).compile();
     const app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new ApiExceptionFilter());
     await app.init();
     return app;
   }

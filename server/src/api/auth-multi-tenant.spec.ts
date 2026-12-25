@@ -6,7 +6,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../app.module';
-import { createTenantAwareTicketRuntimeService } from '../app-runtime';
+import { createTenantAwareTicketRuntimeService } from '../composition/app-runtime';
 import {
   AUTH_CONFIG,
   createAuthConfig,
@@ -25,9 +25,11 @@ import {
   type TicketRuntimeOperations,
 } from '../runtime';
 import {
+  ApiExceptionFilter,
   ApprovalsController,
   AuthController,
   RunsController,
+  TenantRuntimeResolver,
   TicketsController,
 } from './index';
 
@@ -113,10 +115,12 @@ describe('API auth and basic multi-tenant isolation', () => {
       ],
       providers: [
         { provide: TICKET_RUNTIME_SERVICE, useValue: runtime },
+        TenantRuntimeResolver,
         ...(config ? [{ provide: AUTH_CONFIG, useValue: config }] : []),
       ],
     }).compile();
     const app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new ApiExceptionFilter());
     await app.init();
     apps.push(app);
     return app;

@@ -1,7 +1,7 @@
 import {
   createDefaultTicketRuntimeService,
   loadEnvFileIfPresent,
-} from '../app-runtime';
+} from '../composition/app-runtime';
 import { runTicketCli, TICKET_CLI_USAGE } from '../runtime';
 
 async function main(): Promise<void> {

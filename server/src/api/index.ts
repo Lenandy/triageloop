@@ -12,4 +12,6 @@ export * from './admin.controller';
 export * from './auth.guard';
 export * from './dto';
 export * from './api-errors';
+export * from './api-exception.filter';
+export * from './tenant-runtime.resolver';
 export * from './sse';

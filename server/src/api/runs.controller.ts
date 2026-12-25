@@ -3,7 +3,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Inject,
   Param,
   Post,
   Req,
@@ -12,52 +11,36 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { summarizeRunsNewestFirst } from '../insights';
-import {
-  TICKET_RUNTIME_SERVICE,
-  resolveTenantRuntime,
-  type TicketRuntimeOperations,
-} from '../runtime';
 import { RateLimitGuard } from '../security';
-import { executeRuntimeCall } from './api-errors';
-import { AuthGuard, getRequestTenantId } from './auth.guard';
+import { AuthGuard } from './auth.guard';
 import {
   startSseResponse,
   writeSseEvent,
 } from './sse';
+import { TenantRuntimeResolver } from './tenant-runtime.resolver';
 
 @Controller('runs')
 @UseGuards(RateLimitGuard, AuthGuard)
 export class RunsController {
-  constructor(
-    @Inject(TICKET_RUNTIME_SERVICE)
-    private readonly runtime: TicketRuntimeOperations,
-  ) {}
-
-  private async runtimeFor(req: Request): Promise<TicketRuntimeOperations> {
-    return executeRuntimeCall(() =>
-      resolveTenantRuntime(this.runtime, getRequestTenantId(req)),
-    );
-  }
+  constructor(private readonly tenantRuntime: TenantRuntimeResolver) {}
 
   @Get()
   async listRuns(@Req() req: Request) {
-    const runtime = await this.runtimeFor(req);
-    return executeRuntimeCall(async () =>
-      summarizeRunsNewestFirst(await runtime.listRuns()),
-    );
+    const runtime = await this.tenantRuntime.forRequest(req);
+    return summarizeRunsNewestFirst(await runtime.listRuns());
   }
 
   @Get(':runId')
   async getRun(@Param('runId') runId: string, @Req() req: Request) {
-    const runtime = await this.runtimeFor(req);
-    return executeRuntimeCall(() => runtime.getRun(runId));
+    const runtime = await this.tenantRuntime.forRequest(req);
+    return runtime.getRun(runId);
   }
 
   @Post(':runId/resume')
   @HttpCode(HttpStatus.OK)
   async resumeRun(@Param('runId') runId: string, @Req() req: Request) {
-    const runtime = await this.runtimeFor(req);
-    return executeRuntimeCall(() => runtime.resumeRun(runId));
+    const runtime = await this.tenantRuntime.forRequest(req);
+    return runtime.resumeRun(runId);
   }
 
   @Get(':runId/stream')
@@ -66,9 +49,9 @@ export class RunsController {
     @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
-    const runtime = await this.runtimeFor(req);
+    const runtime = await this.tenantRuntime.forRequest(req);
     // Validate before sending SSE headers so unknown runs return 404.
-    const trace = await executeRuntimeCall(() => runtime.getRun(runId));
+    const trace = await runtime.getRun(runId);
 
     startSseResponse(res);
     let closed = false;

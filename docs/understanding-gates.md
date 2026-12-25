@@ -707,3 +707,35 @@
 2. **创建租户为什么幂等且不覆盖数据**：只看 `TenantManagementService.createTenant` 与 `app-runtime` 的 `createRuntimeForTenant`，说明首次 seed 与已有 `tickets.json` 分支的差别。
 3. **重置一个租户为什么不波及其他租户**：只看 `resetRuntimeDataOnly`、`resetTenant` 缓存重建与 `TenantManagementService.resetTenant` 的 tenantDir 计算，解释默认租户 vs 子租户目录与 includeRuns 的作用。
 4. **摘要为什么安全**：只看 `summarize` 与 `knownTenantIds`，解释列表为何只返回 ticketCount 而不暴露其他租户工单内容，以及未初始化租户为何为 0。
+
+## 局部模块理解：S21 refactor-nest-modules（2026-12-25）
+
+- **背景**：`AppModule` 随着认证、OIDC、安全、租户、只读观测 API 增加膨胀为约 200 行大组合根，控制器重复租户 runtime 解析与错误包装，路径/存储配置分散。本切片只整理 NestJS 应用层结构，不改核心 Agent/工具/审批/持久化行为。
+- **状态**：已补充 S21 局部模块理解。
+
+### 只看这几处就懂 S21
+
+| 位置 | 一句话职责 | 关键点 |
+|---|---|---|
+| `server/src/app.module.ts` + `server/src/modules/*.module.ts` | NestJS 功能模块装配 | `AppModule` 仅 imports `SecurityModule`/`AuthModule`/`RuntimeModule`/`TenantModule`/`InsightsModule`/`ApiModule`；`ApiModule` 注册全部控制器、`AuthGuard`、`TenantRuntimeResolver` 与 `APP_FILTER`；provider token 与原工厂语义保持不变 |
+| `server/src/modules/runtime-settings.ts` + `runtime.module.ts` | 共享运行期配置与 runtime 组合 | `RUNTIME_SETTINGS` 一次解析 `env/projectRoot/runtimeDir/seedDir/docsDir/storageKind`；`TICKET_RUNTIME_SERVICE` 使用 `createTenantAwareTicketRuntimeService({ allowUnconfiguredLlm: true, ... })`，未配置模型仍可启动、运行仍 503 |
+| `server/src/composition/app-runtime.ts` | 纯 TS 组合根 | 原 `src/app-runtime.ts` 平移，仅 import 路径变化；不依赖 NestJS；CLI/测试同步改 `../composition/app-runtime`；避免 `modules -> app-runtime` 与 `app -> modules` 在顶层模块图形成环 |
+| `server/src/api/tenant-runtime.resolver.ts` | 请求租户 runtime 解析 | 注入 `TICKET_RUNTIME_SERVICE`，按 `getRequestTenantId` 调 `resolveTenantRuntime`；tickets/approvals/runs/overview 控制器复用它，替换各自 `runtimeFor(req)` |
+| `server/src/api/api-exception.filter.ts` + `api-errors.ts` | 全局 HTTP 错误映射 | `ApiExceptionFilter` 用 `APP_FILTER` 注册，复用 `toHttpException` 映射领域错误并隐藏未知 500 详情；headersSent 时 end 不写 JSON；`streamTicket` 在 SSE 开始后仍显式 catch 写 `run_error`；控制器移除 `executeRuntimeCall` 包装 |
+| `server/src/modules/{auth,security,tenant,insights}.module.ts` | 领域适配模块 | `SecurityModule` 依赖 `RuntimeModule` 取共享 runtimeDir 作为默认审计路径；`TenantModule`/`InsightsModule` 依赖 `RuntimeModule`+`AuthModule`；`AuthModule` 只暴露 config/OIDC token；`main.ts` 仍自己调用 `configureHttpSecurity` |
+| `server/src/api/api-exception.filter.spec.ts` + 现有 controller tests | 回归 | filter 单测覆盖 404/409/400/500 脱敏/headersSent；direct-controller 测试补 `TenantRuntimeResolver` 与 filter；AppModule 的 health/auth/503 测试继续覆盖真实装配 |
+
+### 一条 S21 请求装配数据流
+
+1. `main.ts` 加载 `.env`（若存在）→ `NestFactory.create(AppModule)` → `configureHttpSecurity(app, SECURITY_CONFIG, AUDIT_LOG)` → listen；
+2. `AppModule` 导入 feature modules；`RuntimeModule` 创建共享 `RUNTIME_SETTINGS` 与异步 `TICKET_RUNTIME_SERVICE`；
+3. 请求进入 `RateLimitGuard`（`SecurityModule` 导出）→ `AuthGuard`（`ApiModule` 注册，依赖 `AuthModule` 的 config/OIDC）；
+4. 租户相关控制器通过 `TenantRuntimeResolver.forRequest(req)` 拿当前租户 runtime，直接调用业务方法；领域错误抛给全局 `ApiExceptionFilter` 映射 HTTP；SSE 运行失败仍在流内写 `run_error`；
+5. 成功响应/错误响应都经原安全中间件写安全头与审计；核心目录保持纯 TypeScript，`check:boundaries` 保持 0 cycle。
+
+### 局部自测（任选一个，不用一次答完）
+
+1. **为什么拆模块不会改变运行行为**：只看 `runtime.module.ts`、`tenant.module.ts`、`insights.module.ts` 与旧 `AppModule` diff，逐项说明 token、factory 参数与 `allowUnconfiguredLlm` 如何保持等价。
+2. **为什么 `app-runtime.ts` 要移到 `composition/`**：只看 `scripts/check-boundaries.mjs` 的顶层模块划分与 `app.module.ts`/`runtime.module.ts` import 方向，解释 `modules -> app-runtime` 会怎样形成 `app ↔ modules` 环。
+3. **全局异常过滤与 SSE 的边界**：只看 `ApiExceptionFilter.catch` 与 `TicketsController.streamTicket`，说明为什么普通接口可以交给 filter，而 SSE 已发响应头后的错误必须显式写 `run_error`。
+4. **租户解析与鉴权守卫如何协作**：只看 `TenantRuntimeResolver`、`AuthGuard`、`ApiModule` 与 `auth.guard.ts`，说明请求 tenantId 从哪里来、`TICKET_RUNTIME_SERVICE` 为什么 mock 成一个 token 仍可跨模块注入。

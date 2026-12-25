@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { loadEnvFileIfPresent } from './app-runtime';
+import { loadEnvFileIfPresent } from './composition/app-runtime';
 import {
   AUDIT_LOG,
   AuditLog,

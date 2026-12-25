@@ -46,12 +46,14 @@ import {
 } from '../tenants';
 import {
   AdminController,
+  ApiExceptionFilter,
   ApprovalsController,
   EvaluationsController,
   KnowledgeController,
   OverviewController,
   RunsController,
   SystemController,
+  TenantRuntimeResolver,
   TicketsController,
 } from './index';
 
@@ -348,6 +350,7 @@ describe('Insights API', () => {
       ],
       providers: [
         { provide: TICKET_RUNTIME_SERVICE, useValue: runtime },
+        TenantRuntimeResolver,
         {
           provide: EVALUATION_REPORT_SERVICE,
           useValue: new EvaluationReportService({
@@ -363,6 +366,7 @@ describe('Insights API', () => {
       ],
     }).compile();
     const app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new ApiExceptionFilter());
     await app.init();
     apps.push(app);
     return { app, auditLog, runtimeDir };

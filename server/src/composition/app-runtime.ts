@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { TicketAgent } from './agent';
+import { TicketAgent } from '../agent';
 import {
   ApprovalService,
-} from './approvals';
-import { InMemoryKeyedLock } from './concurrency';
+} from '../approvals';
+import { InMemoryKeyedLock } from '../concurrency';
 import {
   JsonApprovalStore,
   JsonPausedRunStore,
@@ -27,29 +27,29 @@ import {
   resolveRuntimeStoreKind,
   sqliteRuntimePath,
   type RuntimeStoreKind,
-} from './infra';
+} from '../infra';
 import {
   LlmConfigError,
   UnavailableLlmClient,
   type LlmClient,
-} from './llm';
+} from '../llm';
 import {
   Bm25Retriever,
   HybridRetriever,
   VectorIndex,
   type KnowledgeChunk,
   type Retriever,
-} from './rag';
+} from '../rag';
 import {
   InMemoryRunEventBus,
   TenantRuntimeRegistry,
   TicketRuntimeService,
   assertValidTenantId,
-} from './runtime';
+} from '../runtime';
 import {
   createBuiltinTools,
   ToolRegistry,
-} from './tools';
+} from '../tools';
 
 export interface CreateDefaultRuntimeOptions {
   env?: NodeJS.ProcessEnv;

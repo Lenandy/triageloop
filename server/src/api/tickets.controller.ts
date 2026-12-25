@@ -4,7 +4,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Inject,
   Param,
   Post,
   Req,
@@ -12,17 +11,9 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import {
-  TICKET_RUNTIME_SERVICE,
-  resolveTenantRuntime,
-  type TicketRuntimeOperations,
-} from '../runtime';
 import { RateLimitGuard } from '../security';
-import { AuthGuard, getRequestTenantId } from './auth.guard';
-import {
-  executeRuntimeCall,
-  toHttpException,
-} from './api-errors';
+import { AuthGuard } from './auth.guard';
+import { toHttpException } from './api-errors';
 import {
   CreateTicketBodySchema,
   parseBodyWithSchema,
@@ -32,45 +23,37 @@ import {
   startSseResponse,
   writeSseEvent,
 } from './sse';
+import { TenantRuntimeResolver } from './tenant-runtime.resolver';
 
 @Controller('tickets')
 @UseGuards(RateLimitGuard, AuthGuard)
 export class TicketsController {
-  constructor(
-    @Inject(TICKET_RUNTIME_SERVICE)
-    private readonly runtime: TicketRuntimeOperations,
-  ) {}
-
-  private async runtimeFor(req: Request): Promise<TicketRuntimeOperations> {
-    return executeRuntimeCall(() =>
-      resolveTenantRuntime(this.runtime, getRequestTenantId(req)),
-    );
-  }
+  constructor(private readonly tenantRuntime: TenantRuntimeResolver) {}
 
   @Get()
   async listTickets(@Req() req: Request) {
-    const runtime = await this.runtimeFor(req);
-    return executeRuntimeCall(() => runtime.listTickets());
+    const runtime = await this.tenantRuntime.forRequest(req);
+    return runtime.listTickets();
   }
 
   @Get(':id')
   async getTicket(@Param('id') id: string, @Req() req: Request) {
-    const runtime = await this.runtimeFor(req);
-    return executeRuntimeCall(() => runtime.getTicket(id));
+    const runtime = await this.tenantRuntime.forRequest(req);
+    return runtime.getTicket(id);
   }
 
   @Post()
   async createTicket(@Body() body: unknown, @Req() req: Request) {
     const input = parseBodyWithSchema(CreateTicketBodySchema, body);
-    const runtime = await this.runtimeFor(req);
-    return executeRuntimeCall(() => runtime.createTicket(input));
+    const runtime = await this.tenantRuntime.forRequest(req);
+    return runtime.createTicket(input);
   }
 
   @Post(':id/run')
   @HttpCode(HttpStatus.OK)
   async runTicket(@Param('id') id: string, @Req() req: Request) {
-    const runtime = await this.runtimeFor(req);
-    return executeRuntimeCall(() => runtime.runTicket(id));
+    const runtime = await this.tenantRuntime.forRequest(req);
+    return runtime.runTicket(id);
   }
 
   @Get(':id/stream')
@@ -79,9 +62,9 @@ export class TicketsController {
     @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
-    const runtime = await this.runtimeFor(req);
+    const runtime = await this.tenantRuntime.forRequest(req);
     // Validate before sending SSE headers so unknown tickets return 404.
-    await executeRuntimeCall(() => runtime.getTicket(id));
+    await runtime.getTicket(id);
 
     startSseResponse(res);
     let closed = false;
