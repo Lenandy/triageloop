@@ -1,0 +1,2561 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "4eed7add874cfe1517e7ea5e1d563e0e9009bfa5",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": "https://github.com/Lenandy/triageloop.git",
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 32,
+    "snapshotId": "96c835866dffc32c16b7f9ccc17211dead1f1bf14f27883cbd06c4092fb414c4"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": [],
+    "typescript": "nested-source-roots-v2"
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 44
+  },
+  "modules": [
+    {
+      "id": "agents-src",
+      "label": "agents/src",
+      "path": "agents/src",
+      "files": 13,
+      "loc": 2204,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "agents/src/cli.ts",
+        "agents/src/agents.ts",
+        "agents/src/api.ts"
+      ]
+    },
+    {
+      "id": "evals",
+      "label": "evals",
+      "path": "evals",
+      "files": 4,
+      "loc": 968,
+      "fanIn": 0,
+      "fanOut": 4,
+      "instability": 1,
+      "entry": [
+        "evals/evaluate-agent.ts",
+        "evals/evaluate-retrieval.ts",
+        "evals/load-golden-cases.ts"
+      ]
+    },
+    {
+      "id": "server",
+      "label": "server",
+      "path": "server",
+      "files": 1,
+      "loc": 279,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "server/scripts/check-boundaries.mjs"
+      ]
+    },
+    {
+      "id": "server-src",
+      "label": "server/src",
+      "path": "server/src",
+      "files": 5,
+      "loc": 479,
+      "fanIn": 1,
+      "fanOut": 13,
+      "instability": 0.929,
+      "entry": [
+        "server/src/app-runtime.ts",
+        "server/src/main.ts",
+        "server/src/app.controller.ts"
+      ]
+    },
+    {
+      "id": "server-src-agent",
+      "label": "server/src/agent",
+      "path": "server/src/agent",
+      "files": 6,
+      "loc": 2366,
+      "fanIn": 4,
+      "fanOut": 8,
+      "instability": 0.667,
+      "entry": [
+        "server/src/agent/index.ts",
+        "server/src/agent/agent-errors.ts",
+        "server/src/agent/citation-validator.ts"
+      ]
+    },
+    {
+      "id": "server-src-api",
+      "label": "server/src/api",
+      "path": "server/src/api",
+      "files": 16,
+      "loc": 1179,
+      "fanIn": 1,
+      "fanOut": 9,
+      "instability": 0.9,
+      "entry": [
+        "server/src/api/index.ts",
+        "server/src/api/admin.controller.ts",
+        "server/src/api/api-errors.ts"
+      ]
+    },
+    {
+      "id": "server-src-approvals",
+      "label": "server/src/approvals",
+      "path": "server/src/approvals",
+      "files": 3,
+      "loc": 179,
+      "fanIn": 6,
+      "fanOut": 2,
+      "instability": 0.25,
+      "entry": [
+        "server/src/approvals/index.ts",
+        "server/src/approvals/approval-service.ts",
+        "server/src/approvals/approval-store.ts"
+      ]
+    },
+    {
+      "id": "server-src-auth",
+      "label": "server/src/auth",
+      "path": "server/src/auth",
+      "files": 6,
+      "loc": 1092,
+      "fanIn": 4,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "server/src/auth/index.ts",
+        "server/src/auth/auth-config.ts",
+        "server/src/auth/oidc-client.ts"
+      ]
+    },
+    {
+      "id": "server-src-cli",
+      "label": "server/src/cli",
+      "path": "server/src/cli",
+      "files": 3,
+      "loc": 48,
+      "fanIn": 0,
+      "fanOut": 4,
+      "instability": 1,
+      "entry": [
+        "server/src/cli/mcp-server.ts",
+        "server/src/cli/reset.ts",
+        "server/src/cli/run-ticket.ts"
+      ]
+    },
+    {
+      "id": "server-src-concurrency",
+      "label": "server/src/concurrency",
+      "path": "server/src/concurrency",
+      "files": 2,
+      "loc": 33,
+      "fanIn": 3,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "server/src/concurrency/index.ts",
+        "server/src/concurrency/keyed-lock.ts"
+      ]
+    },
+    {
+      "id": "server-src-contracts",
+      "label": "server/src/contracts",
+      "path": "server/src/contracts",
+      "files": 13,
+      "loc": 508,
+      "fanIn": 14,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "server/src/contracts/index.ts",
+        "server/src/contracts/agent.ts",
+        "server/src/contracts/approval.ts"
+      ]
+    },
+    {
+      "id": "server-src-evaluation",
+      "label": "server/src/evaluation",
+      "path": "server/src/evaluation",
+      "files": 4,
+      "loc": 1071,
+      "fanIn": 1,
+      "fanOut": 7,
+      "instability": 0.875,
+      "entry": [
+        "server/src/evaluation/index.ts",
+        "server/src/evaluation/agent-evaluator.ts",
+        "server/src/evaluation/golden-oracle.ts"
+      ]
+    },
+    {
+      "id": "server-src-infra",
+      "label": "server/src/infra",
+      "path": "server/src/infra",
+      "files": 20,
+      "loc": 2601,
+      "fanIn": 7,
+      "fanOut": 7,
+      "instability": 0.5,
+      "entry": [
+        "server/src/infra/index.ts",
+        "server/src/infra/paths.ts",
+        "server/src/infra/in-memory-approval-store.ts"
+      ]
+    },
+    {
+      "id": "server-src-insights",
+      "label": "server/src/insights",
+      "path": "server/src/insights",
+      "files": 6,
+      "loc": 1028,
+      "fanIn": 2,
+      "fanOut": 3,
+      "instability": 0.6,
+      "entry": [
+        "server/src/insights/index.ts",
+        "server/src/insights/evaluation-report-service.ts",
+        "server/src/insights/knowledge-service.ts"
+      ]
+    },
+    {
+      "id": "server-src-llm",
+      "label": "server/src/llm",
+      "path": "server/src/llm",
+      "files": 7,
+      "loc": 447,
+      "fanIn": 5,
+      "fanOut": 1,
+      "instability": 0.167,
+      "entry": [
+        "server/src/llm/index.ts",
+        "server/src/llm/fake-llm.ts",
+        "server/src/llm/llm-client.ts"
+      ]
+    },
+    {
+      "id": "server-src-mcp",
+      "label": "server/src/mcp",
+      "path": "server/src/mcp",
+      "files": 3,
+      "loc": 396,
+      "fanIn": 1,
+      "fanOut": 5,
+      "instability": 0.833,
+      "entry": [
+        "server/src/mcp/index.ts",
+        "server/src/mcp/mcp-server.ts",
+        "server/src/mcp/mcp-tools.ts"
+      ]
+    },
+    {
+      "id": "server-src-rag",
+      "label": "server/src/rag",
+      "path": "server/src/rag",
+      "files": 14,
+      "loc": 856,
+      "fanIn": 6,
+      "fanOut": 1,
+      "instability": 0.143,
+      "entry": [
+        "server/src/rag/index.ts",
+        "server/src/rag/bm25-retriever.ts",
+        "server/src/rag/deterministic-embedding.ts"
+      ]
+    },
+    {
+      "id": "server-src-runs",
+      "label": "server/src/runs",
+      "path": "server/src/runs",
+      "files": 3,
+      "loc": 19,
+      "fanIn": 4,
+      "fanOut": 1,
+      "instability": 0.2,
+      "entry": [
+        "server/src/runs/index.ts",
+        "server/src/runs/paused-run-store.ts",
+        "server/src/runs/run-store.ts"
+      ]
+    },
+    {
+      "id": "server-src-runtime",
+      "label": "server/src/runtime",
+      "path": "server/src/runtime",
+      "files": 7,
+      "loc": 621,
+      "fanIn": 4,
+      "fanOut": 5,
+      "instability": 0.556,
+      "entry": [
+        "server/src/runtime/index.ts",
+        "server/src/runtime/run-event-bus.ts",
+        "server/src/runtime/runtime-errors.ts"
+      ]
+    },
+    {
+      "id": "server-src-security",
+      "label": "server/src/security",
+      "path": "server/src/security",
+      "files": 5,
+      "loc": 515,
+      "fanIn": 2,
+      "fanOut": 1,
+      "instability": 0.333,
+      "entry": [
+        "server/src/security/index.ts",
+        "server/src/security/audit-log.ts",
+        "server/src/security/rate-limit.guard.ts"
+      ]
+    },
+    {
+      "id": "server-src-tenants",
+      "label": "server/src/tenants",
+      "path": "server/src/tenants",
+      "files": 3,
+      "loc": 251,
+      "fanIn": 2,
+      "fanOut": 3,
+      "instability": 0.6,
+      "entry": [
+        "server/src/tenants/index.ts",
+        "server/src/tenants/tenant-admin-config.ts",
+        "server/src/tenants/tenant-management-service.ts"
+      ]
+    },
+    {
+      "id": "server-src-tickets",
+      "label": "server/src/tickets",
+      "path": "server/src/tickets",
+      "files": 2,
+      "loc": 9,
+      "fanIn": 5,
+      "fanOut": 1,
+      "instability": 0.167,
+      "entry": [
+        "server/src/tickets/index.ts",
+        "server/src/tickets/ticket-store.ts"
+      ]
+    },
+    {
+      "id": "server-src-tools",
+      "label": "server/src/tools",
+      "path": "server/src/tools",
+      "files": 14,
+      "loc": 792,
+      "fanIn": 5,
+      "fanOut": 2,
+      "instability": 0.286,
+      "entry": [
+        "server/src/tools/index.ts",
+        "server/src/tools/builtin/index.ts",
+        "server/src/tools/agent-tool.ts"
+      ]
+    },
+    {
+      "id": "web",
+      "label": "web",
+      "path": "web",
+      "files": 1,
+      "loc": 35,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "web/vite.config.ts"
+      ]
+    },
+    {
+      "id": "web-src",
+      "label": "web/src",
+      "path": "web/src",
+      "files": 2,
+      "loc": 274,
+      "fanIn": 0,
+      "fanOut": 3,
+      "instability": 1,
+      "entry": [
+        "web/src/main.tsx",
+        "web/src/App.tsx"
+      ]
+    },
+    {
+      "id": "web-src-components",
+      "label": "web/src/components",
+      "path": "web/src/components",
+      "files": 17,
+      "loc": 4623,
+      "fanIn": 2,
+      "fanOut": 1,
+      "instability": 0.333,
+      "entry": [
+        "web/src/components/ui.tsx",
+        "web/src/components/Icons.tsx",
+        "web/src/components/AuthScreen.tsx"
+      ]
+    },
+    {
+      "id": "web-src-lib",
+      "label": "web/src/lib",
+      "path": "web/src/lib",
+      "files": 10,
+      "loc": 2535,
+      "fanIn": 3,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "web/src/lib/types.ts",
+        "web/src/lib/router.ts",
+        "web/src/lib/api.ts"
+      ]
+    },
+    {
+      "id": "web-src-pages",
+      "label": "web/src/pages",
+      "path": "web/src/pages",
+      "files": 8,
+      "loc": 4187,
+      "fanIn": 1,
+      "fanOut": 2,
+      "instability": 0.667,
+      "entry": [
+        "web/src/pages/AdminPage.tsx",
+        "web/src/pages/ApprovalsPage.tsx",
+        "web/src/pages/AssistantPage.tsx"
+      ]
+    }
+  ],
+  "fileModules": {
+    "agents/src/agents.ts": "agents-src",
+    "agents/src/api.ts": "agents-src",
+    "agents/src/cli.ts": "agents-src",
+    "agents/src/config.ts": "agents-src",
+    "agents/src/guardrails.ts": "agents-src",
+    "agents/src/http-cli.ts": "agents-src",
+    "agents/src/http-config.ts": "agents-src",
+    "agents/src/http-server.ts": "agents-src",
+    "agents/src/pending-approvals.ts": "agents-src",
+    "agents/src/runtime.ts": "agents-src",
+    "agents/src/sessions.ts": "agents-src",
+    "agents/src/tools.ts": "agents-src",
+    "agents/src/tracing.ts": "agents-src",
+    "evals/evaluate-agent.ts": "evals",
+    "evals/evaluate-retrieval.ts": "evals",
+    "evals/load-golden-cases.ts": "evals",
+    "evals/validate-golden.ts": "evals",
+    "server/scripts/check-boundaries.mjs": "server",
+    "server/src/agent/agent-errors.ts": "server-src-agent",
+    "server/src/agent/citation-validator.ts": "server-src-agent",
+    "server/src/agent/context-builder.ts": "server-src-agent",
+    "server/src/agent/decision-policy.ts": "server-src-agent",
+    "server/src/agent/index.ts": "server-src-agent",
+    "server/src/agent/ticket-agent.ts": "server-src-agent",
+    "server/src/api/admin.controller.ts": "server-src-api",
+    "server/src/api/api-errors.ts": "server-src-api",
+    "server/src/api/approvals.controller.ts": "server-src-api",
+    "server/src/api/auth.controller.ts": "server-src-api",
+    "server/src/api/auth.guard.ts": "server-src-api",
+    "server/src/api/dto.ts": "server-src-api",
+    "server/src/api/evaluations.controller.ts": "server-src-api",
+    "server/src/api/index.ts": "server-src-api",
+    "server/src/api/knowledge.controller.ts": "server-src-api",
+    "server/src/api/oidc.controller.ts": "server-src-api",
+    "server/src/api/overview.controller.ts": "server-src-api",
+    "server/src/api/runs.controller.ts": "server-src-api",
+    "server/src/api/sse.ts": "server-src-api",
+    "server/src/api/system.controller.ts": "server-src-api",
+    "server/src/api/tenants.controller.ts": "server-src-api",
+    "server/src/api/tickets.controller.ts": "server-src-api",
+    "server/src/app-runtime.ts": "server-src",
+    "server/src/app.controller.ts": "server-src",
+    "server/src/app.module.ts": "server-src",
+    "server/src/app.service.ts": "server-src",
+    "server/src/approvals/approval-service.ts": "server-src-approvals",
+    "server/src/approvals/approval-store.ts": "server-src-approvals",
+    "server/src/approvals/index.ts": "server-src-approvals",
+    "server/src/auth/auth-config.ts": "server-src-auth",
+    "server/src/auth/index.ts": "server-src-auth",
+    "server/src/auth/oidc-client.ts": "server-src-auth",
+    "server/src/auth/oidc-config.ts": "server-src-auth",
+    "server/src/auth/oidc-service.ts": "server-src-auth",
+    "server/src/auth/oidc-store.ts": "server-src-auth",
+    "server/src/cli/mcp-server.ts": "server-src-cli",
+    "server/src/cli/reset.ts": "server-src-cli",
+    "server/src/cli/run-ticket.ts": "server-src-cli",
+    "server/src/concurrency/index.ts": "server-src-concurrency",
+    "server/src/concurrency/keyed-lock.ts": "server-src-concurrency",
+    "server/src/contracts/agent.ts": "server-src-contracts",
+    "server/src/contracts/approval.ts": "server-src-contracts",
+    "server/src/contracts/assessment.ts": "server-src-contracts",
+    "server/src/contracts/common.ts": "server-src-contracts",
+    "server/src/contracts/diagnosis.ts": "server-src-contracts",
+    "server/src/contracts/evidence.ts": "server-src-contracts",
+    "server/src/contracts/golden.ts": "server-src-contracts",
+    "server/src/contracts/index.ts": "server-src-contracts",
+    "server/src/contracts/run-snapshot.ts": "server-src-contracts",
+    "server/src/contracts/sandbox.ts": "server-src-contracts",
+    "server/src/contracts/ticket.ts": "server-src-contracts",
+    "server/src/contracts/tool.ts": "server-src-contracts",
+    "server/src/contracts/trace.ts": "server-src-contracts",
+    "server/src/evaluation/agent-evaluator.ts": "server-src-evaluation",
+    "server/src/evaluation/golden-oracle.ts": "server-src-evaluation",
+    "server/src/evaluation/index.ts": "server-src-evaluation",
+    "server/src/evaluation/metrics.ts": "server-src-evaluation",
+    "server/src/infra/in-memory-approval-store.ts": "server-src-infra",
+    "server/src/infra/in-memory-paused-run-store.ts": "server-src-infra",
+    "server/src/infra/in-memory-run-store.ts": "server-src-infra",
+    "server/src/infra/in-memory-sandbox-store.ts": "server-src-infra",
+    "server/src/infra/in-memory-ticket-store.ts": "server-src-infra",
+    "server/src/infra/index.ts": "server-src-infra",
+    "server/src/infra/json-approval-store.ts": "server-src-infra",
+    "server/src/infra/json-file.ts": "server-src-infra",
+    "server/src/infra/json-paused-run-store.ts": "server-src-infra",
+    "server/src/infra/json-run-store.ts": "server-src-infra",
+    "server/src/infra/json-sandbox-store.ts": "server-src-infra",
+    "server/src/infra/json-ticket-store.ts": "server-src-infra",
+    "server/src/infra/llama-embedding-provider.ts": "server-src-infra",
+    "server/src/infra/openai-compatible-llm-client.ts": "server-src-infra",
+    "server/src/infra/paths.ts": "server-src-infra",
+    "server/src/infra/reset-runtime.ts": "server-src-infra",
+    "server/src/infra/sandbox-doc-loader.ts": "server-src-infra",
+    "server/src/infra/seed-loader.ts": "server-src-infra",
+    "server/src/infra/sqlite-database.ts": "server-src-infra",
+    "server/src/infra/sqlite-stores.ts": "server-src-infra",
+    "server/src/insights/evaluation-report-service.ts": "server-src-insights",
+    "server/src/insights/index.ts": "server-src-insights",
+    "server/src/insights/knowledge-service.ts": "server-src-insights",
+    "server/src/insights/overview.ts": "server-src-insights",
+    "server/src/insights/run-summary.ts": "server-src-insights",
+    "server/src/insights/system-info-service.ts": "server-src-insights",
+    "server/src/llm/fake-llm.ts": "server-src-llm",
+    "server/src/llm/index.ts": "server-src-llm",
+    "server/src/llm/llm-client.ts": "server-src-llm",
+    "server/src/llm/llm-errors.ts": "server-src-llm",
+    "server/src/llm/structured-output.ts": "server-src-llm",
+    "server/src/llm/unavailable-llm-client.ts": "server-src-llm",
+    "server/src/llm/usage.ts": "server-src-llm",
+    "server/src/main.ts": "server-src",
+    "server/src/mcp/index.ts": "server-src-mcp",
+    "server/src/mcp/mcp-server.ts": "server-src-mcp",
+    "server/src/mcp/mcp-tools.ts": "server-src-mcp",
+    "server/src/rag/bm25-retriever.ts": "server-src-rag",
+    "server/src/rag/deterministic-embedding.ts": "server-src-rag",
+    "server/src/rag/embedding.ts": "server-src-rag",
+    "server/src/rag/hybrid-retriever.ts": "server-src-rag",
+    "server/src/rag/index.ts": "server-src-rag",
+    "server/src/rag/knowledge.ts": "server-src-rag",
+    "server/src/rag/lexical-retriever.ts": "server-src-rag",
+    "server/src/rag/query-builder.ts": "server-src-rag",
+    "server/src/rag/retrieval-metrics.ts": "server-src-rag",
+    "server/src/rag/retriever.ts": "server-src-rag",
+    "server/src/rag/text.ts": "server-src-rag",
+    "server/src/rag/tokenizer.ts": "server-src-rag",
+    "server/src/rag/vector-index.ts": "server-src-rag",
+    "server/src/rag/vector-math.ts": "server-src-rag",
+    "server/src/runs/index.ts": "server-src-runs",
+    "server/src/runs/paused-run-store.ts": "server-src-runs",
+    "server/src/runs/run-store.ts": "server-src-runs",
+    "server/src/runtime/index.ts": "server-src-runtime",
+    "server/src/runtime/run-event-bus.ts": "server-src-runtime",
+    "server/src/runtime/runtime-errors.ts": "server-src-runtime",
+    "server/src/runtime/runtime.tokens.ts": "server-src-runtime",
+    "server/src/runtime/tenant-runtime-registry.ts": "server-src-runtime",
+    "server/src/runtime/ticket-cli.ts": "server-src-runtime",
+    "server/src/runtime/ticket-runtime-service.ts": "server-src-runtime",
+    "server/src/security/audit-log.ts": "server-src-security",
+    "server/src/security/index.ts": "server-src-security",
+    "server/src/security/rate-limit.guard.ts": "server-src-security",
+    "server/src/security/security-config.ts": "server-src-security",
+    "server/src/security/security.middleware.ts": "server-src-security",
+    "server/src/tenants/index.ts": "server-src-tenants",
+    "server/src/tenants/tenant-admin-config.ts": "server-src-tenants",
+    "server/src/tenants/tenant-management-service.ts": "server-src-tenants",
+    "server/src/tickets/index.ts": "server-src-tickets",
+    "server/src/tickets/ticket-store.ts": "server-src-tickets",
+    "server/src/tools/agent-tool.ts": "server-src-tools",
+    "server/src/tools/builtin/check-service-status.tool.ts": "server-src-tools",
+    "server/src/tools/builtin/escalate.tool.ts": "server-src-tools",
+    "server/src/tools/builtin/get-device.tool.ts": "server-src-tools",
+    "server/src/tools/builtin/get-ticket-history.tool.ts": "server-src-tools",
+    "server/src/tools/builtin/get-user.tool.ts": "server-src-tools",
+    "server/src/tools/builtin/grant-permission.tool.ts": "server-src-tools",
+    "server/src/tools/builtin/index.ts": "server-src-tools",
+    "server/src/tools/builtin/install-software.tool.ts": "server-src-tools",
+    "server/src/tools/builtin/unlock-account.tool.ts": "server-src-tools",
+    "server/src/tools/builtin/update-ticket.tool.ts": "server-src-tools",
+    "server/src/tools/index.ts": "server-src-tools",
+    "server/src/tools/sandbox-store.ts": "server-src-tools",
+    "server/src/tools/tool-registry.ts": "server-src-tools",
+    "web/src/App.tsx": "web-src",
+    "web/src/components/AppShell.tsx": "web-src-components",
+    "web/src/components/ApprovalPanel.tsx": "web-src-components",
+    "web/src/components/ArgsDiff.tsx": "web-src-components",
+    "web/src/components/AuditLogPanel.tsx": "web-src-components",
+    "web/src/components/AuthScreen.tsx": "web-src-components",
+    "web/src/components/ConversationTimeline.tsx": "web-src-components",
+    "web/src/components/ErrorBoundary.tsx": "web-src-components",
+    "web/src/components/EvidencePanel.tsx": "web-src-components",
+    "web/src/components/Icons.tsx": "web-src-components",
+    "web/src/components/RunTraceViewer.tsx": "web-src-components",
+    "web/src/components/SupervisorChat.tsx": "web-src-components",
+    "web/src/components/SystemInfoPanel.tsx": "web-src-components",
+    "web/src/components/TenantManagementPanel.tsx": "web-src-components",
+    "web/src/components/TicketCreateForm.tsx": "web-src-components",
+    "web/src/components/TicketList.tsx": "web-src-components",
+    "web/src/components/TicketPanel.tsx": "web-src-components",
+    "web/src/components/ui.tsx": "web-src-components",
+    "web/src/lib/agentsSse.ts": "web-src-lib",
+    "web/src/lib/api.ts": "web-src-lib",
+    "web/src/lib/auth.ts": "web-src-lib",
+    "web/src/lib/events.ts": "web-src-lib",
+    "web/src/lib/format.ts": "web-src-lib",
+    "web/src/lib/router.ts": "web-src-lib",
+    "web/src/lib/sse.ts": "web-src-lib",
+    "web/src/lib/storage.ts": "web-src-lib",
+    "web/src/lib/trace.ts": "web-src-lib",
+    "web/src/lib/types.ts": "web-src-lib",
+    "web/src/main.tsx": "web-src",
+    "web/src/pages/AdminPage.tsx": "web-src-pages",
+    "web/src/pages/ApprovalsPage.tsx": "web-src-pages",
+    "web/src/pages/AssistantPage.tsx": "web-src-pages",
+    "web/src/pages/EvaluationsPage.tsx": "web-src-pages",
+    "web/src/pages/KnowledgePage.tsx": "web-src-pages",
+    "web/src/pages/OverviewPage.tsx": "web-src-pages",
+    "web/src/pages/RunsPage.tsx": "web-src-pages",
+    "web/src/pages/WorkbenchPage.tsx": "web-src-pages",
+    "web/vite.config.ts": "web"
+  },
+  "edges": [
+    {
+      "from": "evals",
+      "to": "server-src-contracts",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "evals/evaluate-agent.ts",
+          "line": 4,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "evals/evaluate-retrieval.ts",
+          "line": 3,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "evals/load-golden-cases.ts",
+          "line": 3,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "evals/validate-golden.ts",
+          "line": 3,
+          "to": "server/src/contracts/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "evals",
+      "to": "server-src-evaluation",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "evals/evaluate-agent.ts",
+          "line": 26,
+          "to": "server/src/evaluation/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "evals",
+      "to": "server-src-infra",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "evals/evaluate-agent.ts",
+          "line": 9,
+          "to": "server/src/infra/index.ts"
+        },
+        {
+          "file": "evals/evaluate-retrieval.ts",
+          "line": 9,
+          "to": "server/src/infra/index.ts"
+        },
+        {
+          "file": "evals/validate-golden.ts",
+          "line": 9,
+          "to": "server/src/infra/paths.ts"
+        }
+      ]
+    },
+    {
+      "from": "evals",
+      "to": "server-src-rag",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "evals/evaluate-agent.ts",
+          "line": 18,
+          "to": "server/src/rag/index.ts"
+        },
+        {
+          "file": "evals/evaluate-retrieval.ts",
+          "line": 15,
+          "to": "server/src/rag/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src",
+      "to": "server-src-agent",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/app-runtime.ts",
+          "line": 3,
+          "to": "server/src/agent/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src",
+      "to": "server-src-api",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/app.module.ts",
+          "line": 3,
+          "to": "server/src/api/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src",
+      "to": "server-src-approvals",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/app-runtime.ts",
+          "line": 4,
+          "to": "server/src/approvals/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src",
+      "to": "server-src-auth",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/app.module.ts",
+          "line": 22,
+          "to": "server/src/auth/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src",
+      "to": "server-src-concurrency",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/app-runtime.ts",
+          "line": 7,
+          "to": "server/src/concurrency/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src",
+      "to": "server-src-infra",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "server/src/app-runtime.ts",
+          "line": 8,
+          "to": "server/src/infra/index.ts"
+        },
+        {
+          "file": "server/src/app.module.ts",
+          "line": 35,
+          "to": "server/src/infra/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src",
+      "to": "server-src-insights",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/app.module.ts",
+          "line": 43,
+          "to": "server/src/insights/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src",
+      "to": "server-src-llm",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/app-runtime.ts",
+          "line": 31,
+          "to": "server/src/llm/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src",
+      "to": "server-src-rag",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/app-runtime.ts",
+          "line": 36,
+          "to": "server/src/rag/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src",
+      "to": "server-src-runtime",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "server/src/app-runtime.ts",
+          "line": 43,
+          "to": "server/src/runtime/index.ts"
+        },
+        {
+          "file": "server/src/app.module.ts",
+          "line": 52,
+          "to": "server/src/runtime/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src",
+      "to": "server-src-security",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "server/src/app.module.ts",
+          "line": 60,
+          "to": "server/src/security/index.ts"
+        },
+        {
+          "file": "server/src/main.ts",
+          "line": 4,
+          "to": "server/src/security/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src",
+      "to": "server-src-tenants",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/app.module.ts",
+          "line": 53,
+          "to": "server/src/tenants/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src",
+      "to": "server-src-tools",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/app-runtime.ts",
+          "line": 49,
+          "to": "server/src/tools/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-agent",
+      "to": "server-src-approvals",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/agent/ticket-agent.ts",
+          "line": 30,
+          "to": "server/src/approvals/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-agent",
+      "to": "server-src-concurrency",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/agent/ticket-agent.ts",
+          "line": 47,
+          "to": "server/src/concurrency/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-agent",
+      "to": "server-src-contracts",
+      "weight": 4,
+      "kinds": {
+        "eager": 2,
+        "static": 4,
+        "typeOnly": 2
+      },
+      "evidence": [
+        {
+          "file": "server/src/agent/citation-validator.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/agent/context-builder.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/agent/decision-policy.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/agent/ticket-agent.ts",
+          "line": 3,
+          "to": "server/src/contracts/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-agent",
+      "to": "server-src-llm",
+      "weight": 2,
+      "kinds": {
+        "eager": 1,
+        "static": 2,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/agent/context-builder.ts",
+          "line": 9,
+          "to": "server/src/llm/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/agent/ticket-agent.ts",
+          "line": 31,
+          "to": "server/src/llm/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-agent",
+      "to": "server-src-rag",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/agent/ticket-agent.ts",
+          "line": 41,
+          "to": "server/src/rag/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-agent",
+      "to": "server-src-runs",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/agent/ticket-agent.ts",
+          "line": 45,
+          "to": "server/src/runs/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-agent",
+      "to": "server-src-tickets",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/agent/ticket-agent.ts",
+          "line": 46,
+          "to": "server/src/tickets/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-agent",
+      "to": "server-src-tools",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/agent/ticket-agent.ts",
+          "line": 48,
+          "to": "server/src/tools/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-api",
+      "to": "server-src-agent",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/api/api-errors.ts",
+          "line": 11,
+          "to": "server/src/agent/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-api",
+      "to": "server-src-approvals",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/api/api-errors.ts",
+          "line": 10,
+          "to": "server/src/approvals/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-api",
+      "to": "server-src-auth",
+      "weight": 5,
+      "kinds": {
+        "eager": 5,
+        "static": 5
+      },
+      "evidence": [
+        {
+          "file": "server/src/api/admin.controller.ts",
+          "line": 14,
+          "to": "server/src/auth/index.ts"
+        },
+        {
+          "file": "server/src/api/auth.controller.ts",
+          "line": 10,
+          "to": "server/src/auth/index.ts"
+        },
+        {
+          "file": "server/src/api/auth.guard.ts",
+          "line": 11,
+          "to": "server/src/auth/index.ts"
+        },
+        {
+          "file": "server/src/api/oidc.controller.ts",
+          "line": 14,
+          "to": "server/src/auth/index.ts"
+        },
+        {
+          "file": "server/src/api/tenants.controller.ts",
+          "line": 18,
+          "to": "server/src/auth/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-api",
+      "to": "server-src-contracts",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/api/dto.ts",
+          "line": 3,
+          "to": "server/src/contracts/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-api",
+      "to": "server-src-insights",
+      "weight": 5,
+      "kinds": {
+        "eager": 5,
+        "static": 5
+      },
+      "evidence": [
+        {
+          "file": "server/src/api/evaluations.controller.ts",
+          "line": 8,
+          "to": "server/src/insights/index.ts"
+        },
+        {
+          "file": "server/src/api/knowledge.controller.ts",
+          "line": 13,
+          "to": "server/src/insights/index.ts"
+        },
+        {
+          "file": "server/src/api/overview.controller.ts",
+          "line": 10,
+          "to": "server/src/insights/index.ts"
+        },
+        {
+          "file": "server/src/api/runs.controller.ts",
+          "line": 14,
+          "to": "server/src/insights/index.ts"
+        },
+        {
+          "file": "server/src/api/system.controller.ts",
+          "line": 12,
+          "to": "server/src/insights/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-api",
+      "to": "server-src-llm",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/api/api-errors.ts",
+          "line": 12,
+          "to": "server/src/llm/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-api",
+      "to": "server-src-runtime",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "server/src/api/api-errors.ts",
+          "line": 13,
+          "to": "server/src/runtime/index.ts"
+        },
+        {
+          "file": "server/src/api/approvals.controller.ts",
+          "line": 14,
+          "to": "server/src/runtime/index.ts"
+        },
+        {
+          "file": "server/src/api/overview.controller.ts",
+          "line": 16,
+          "to": "server/src/runtime/index.ts"
+        },
+        {
+          "file": "server/src/api/runs.controller.ts",
+          "line": 15,
+          "to": "server/src/runtime/index.ts"
+        },
+        {
+          "file": "server/src/api/tenants.controller.ts",
+          "line": 24,
+          "to": "server/src/runtime/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-api",
+      "to": "server-src-security",
+      "weight": 11,
+      "kinds": {
+        "eager": 11,
+        "static": 11
+      },
+      "evidence": [
+        {
+          "file": "server/src/api/admin.controller.ts",
+          "line": 20,
+          "to": "server/src/security/index.ts"
+        },
+        {
+          "file": "server/src/api/admin.controller.ts",
+          "line": 21,
+          "to": "server/src/security/index.ts"
+        },
+        {
+          "file": "server/src/api/approvals.controller.ts",
+          "line": 19,
+          "to": "server/src/security/index.ts"
+        },
+        {
+          "file": "server/src/api/auth.controller.ts",
+          "line": 16,
+          "to": "server/src/security/index.ts"
+        },
+        {
+          "file": "server/src/api/evaluations.controller.ts",
+          "line": 12,
+          "to": "server/src/security/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-api",
+      "to": "server-src-tenants",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "server/src/api/admin.controller.ts",
+          "line": 22,
+          "to": "server/src/tenants/index.ts"
+        },
+        {
+          "file": "server/src/api/tenants.controller.ts",
+          "line": 26,
+          "to": "server/src/tenants/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-approvals",
+      "to": "server-src-concurrency",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/approvals/approval-service.ts",
+          "line": 13,
+          "to": "server/src/concurrency/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-approvals",
+      "to": "server-src-contracts",
+      "weight": 2,
+      "kinds": {
+        "eager": 1,
+        "static": 2,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/approvals/approval-service.ts",
+          "line": 4,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/approvals/approval-store.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-cli",
+      "to": "server-src",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/cli/run-ticket.ts",
+          "line": 1,
+          "to": "server/src/app-runtime.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-cli",
+      "to": "server-src-infra",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/cli/reset.ts",
+          "line": 1,
+          "to": "server/src/infra/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-cli",
+      "to": "server-src-mcp",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/cli/mcp-server.ts",
+          "line": 1,
+          "to": "server/src/mcp/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-cli",
+      "to": "server-src-runtime",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/cli/run-ticket.ts",
+          "line": 5,
+          "to": "server/src/runtime/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-evaluation",
+      "to": "server-src-agent",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/evaluation/agent-evaluator.ts",
+          "line": 2,
+          "to": "server/src/agent/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-evaluation",
+      "to": "server-src-approvals",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/evaluation/agent-evaluator.ts",
+          "line": 3,
+          "to": "server/src/approvals/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-evaluation",
+      "to": "server-src-contracts",
+      "weight": 3,
+      "kinds": {
+        "eager": 2,
+        "static": 3,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/evaluation/agent-evaluator.ts",
+          "line": 4,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/evaluation/golden-oracle.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/evaluation/metrics.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-evaluation",
+      "to": "server-src-infra",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/evaluation/agent-evaluator.ts",
+          "line": 16,
+          "to": "server/src/infra/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-evaluation",
+      "to": "server-src-llm",
+      "weight": 2,
+      "kinds": {
+        "eager": 1,
+        "static": 2,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/evaluation/agent-evaluator.ts",
+          "line": 23,
+          "to": "server/src/llm/index.ts"
+        },
+        {
+          "file": "server/src/evaluation/golden-oracle.ts",
+          "line": 6,
+          "to": "server/src/llm/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-evaluation",
+      "to": "server-src-rag",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/evaluation/agent-evaluator.ts",
+          "line": 24,
+          "to": "server/src/rag/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-evaluation",
+      "to": "server-src-tools",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/evaluation/agent-evaluator.ts",
+          "line": 25,
+          "to": "server/src/tools/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-infra",
+      "to": "server-src-approvals",
+      "weight": 3,
+      "kinds": {
+        "eager": 0,
+        "static": 3,
+        "typeOnly": 3
+      },
+      "evidence": [
+        {
+          "file": "server/src/infra/in-memory-approval-store.ts",
+          "line": 2,
+          "to": "server/src/approvals/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/infra/json-approval-store.ts",
+          "line": 8,
+          "to": "server/src/approvals/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/infra/sqlite-stores.ts",
+          "line": 14,
+          "to": "server/src/approvals/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-infra",
+      "to": "server-src-contracts",
+      "weight": 14,
+      "kinds": {
+        "eager": 14,
+        "static": 14
+      },
+      "evidence": [
+        {
+          "file": "server/src/infra/in-memory-approval-store.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/infra/in-memory-paused-run-store.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/infra/in-memory-run-store.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/infra/in-memory-sandbox-store.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/infra/in-memory-ticket-store.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-infra",
+      "to": "server-src-llm",
+      "weight": 2,
+      "kinds": {
+        "eager": 1,
+        "static": 2,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/infra/openai-compatible-llm-client.ts",
+          "line": 4,
+          "to": "server/src/llm/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/infra/openai-compatible-llm-client.ts",
+          "line": 5,
+          "to": "server/src/llm/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-infra",
+      "to": "server-src-rag",
+      "weight": 2,
+      "kinds": {
+        "eager": 0,
+        "static": 2,
+        "typeOnly": 2
+      },
+      "evidence": [
+        {
+          "file": "server/src/infra/llama-embedding-provider.ts",
+          "line": 3,
+          "to": "server/src/rag/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/infra/sandbox-doc-loader.ts",
+          "line": 5,
+          "to": "server/src/rag/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-infra",
+      "to": "server-src-runs",
+      "weight": 5,
+      "kinds": {
+        "eager": 0,
+        "static": 5,
+        "typeOnly": 5
+      },
+      "evidence": [
+        {
+          "file": "server/src/infra/in-memory-paused-run-store.ts",
+          "line": 5,
+          "to": "server/src/runs/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/infra/in-memory-run-store.ts",
+          "line": 2,
+          "to": "server/src/runs/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/infra/json-paused-run-store.ts",
+          "line": 8,
+          "to": "server/src/runs/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/infra/json-run-store.ts",
+          "line": 4,
+          "to": "server/src/runs/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/infra/sqlite-stores.ts",
+          "line": 15,
+          "to": "server/src/runs/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-infra",
+      "to": "server-src-tickets",
+      "weight": 3,
+      "kinds": {
+        "eager": 0,
+        "static": 3,
+        "typeOnly": 3
+      },
+      "evidence": [
+        {
+          "file": "server/src/infra/in-memory-ticket-store.ts",
+          "line": 2,
+          "to": "server/src/tickets/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/infra/json-ticket-store.ts",
+          "line": 8,
+          "to": "server/src/tickets/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/infra/sqlite-stores.ts",
+          "line": 16,
+          "to": "server/src/tickets/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-infra",
+      "to": "server-src-tools",
+      "weight": 3,
+      "kinds": {
+        "eager": 0,
+        "static": 3,
+        "typeOnly": 3
+      },
+      "evidence": [
+        {
+          "file": "server/src/infra/in-memory-sandbox-store.ts",
+          "line": 2,
+          "to": "server/src/tools/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/infra/json-sandbox-store.ts",
+          "line": 3,
+          "to": "server/src/tools/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/infra/sqlite-stores.ts",
+          "line": 17,
+          "to": "server/src/tools/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-insights",
+      "to": "server-src-contracts",
+      "weight": 4,
+      "kinds": {
+        "eager": 1,
+        "static": 4,
+        "typeOnly": 3
+      },
+      "evidence": [
+        {
+          "file": "server/src/insights/knowledge-service.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/insights/overview.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/insights/run-summary.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/insights/system-info-service.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-insights",
+      "to": "server-src-infra",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/insights/system-info-service.ts",
+          "line": 2,
+          "to": "server/src/infra/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-insights",
+      "to": "server-src-rag",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/insights/knowledge-service.ts",
+          "line": 5,
+          "to": "server/src/rag/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-llm",
+      "to": "server-src-contracts",
+      "weight": 4,
+      "kinds": {
+        "eager": 1,
+        "static": 4,
+        "typeOnly": 3
+      },
+      "evidence": [
+        {
+          "file": "server/src/llm/fake-llm.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/llm/llm-client.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/llm/structured-output.ts",
+          "line": 2,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/llm/usage.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-mcp",
+      "to": "server-src-contracts",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/mcp/mcp-tools.ts",
+          "line": 2,
+          "to": "server/src/contracts/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-mcp",
+      "to": "server-src-infra",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/mcp/mcp-server.ts",
+          "line": 5,
+          "to": "server/src/infra/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-mcp",
+      "to": "server-src-runs",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/mcp/mcp-tools.ts",
+          "line": 7,
+          "to": "server/src/runs/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-mcp",
+      "to": "server-src-tickets",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/mcp/mcp-tools.ts",
+          "line": 8,
+          "to": "server/src/tickets/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-mcp",
+      "to": "server-src-tools",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/mcp/mcp-tools.ts",
+          "line": 9,
+          "to": "server/src/tools/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-rag",
+      "to": "server-src-contracts",
+      "weight": 7,
+      "kinds": {
+        "eager": 3,
+        "static": 7,
+        "typeOnly": 4
+      },
+      "evidence": [
+        {
+          "file": "server/src/rag/bm25-retriever.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/rag/hybrid-retriever.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/rag/knowledge.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/rag/lexical-retriever.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/rag/query-builder.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-runs",
+      "to": "server-src-contracts",
+      "weight": 2,
+      "kinds": {
+        "eager": 0,
+        "static": 2,
+        "typeOnly": 2
+      },
+      "evidence": [
+        {
+          "file": "server/src/runs/paused-run-store.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/runs/run-store.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-runtime",
+      "to": "server-src-agent",
+      "weight": 3,
+      "kinds": {
+        "eager": 0,
+        "static": 3,
+        "typeOnly": 3
+      },
+      "evidence": [
+        {
+          "file": "server/src/runtime/tenant-runtime-registry.ts",
+          "line": 1,
+          "to": "server/src/agent/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/runtime/ticket-cli.ts",
+          "line": 7,
+          "to": "server/src/agent/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/runtime/ticket-runtime-service.ts",
+          "line": 15,
+          "to": "server/src/agent/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-runtime",
+      "to": "server-src-approvals",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/runtime/ticket-runtime-service.ts",
+          "line": 10,
+          "to": "server/src/approvals/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-runtime",
+      "to": "server-src-contracts",
+      "weight": 4,
+      "kinds": {
+        "eager": 2,
+        "static": 4,
+        "typeOnly": 2
+      },
+      "evidence": [
+        {
+          "file": "server/src/runtime/run-event-bus.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/runtime/tenant-runtime-registry.ts",
+          "line": 2,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/runtime/ticket-cli.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/runtime/ticket-runtime-service.ts",
+          "line": 2,
+          "to": "server/src/contracts/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-runtime",
+      "to": "server-src-runs",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/runtime/ticket-runtime-service.ts",
+          "line": 19,
+          "to": "server/src/runs/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-runtime",
+      "to": "server-src-tickets",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/runtime/ticket-runtime-service.ts",
+          "line": 20,
+          "to": "server/src/tickets/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-security",
+      "to": "server-src-auth",
+      "weight": 2,
+      "kinds": {
+        "eager": 1,
+        "static": 2,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/security/rate-limit.guard.ts",
+          "line": 11,
+          "to": "server/src/auth/index.ts"
+        },
+        {
+          "file": "server/src/security/security.middleware.ts",
+          "line": 5,
+          "to": "server/src/auth/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-tenants",
+      "to": "server-src-auth",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "server/src/tenants/tenant-admin-config.ts",
+          "line": 1,
+          "to": "server/src/auth/auth-config.ts"
+        },
+        {
+          "file": "server/src/tenants/tenant-management-service.ts",
+          "line": 4,
+          "to": "server/src/auth/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-tenants",
+      "to": "server-src-infra",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/tenants/tenant-management-service.ts",
+          "line": 5,
+          "to": "server/src/infra/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-tenants",
+      "to": "server-src-runtime",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/tenants/tenant-management-service.ts",
+          "line": 9,
+          "to": "server/src/runtime/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-tickets",
+      "to": "server-src-contracts",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "server/src/tickets/ticket-store.ts",
+          "line": 1,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "server-src-tools",
+      "to": "server-src-contracts",
+      "weight": 9,
+      "kinds": {
+        "eager": 5,
+        "static": 9,
+        "typeOnly": 4
+      },
+      "evidence": [
+        {
+          "file": "server/src/tools/agent-tool.ts",
+          "line": 2,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/tools/builtin/check-service-status.tool.ts",
+          "line": 2,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/tools/builtin/escalate.tool.ts",
+          "line": 2,
+          "to": "server/src/contracts/index.ts"
+        },
+        {
+          "file": "server/src/tools/builtin/get-device.tool.ts",
+          "line": 2,
+          "to": "server/src/contracts/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/tools/builtin/get-ticket-history.tool.ts",
+          "line": 2,
+          "to": "server/src/contracts/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "server-src-tools",
+      "to": "server-src-tickets",
+      "weight": 3,
+      "kinds": {
+        "eager": 0,
+        "static": 3,
+        "typeOnly": 3
+      },
+      "evidence": [
+        {
+          "file": "server/src/tools/builtin/escalate.tool.ts",
+          "line": 3,
+          "to": "server/src/tickets/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/tools/builtin/index.ts",
+          "line": 3,
+          "to": "server/src/tickets/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "server/src/tools/builtin/update-ticket.tool.ts",
+          "line": 7,
+          "to": "server/src/tickets/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "web-src",
+      "to": "web-src-components",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "web/src/App.tsx",
+          "line": 2,
+          "to": "web/src/components/AppShell.tsx"
+        },
+        {
+          "file": "web/src/App.tsx",
+          "line": 3,
+          "to": "web/src/components/AuthScreen.tsx"
+        },
+        {
+          "file": "web/src/App.tsx",
+          "line": 4,
+          "to": "web/src/components/ErrorBoundary.tsx"
+        },
+        {
+          "file": "web/src/App.tsx",
+          "line": 5,
+          "to": "web/src/components/ui.tsx"
+        }
+      ]
+    },
+    {
+      "from": "web-src",
+      "to": "web-src-lib",
+      "weight": 6,
+      "kinds": {
+        "eager": 5,
+        "static": 6,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "web/src/App.tsx",
+          "line": 6,
+          "to": "web/src/lib/api.ts"
+        },
+        {
+          "file": "web/src/App.tsx",
+          "line": 14,
+          "to": "web/src/lib/auth.ts"
+        },
+        {
+          "file": "web/src/App.tsx",
+          "line": 15,
+          "to": "web/src/lib/events.ts"
+        },
+        {
+          "file": "web/src/App.tsx",
+          "line": 16,
+          "to": "web/src/lib/router.ts"
+        },
+        {
+          "file": "web/src/App.tsx",
+          "line": 17,
+          "to": "web/src/lib/storage.ts"
+        }
+      ]
+    },
+    {
+      "from": "web-src",
+      "to": "web-src-pages",
+      "weight": 8,
+      "kinds": {
+        "eager": 8,
+        "static": 8
+      },
+      "evidence": [
+        {
+          "file": "web/src/App.tsx",
+          "line": 19,
+          "to": "web/src/pages/AdminPage.tsx"
+        },
+        {
+          "file": "web/src/App.tsx",
+          "line": 20,
+          "to": "web/src/pages/ApprovalsPage.tsx"
+        },
+        {
+          "file": "web/src/App.tsx",
+          "line": 21,
+          "to": "web/src/pages/AssistantPage.tsx"
+        },
+        {
+          "file": "web/src/App.tsx",
+          "line": 22,
+          "to": "web/src/pages/EvaluationsPage.tsx"
+        },
+        {
+          "file": "web/src/App.tsx",
+          "line": 23,
+          "to": "web/src/pages/KnowledgePage.tsx"
+        }
+      ]
+    },
+    {
+      "from": "web-src-components",
+      "to": "web-src-lib",
+      "weight": 39,
+      "kinds": {
+        "eager": 27,
+        "static": 39,
+        "typeOnly": 12
+      },
+      "evidence": [
+        {
+          "file": "web/src/components/AppShell.tsx",
+          "line": 2,
+          "to": "web/src/lib/types.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "web/src/components/AppShell.tsx",
+          "line": 3,
+          "to": "web/src/lib/router.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "web/src/components/AppShell.tsx",
+          "line": 4,
+          "to": "web/src/lib/router.ts"
+        },
+        {
+          "file": "web/src/components/ApprovalPanel.tsx",
+          "line": 2,
+          "to": "web/src/lib/api.ts"
+        },
+        {
+          "file": "web/src/components/ApprovalPanel.tsx",
+          "line": 9,
+          "to": "web/src/lib/events.ts"
+        }
+      ]
+    },
+    {
+      "from": "web-src-pages",
+      "to": "web-src-components",
+      "weight": 34,
+      "kinds": {
+        "eager": 30,
+        "static": 34,
+        "typeOnly": 4
+      },
+      "evidence": [
+        {
+          "file": "web/src/pages/AdminPage.tsx",
+          "line": 1,
+          "to": "web/src/components/AuditLogPanel.tsx"
+        },
+        {
+          "file": "web/src/pages/AdminPage.tsx",
+          "line": 2,
+          "to": "web/src/components/TenantManagementPanel.tsx"
+        },
+        {
+          "file": "web/src/pages/AdminPage.tsx",
+          "line": 3,
+          "to": "web/src/components/ui.tsx"
+        },
+        {
+          "file": "web/src/pages/AdminPage.tsx",
+          "line": 4,
+          "to": "web/src/components/SystemInfoPanel.tsx"
+        },
+        {
+          "file": "web/src/pages/AdminPage.tsx",
+          "line": 5,
+          "to": "web/src/components/AuthScreen.tsx"
+        }
+      ]
+    },
+    {
+      "from": "web-src-pages",
+      "to": "web-src-lib",
+      "weight": 31,
+      "kinds": {
+        "eager": 24,
+        "static": 31,
+        "typeOnly": 7
+      },
+      "evidence": [
+        {
+          "file": "web/src/pages/AdminPage.tsx",
+          "line": 6,
+          "to": "web/src/lib/types.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "web/src/pages/ApprovalsPage.tsx",
+          "line": 16,
+          "to": "web/src/lib/api.ts"
+        },
+        {
+          "file": "web/src/pages/ApprovalsPage.tsx",
+          "line": 17,
+          "to": "web/src/lib/events.ts"
+        },
+        {
+          "file": "web/src/pages/ApprovalsPage.tsx",
+          "line": 18,
+          "to": "web/src/lib/format.ts"
+        },
+        {
+          "file": "web/src/pages/ApprovalsPage.tsx",
+          "line": 24,
+          "to": "web/src/lib/router.ts"
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 293,
+    "outside": 0,
+    "unknown": 1,
+    "opaque": 0
+  }
+}

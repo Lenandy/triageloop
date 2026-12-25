@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\archify-diagrams\\03-run-and-approval-sequence.sequence.json",
+    "sha256": "1a285aef02009e4f2aca90e800608a4aa532ac3543985ddfc87328450ee9376d",
+    "bytes": 14933
+  },
+  "artifact": {
+    "path": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\03-run-and-approval-sequence.sequence.html",
+    "sha256": "a5271dabf5002dff9cd2b46e1e58fe339651352e7a0e87f8b0788fa1e0b55b41",
+    "bytes": 1244868
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\03-run-and-approval-sequence.sequence.finalize.json",
+    "summaryReceipt": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\03-run-and-approval-sequence.sequence.finalize-summary.json",
+    "browserCheckReceipt": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\03-run-and-approval-sequence.sequence.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "4eed7add874cfe1517e7ea5e1d563e0e9009bfa5",
+    "count": 57
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6419,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

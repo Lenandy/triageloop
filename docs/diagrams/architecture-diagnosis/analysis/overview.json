@@ -1,0 +1,1557 @@
+{
+  "verdict": "attention",
+  "counts": {
+    "findings": 53,
+    "error": 0,
+    "warning": 22,
+    "info": 31,
+    "accepted": 0,
+    "acceptedErrors": 0,
+    "offDiagram": 3
+  },
+  "review": null,
+  "groups": [
+    {
+      "code": "complexity/function",
+      "severity": "warning",
+      "count": 46,
+      "ids": [
+        "COMP-18c680af689f",
+        "COMP-edbd364672d8",
+        "COMP-4bd4322d98fd",
+        "COMP-9a04521ed75e",
+        "COMP-71c87a9ffb7d",
+        "COMP-579308f7f008",
+        "COMP-f0b46644176e",
+        "COMP-0e6a35a5d2f0",
+        "COMP-fd31bfad2383",
+        "COMP-1e15abe87a70",
+        "COMP-382ae0f13f1b",
+        "COMP-84caf63036e6",
+        "COMP-07fcd71fc0c2",
+        "COMP-b94c4c385403",
+        "COMP-d27a4aed1e9a",
+        "COMP-b4312d04e441",
+        "COMP-66b34fef5b9f",
+        "COMP-1180ccd56050",
+        "COMP-c29ebcbe5b2f",
+        "COMP-1a40610f3352",
+        "COMP-bb805e29381d",
+        "COMP-13a96614c6e7",
+        "COMP-efc66f75cd17",
+        "COMP-41c9b1af085f",
+        "COMP-72b0027a8b99",
+        "COMP-6edae45893c6",
+        "COMP-6029fe27f9f7",
+        "COMP-97a07b3ecca3",
+        "COMP-e0ae01bb0183",
+        "COMP-47046127d744",
+        "COMP-aac9cb66f7b8",
+        "COMP-ee4b7f89f3fa",
+        "COMP-37a0bd7113d4",
+        "COMP-61dbcd3828fe",
+        "COMP-24c97f300ee9",
+        "COMP-fa244f5b213f",
+        "COMP-5aa1eba92fbc",
+        "COMP-e47b353573f3",
+        "COMP-ba23d4bc9ace",
+        "COMP-2c4d5fd2f25a",
+        "COMP-9517980fa91a",
+        "COMP-f60df209b179",
+        "COMP-154ecf5e41bd",
+        "COMP-dbbebffb7617",
+        "COMP-b89b1b4673c2",
+        "COMP-dcbf286688e3"
+      ]
+    },
+    {
+      "code": "coupling/hub",
+      "severity": "warning",
+      "count": 1,
+      "ids": [
+        "COUP-704a8c9ee5bd"
+      ]
+    },
+    {
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "count": 5,
+      "ids": [
+        "COUP-b02efc811fb6",
+        "COUP-c853d6e0e8aa",
+        "COUP-8ff50d8a4432",
+        "COUP-33b51298e653",
+        "COUP-ddc010d5c199"
+      ]
+    },
+    {
+      "code": "coupling/concentration",
+      "severity": "info",
+      "count": 1,
+      "ids": [
+        "COUP-5585d1c799cb"
+      ]
+    }
+  ],
+  "priorities": [
+    "COMP-18c680af689f",
+    "COUP-704a8c9ee5bd",
+    "COMP-edbd364672d8"
+  ],
+  "investigation": {
+    "leads": [
+      {
+        "id": "COMP-18c680af689f",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "EvaluationsPage in web/src/pages/EvaluationsPage.tsx has cyclomatic complexity 112 (683 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "web/src/pages/EvaluationsPage.tsx:223",
+        "symbol": "EvaluationsPage",
+        "impact": {
+          "modules": 1,
+          "size": 112,
+          "fanIn": 1,
+          "files": 8
+        }
+      },
+      {
+        "id": "COUP-704a8c9ee5bd",
+        "code": "coupling/hub",
+        "severity": "warning",
+        "message": "server/src/infra is a hub: 7 modules depend on it and it depends on 7.",
+        "where": "module server-src-infra",
+        "symbol": null,
+        "impact": {
+          "modules": 1,
+          "size": 0,
+          "fanIn": 7,
+          "files": 20
+        }
+      },
+      {
+        "id": "COMP-edbd364672d8",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "WorkbenchPage in web/src/pages/WorkbenchPage.tsx has cyclomatic complexity 103 (666 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "web/src/pages/WorkbenchPage.tsx:59",
+        "symbol": "WorkbenchPage",
+        "impact": {
+          "modules": 1,
+          "size": 103,
+          "fanIn": 1,
+          "files": 8
+        }
+      }
+    ],
+    "architecture": {
+      "modules": 28,
+      "edges": 83,
+      "hotspots": [
+        {
+          "id": "web-src-components",
+          "path": "web/src/components",
+          "files": 17,
+          "loc": 4623,
+          "fanIn": 2,
+          "fanOut": 1,
+          "instability": 0.333,
+          "entry": [
+            "web/src/components/ui.tsx",
+            "web/src/components/Icons.tsx",
+            "web/src/components/AuthScreen.tsx"
+          ],
+          "readingWeight": 11950.282
+        },
+        {
+          "id": "server-src-infra",
+          "path": "server/src/infra",
+          "files": 20,
+          "loc": 2601,
+          "fanIn": 7,
+          "fanOut": 7,
+          "instability": 0.5,
+          "entry": [
+            "server/src/infra/index.ts",
+            "server/src/infra/paths.ts",
+            "server/src/infra/in-memory-approval-store.ts"
+          ],
+          "readingWeight": 10404
+        },
+        {
+          "id": "web-src-pages",
+          "path": "web/src/pages",
+          "files": 8,
+          "loc": 4187,
+          "fanIn": 1,
+          "fanOut": 2,
+          "instability": 0.667,
+          "entry": [
+            "web/src/pages/AdminPage.tsx",
+            "web/src/pages/ApprovalsPage.tsx",
+            "web/src/pages/AssistantPage.tsx"
+          ],
+          "readingWeight": 8374
+        },
+        {
+          "id": "server-src-agent",
+          "path": "server/src/agent",
+          "files": 6,
+          "loc": 2366,
+          "fanIn": 4,
+          "fanOut": 8,
+          "instability": 0.667,
+          "entry": [
+            "server/src/agent/index.ts",
+            "server/src/agent/agent-errors.ts",
+            "server/src/agent/citation-validator.ts"
+          ],
+          "readingWeight": 7859.682
+        },
+        {
+          "id": "web-src-lib",
+          "path": "web/src/lib",
+          "files": 10,
+          "loc": 2535,
+          "fanIn": 3,
+          "fanOut": 0,
+          "instability": 0,
+          "entry": [
+            "web/src/lib/types.ts",
+            "web/src/lib/router.ts",
+            "web/src/lib/api.ts"
+          ],
+          "readingWeight": 7605
+        }
+      ],
+      "hotspotRanking": "Connected modules ordered by loc * (1 + log2(1 + fanIn)), then fanIn, fanOut and id. A bounded reading order, not inferred business importance, defect severity or refactoring advice.",
+      "strongestEdges": [
+        {
+          "from": "web-src-components",
+          "to": "web-src-lib",
+          "weight": 39,
+          "sample": "web/src/components/AppShell.tsx:2"
+        },
+        {
+          "from": "web-src-pages",
+          "to": "web-src-components",
+          "weight": 34,
+          "sample": "web/src/pages/AdminPage.tsx:1"
+        },
+        {
+          "from": "web-src-pages",
+          "to": "web-src-lib",
+          "weight": 31,
+          "sample": "web/src/pages/AdminPage.tsx:6"
+        },
+        {
+          "from": "server-src-infra",
+          "to": "server-src-contracts",
+          "weight": 14,
+          "sample": "server/src/infra/in-memory-approval-store.ts:1"
+        },
+        {
+          "from": "server-src-api",
+          "to": "server-src-security",
+          "weight": 11,
+          "sample": "server/src/api/admin.controller.ts:20"
+        }
+      ],
+      "structuralSignals": [
+        {
+          "id": "COUP-5585d1c799cb",
+          "code": "coupling/concentration",
+          "severity": "info",
+          "message": "server/src/contracts: 17 of the other 27 modules depend on it directly or through other modules (63%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+          "where": "module server-src-contracts",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 14,
+            "files": 13
+          }
+        },
+        {
+          "id": "COUP-b02efc811fb6",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "server/src/infra has an entry point (server/src/infra/index.ts), but 1 import from 1 module reach 1 of its internal files directly.",
+          "where": "evals/validate-golden.ts:9",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 7,
+            "files": 20
+          }
+        },
+        {
+          "id": "COUP-c853d6e0e8aa",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "server/src/auth has an entry point (server/src/auth/index.ts), but 1 import from 1 module reach 1 of its internal files directly.",
+          "where": "server/src/tenants/tenant-admin-config.ts:1",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 4,
+            "files": 6
+          }
+        },
+        {
+          "id": "COUP-8ff50d8a4432",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "web/src/lib has no entry file: 3 modules import 10 of its 10 files directly (76 imports).",
+          "where": "web/src/App.tsx:6",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 3,
+            "files": 10
+          }
+        },
+        {
+          "id": "COUP-33b51298e653",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "web/src/components has no entry file: 2 modules import 16 of its 17 files directly (38 imports).",
+          "where": "web/src/App.tsx:2",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 2,
+            "files": 17
+          }
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "COMP-18c680af689f",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 112,
+        "fanIn": 1,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-edbd364672d8",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 103,
+        "fanIn": 1,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-4bd4322d98fd",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-components"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 79,
+        "fanIn": 2,
+        "files": 17
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-9a04521ed75e",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 58,
+        "fanIn": 1,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-71c87a9ffb7d",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 57,
+        "fanIn": 1,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-579308f7f008",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 56,
+        "fanIn": 1,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-f0b46644176e",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 52,
+        "fanIn": 1,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-0e6a35a5d2f0",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "agent",
+        "llm",
+        "approval"
+      ],
+      "moduleIds": [
+        "server-src-agent"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 51,
+        "fanIn": 4,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-fd31bfad2383",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-components"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 48,
+        "fanIn": 2,
+        "files": 17
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-1e15abe87a70",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-lib"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 47,
+        "fanIn": 3,
+        "files": 10
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-382ae0f13f1b",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-components"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 47,
+        "fanIn": 2,
+        "files": 17
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-84caf63036e6",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-components"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 37,
+        "fanIn": 2,
+        "files": 17
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-07fcd71fc0c2",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "agent",
+        "llm",
+        "approval"
+      ],
+      "moduleIds": [
+        "server-src-agent"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 33,
+        "fanIn": 4,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-b94c4c385403",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-lib"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 33,
+        "fanIn": 3,
+        "files": 10
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-d27a4aed1e9a",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 33,
+        "fanIn": 1,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-b4312d04e441",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "agent",
+        "llm",
+        "approval"
+      ],
+      "moduleIds": [
+        "server-src-agent"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 32,
+        "fanIn": 4,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-66b34fef5b9f",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "runtime",
+        "eventbus"
+      ],
+      "moduleIds": [
+        "server-src-runtime"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 30,
+        "fanIn": 4,
+        "files": 7
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-1180ccd56050",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "agent",
+        "llm",
+        "approval"
+      ],
+      "moduleIds": [
+        "server-src-agent"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 27,
+        "fanIn": 4,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-c29ebcbe5b2f",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "evals"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 27,
+        "fanIn": 0,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-1a40610f3352",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-components"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 26,
+        "fanIn": 2,
+        "files": 17
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-bb805e29381d",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 26,
+        "fanIn": 0,
+        "files": 2
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-704a8c9ee5bd",
+      "code": "coupling/hub",
+      "severity": "warning",
+      "componentIds": [
+        "stores",
+        "sandbox"
+      ],
+      "moduleIds": [
+        "server-src-infra"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 7,
+        "files": 20
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-13a96614c6e7",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "agent",
+        "llm",
+        "approval"
+      ],
+      "moduleIds": [
+        "server-src-agent"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 24,
+        "fanIn": 4,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-efc66f75cd17",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-lib"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 24,
+        "fanIn": 3,
+        "files": 10
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-41c9b1af085f",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "stores",
+        "sandbox"
+      ],
+      "moduleIds": [
+        "server-src-infra"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 23,
+        "fanIn": 7,
+        "files": 20
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-72b0027a8b99",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "agent",
+        "llm",
+        "approval"
+      ],
+      "moduleIds": [
+        "server-src-agent"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 23,
+        "fanIn": 4,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-6edae45893c6",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-components"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 21,
+        "fanIn": 2,
+        "files": 17
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-6029fe27f9f7",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "evals"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 21,
+        "fanIn": 0,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-97a07b3ecca3",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-lib"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 20,
+        "fanIn": 3,
+        "files": 10
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-e0ae01bb0183",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 20,
+        "fanIn": 1,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-47046127d744",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "rag",
+        "llm",
+        "stores",
+        "sandbox"
+      ],
+      "moduleIds": [
+        "server-src-evaluation"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 19,
+        "fanIn": 1,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-aac9cb66f7b8",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "rag",
+        "llm",
+        "stores",
+        "sandbox"
+      ],
+      "moduleIds": [
+        "server-src-auth"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 4,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-ee4b7f89f3fa",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "agent",
+        "llm",
+        "approval"
+      ],
+      "moduleIds": [
+        "server-src-agent"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 4,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-37a0bd7113d4",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-components"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 2,
+        "files": 17
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-61dbcd3828fe",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-components"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 2,
+        "files": 17
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-24c97f300ee9",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "stores",
+        "sandbox"
+      ],
+      "moduleIds": [
+        "server-src-infra"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 17,
+        "fanIn": 7,
+        "files": 20
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-fa244f5b213f",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "rag"
+      ],
+      "moduleIds": [
+        "server-src-rag"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 17,
+        "fanIn": 6,
+        "files": 14
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-5aa1eba92fbc",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "rag",
+        "llm",
+        "stores",
+        "sandbox"
+      ],
+      "moduleIds": [
+        "server-src-auth"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 16,
+        "fanIn": 4,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-e47b353573f3",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-lib"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 16,
+        "fanIn": 3,
+        "files": 10
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-ba23d4bc9ace",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-components"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 16,
+        "fanIn": 2,
+        "files": 17
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-2c4d5fd2f25a",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "rag",
+        "llm",
+        "stores",
+        "sandbox"
+      ],
+      "moduleIds": [
+        "server-src-evaluation"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 16,
+        "fanIn": 1,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-9517980fa91a",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "stores",
+        "sandbox"
+      ],
+      "moduleIds": [
+        "server-src-infra"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 7,
+        "files": 20
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-f60df209b179",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "approval"
+      ],
+      "moduleIds": [
+        "server-src-approvals"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 6,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-154ecf5e41bd",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "agent",
+        "llm",
+        "approval"
+      ],
+      "moduleIds": [
+        "server-src-agent"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 4,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-dbbebffb7617",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-lib"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 3,
+        "files": 10
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-b89b1b4673c2",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [
+        "entry"
+      ],
+      "moduleIds": [
+        "server-src-security"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 2,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-dcbf286688e3",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "server"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 0,
+        "files": 1
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-5585d1c799cb",
+      "code": "coupling/concentration",
+      "severity": "info",
+      "componentIds": [
+        "rag",
+        "llm",
+        "stores",
+        "sandbox"
+      ],
+      "moduleIds": [
+        "server-src-contracts"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 14,
+        "files": 13
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-b02efc811fb6",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [
+        "stores",
+        "sandbox"
+      ],
+      "moduleIds": [
+        "server-src-infra"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 7,
+        "files": 20
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-c853d6e0e8aa",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [
+        "rag",
+        "llm",
+        "stores",
+        "sandbox"
+      ],
+      "moduleIds": [
+        "server-src-auth"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 4,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-8ff50d8a4432",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-lib"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 3,
+        "files": 10
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-33b51298e653",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-components"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 17
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-ddc010d5c199",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [
+        "web"
+      ],
+      "moduleIds": [
+        "web-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 1,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open"
+    }
+  ],
+  "coverage": {
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "files": {
+      "analyzed": 198,
+      "excludedByRole": 44,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "excludePatterns": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/target/**/*.java",
+        "**/target/**/*.kt",
+        "**/coverage/**",
+        "**/*.d.ts",
+        "**/venv/**",
+        "**/venv-*/**",
+        "**/.venv/**",
+        "**/site-packages/**",
+        "**/__pycache__/**",
+        "**/.pytest_cache/**",
+        "**/.git/**",
+        "**/_archive/**"
+      ],
+      "parseErrors": []
+    },
+    "otherLanguages": [],
+    "unresolved": {
+      "external": 293,
+      "outside": 0,
+      "unknown": 1,
+      "opaque": 0
+    },
+    "rules": {
+      "run": [
+        "coupling/import-cycle",
+        "coupling/cycle",
+        "coupling/hub",
+        "coupling/concentration",
+        "coupling/internal-leak",
+        "complexity/function"
+      ],
+      "suppressed": []
+    },
+    "unmappedModules": [
+      "agents-src",
+      "evals",
+      "server",
+      "web"
+    ],
+    "ambiguousModules": [
+      {
+        "id": "server-src",
+        "components": [
+          "llm",
+          "rag",
+          "sandbox",
+          "stores"
+        ]
+      },
+      {
+        "id": "server-src-agent",
+        "components": [
+          "agent",
+          "approval",
+          "llm"
+        ]
+      },
+      {
+        "id": "server-src-api",
+        "components": [
+          "entry",
+          "eventbus"
+        ]
+      },
+      {
+        "id": "server-src-auth",
+        "components": [
+          "llm",
+          "rag",
+          "sandbox",
+          "stores"
+        ]
+      },
+      {
+        "id": "server-src-cli",
+        "components": [
+          "llm",
+          "rag",
+          "sandbox",
+          "stores"
+        ]
+      },
+      {
+        "id": "server-src-concurrency",
+        "components": [
+          "llm",
+          "rag",
+          "sandbox",
+          "stores"
+        ]
+      },
+      {
+        "id": "server-src-contracts",
+        "components": [
+          "llm",
+          "rag",
+          "sandbox",
+          "stores"
+        ]
+      },
+      {
+        "id": "server-src-evaluation",
+        "components": [
+          "llm",
+          "rag",
+          "sandbox",
+          "stores"
+        ]
+      },
+      {
+        "id": "server-src-infra",
+        "components": [
+          "sandbox",
+          "stores"
+        ]
+      },
+      {
+        "id": "server-src-insights",
+        "components": [
+          "llm",
+          "rag",
+          "sandbox",
+          "stores"
+        ]
+      },
+      {
+        "id": "server-src-mcp",
+        "components": [
+          "llm",
+          "rag",
+          "sandbox",
+          "stores"
+        ]
+      },
+      {
+        "id": "server-src-runs",
+        "components": [
+          "llm",
+          "rag",
+          "sandbox",
+          "stores"
+        ]
+      },
+      {
+        "id": "server-src-runtime",
+        "components": [
+          "eventbus",
+          "runtime"
+        ]
+      },
+      {
+        "id": "server-src-tenants",
+        "components": [
+          "llm",
+          "rag",
+          "sandbox",
+          "stores"
+        ]
+      },
+      {
+        "id": "server-src-tickets",
+        "components": [
+          "llm",
+          "rag",
+          "sandbox",
+          "stores"
+        ]
+      }
+    ],
+    "boundaries": null,
+    "duplicates": null
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "086dcbfd-ba8f-497e-9c1b-ff726fd5b2cc",
+  "status": "current",
+  "command": "deliver",
+  "type": "tree",
+  "input": "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\archify-diagrams\\04-repo-module-map.tree.json",
+  "output": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\04-repo-module-map.tree.html",
+  "specification": {
+    "sha256": "b826079bec1b67c5c553c3dc039a258e41b6b942570443583f0f14348f079ff5",
+    "bytes": 11129
+  },
+  "artifact": {
+    "sha256": "ec16a4c4c99c501a4b71b36b74d98a7a0e07b8747862ff29dcf081360e168be8",
+    "bytes": 1272575
+  }
+}

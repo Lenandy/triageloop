@@ -1,0 +1,567 @@
+{
+  "schema_version": 1,
+  "mode": "diagram",
+  "ir": {
+    "schema_version": 1,
+    "diagram_type": "architecture",
+    "meta": {
+      "title": "TriageLoop 系统总览",
+      "subtitle": "单进程 NestJS 后端 + React 工作台 + 本地沙箱与模型接入",
+      "locale": "zh-CN",
+      "output": "docs/diagrams/01-system-overview.architecture.html",
+      "quality_profile": "showcase",
+      "repository": {
+        "url": "https://github.com/Lenandy/triageloop.git",
+        "provider": "github",
+        "revision": "4eed7add874cfe1517e7ea5e1d563e0e9009bfa5"
+      }
+    },
+    "layout": {
+      "mode": "auto"
+    },
+    "components": [
+      {
+        "id": "web",
+        "type": "frontend",
+        "label": "Web 工作台",
+        "sublabel": "React · SSE · 审批面板",
+        "detail": "展示工单列表、创建表单、运行时间线、证据引用、审批面板、RunTrace 与租户管理；通过 REST 与 SSE 访问后端。",
+        "sources": [
+          {
+            "path": "web/src/App.tsx",
+            "line": 561,
+            "end_line": 608
+          },
+          {
+            "path": "web/src/lib/sse.ts",
+            "line": 35,
+            "end_line": 49
+          }
+        ]
+      },
+      {
+        "id": "entry",
+        "type": "security",
+        "label": "API 安全入口",
+        "sublabel": "Guard · 限流 · 审计 · 控制器",
+        "detail": "Tickets、Approvals、Runs 等控制器统一挂载 RateLimitGuard 与 AuthGuard；安全中间件设置 CORS、安全响应头并记录 JSONL 审计；DTO 由 Zod 校验。",
+        "sources": [
+          {
+            "path": "server/src/api/tickets.controller.ts",
+            "line": 36,
+            "end_line": 48
+          },
+          {
+            "path": "server/src/api/auth.guard.ts",
+            "line": 57,
+            "end_line": 82
+          },
+          {
+            "path": "server/src/security/security.middleware.ts",
+            "line": 66,
+            "end_line": 133
+          }
+        ]
+      },
+      {
+        "id": "runtime",
+        "type": "backend",
+        "label": "运行期门面",
+        "sublabel": "TicketRuntimeService",
+        "detail": "统一封装工单、运行、审批、恢复与事件订阅；租户注册表按 tenantId 懒加载独立 runtime 目录。",
+        "sources": [
+          {
+            "path": "server/src/runtime/ticket-runtime-service.ts",
+            "line": 72,
+            "end_line": 84
+          },
+          {
+            "path": "server/src/runtime/ticket-runtime-service.ts",
+            "line": 117,
+            "end_line": 162
+          }
+        ]
+      },
+      {
+        "id": "agent",
+        "type": "backend",
+        "label": "TicketAgent",
+        "sublabel": "有界状态机 · 决策策略",
+        "detail": "Triage → Investigate → Diagnose → AwaitApproval → Act → Verify → Closed/Escalated；Diagnose 之后执行确定性决策策略与引用校验。",
+        "sources": [
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 228,
+            "end_line": 260
+          },
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 460,
+            "end_line": 480
+          },
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 521,
+            "end_line": 594
+          }
+        ]
+      },
+      {
+        "id": "rag",
+        "type": "backend",
+        "label": "检索器",
+        "sublabel": "BM25 · 向量 · 混合 RRF",
+        "detail": "默认 BM25；配置本地 GGUF 向量模型后使用 HybridRetriever 做加权 RRF 融合；返回 docId#chunkId 形式的证据片段。",
+        "sources": [
+          {
+            "path": "server/src/app-runtime.ts",
+            "line": 79,
+            "end_line": 95
+          },
+          {
+            "path": "server/src/rag/hybrid-retriever.ts",
+            "line": 59,
+            "end_line": 77
+          }
+        ]
+      },
+      {
+        "id": "llm",
+        "type": "external",
+        "label": "LLM 接入",
+        "sublabel": "FakeLlm / OpenAI 兼容",
+        "detail": "默认注入确定性 FakeLlm；真实模式使用 OpenAI 兼容客户端；每次生成都经过 Zod 校验与最多两次修复，耗尽则安全升级。",
+        "sources": [
+          {
+            "path": "server/src/app-runtime.ts",
+            "line": 133,
+            "end_line": 147
+          },
+          {
+            "path": "server/src/llm/structured-output.ts",
+            "line": 11,
+            "end_line": 12
+          },
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 889,
+            "end_line": 932
+          }
+        ]
+      },
+      {
+        "id": "tools",
+        "type": "backend",
+        "label": "ToolRegistry",
+        "sublabel": "阶段白名单 · 审批匹配",
+        "detail": "统一注册 9 个内置工具：4 个只读、3 个高风险写、2 个生命周期操作；强制阶段白名单、Zod 参数校验以及审批记录与工具名/参数的严格匹配。",
+        "sources": [
+          {
+            "path": "server/src/tools/tool-registry.ts",
+            "line": 35,
+            "end_line": 55
+          },
+          {
+            "path": "server/src/tools/tool-registry.ts",
+            "line": 108,
+            "end_line": 144
+          },
+          {
+            "path": "server/src/tools/builtin/index.ts",
+            "line": 19,
+            "end_line": 31
+          }
+        ]
+      },
+      {
+        "id": "approval",
+        "type": "security",
+        "label": "审批 Gate",
+        "sublabel": "暂停快照 · 批准 / 拒绝",
+        "detail": "高风险动作创建 pending 审批、保存暂停快照并返回 awaiting_approval；恢复时按批准决定执行，拒绝则直接升级且不产生副作用。",
+        "sources": [
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 521,
+            "end_line": 594
+          },
+          {
+            "path": "server/src/approvals/approval-service.ts",
+            "line": 94,
+            "end_line": 166
+          }
+        ]
+      },
+      {
+        "id": "eventbus",
+        "type": "messagebus",
+        "label": "RunEventBus",
+        "sublabel": "Trace 事件 · SSE 推送",
+        "detail": "进程内事件总线：Agent 每写入一条 Trace 事件就发布通知；SSE 控制器订阅后推送 trace / result，回放接口只读取已持久化 Trace。",
+        "sources": [
+          {
+            "path": "server/src/runtime/run-event-bus.ts",
+            "line": 17,
+            "end_line": 55
+          },
+          {
+            "path": "server/src/api/tickets.controller.ts",
+            "line": 90,
+            "end_line": 108
+          }
+        ]
+      },
+      {
+        "id": "stores",
+        "type": "database",
+        "label": "运行期存储",
+        "sublabel": "JSON / SQLite · 运行期数据",
+        "detail": "工单、沙箱状态、审批、RunTrace、暂停快照由 JSON 或 SQLite 适配器持久化；重置按 seed 恢复并可选清空 traces。",
+        "sources": [
+          {
+            "path": "server/src/app-runtime.ts",
+            "line": 107,
+            "end_line": 122
+          },
+          {
+            "path": "server/src/infra/reset-runtime.ts",
+            "line": 26,
+            "end_line": 36
+          }
+        ]
+      },
+      {
+        "id": "sandbox",
+        "type": "database",
+        "label": "沙箱与文档",
+        "sublabel": "seed · runbook · 历史工单",
+        "detail": "本地模拟 10 个用户、10 台设备、3 个服务、初始/历史工单与 10 份 runbook/政策/历史工单文档。",
+        "sources": [
+          {
+            "path": "server/src/app-runtime.ts",
+            "line": 123,
+            "end_line": 131
+          },
+          {
+            "path": "server/src/infra/seed-loader.ts",
+            "line": 19,
+            "end_line": 50
+          },
+          {
+            "path": "data/sandbox"
+          }
+        ]
+      }
+    ],
+    "boundaries": [
+      {
+        "kind": "region",
+        "label": "NestJS 单进程后端",
+        "wraps": [
+          "entry",
+          "runtime",
+          "agent",
+          "rag",
+          "tools",
+          "approval",
+          "eventbus"
+        ]
+      }
+    ],
+    "connections": [
+      {
+        "id": "web-entry",
+        "from": "web",
+        "to": "entry",
+        "label": "REST / SSE",
+        "variant": "emphasis",
+        "citations": [
+          {
+            "path": "web/src/lib/sse.ts",
+            "line": 35,
+            "end_line": 39
+          }
+        ]
+      },
+      {
+        "id": "entry-runtime",
+        "from": "entry",
+        "to": "runtime",
+        "label": "按租户解析 Runtime",
+        "variant": "emphasis",
+        "citations": [
+          {
+            "path": "server/src/api/tickets.controller.ts",
+            "line": 44,
+            "end_line": 47
+          }
+        ]
+      },
+      {
+        "id": "runtime-agent",
+        "from": "runtime",
+        "to": "agent",
+        "label": "runTicket / resume",
+        "variant": "emphasis",
+        "citations": [
+          {
+            "path": "server/src/runtime/ticket-runtime-service.ts",
+            "line": 117,
+            "end_line": 120
+          },
+          {
+            "path": "server/src/runtime/ticket-runtime-service.ts",
+            "line": 150,
+            "end_line": 152
+          }
+        ]
+      },
+      {
+        "id": "agent-rag",
+        "from": "agent",
+        "to": "rag",
+        "label": "检索 runbook 证据",
+        "citations": [
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 352,
+            "end_line": 354
+          }
+        ]
+      },
+      {
+        "id": "rag-agent",
+        "from": "rag",
+        "to": "agent",
+        "label": "证据片段与引用",
+        "citations": [
+          {
+            "path": "server/src/rag/hybrid-retriever.ts",
+            "line": 71,
+            "end_line": 77
+          }
+        ]
+      },
+      {
+        "id": "agent-llm",
+        "from": "agent",
+        "to": "llm",
+        "label": "结构化调用",
+        "variant": "emphasis",
+        "citations": [
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 447,
+            "end_line": 451
+          },
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 895,
+            "end_line": 920
+          }
+        ]
+      },
+      {
+        "id": "llm-agent",
+        "from": "llm",
+        "to": "agent",
+        "label": "校验 / 修复输出",
+        "citations": [
+          {
+            "path": "server/src/llm/structured-output.ts",
+            "line": 11,
+            "end_line": 12
+          },
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 895,
+            "end_line": 912
+          }
+        ]
+      },
+      {
+        "id": "agent-tools",
+        "from": "agent",
+        "to": "tools",
+        "label": "阶段内工具调用",
+        "variant": "emphasis",
+        "citations": [
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 406,
+            "end_line": 410
+          },
+          {
+            "path": "server/src/tools/tool-registry.ts",
+            "line": 108,
+            "end_line": 144
+          }
+        ]
+      },
+      {
+        "id": "tools-sandbox",
+        "from": "tools",
+        "to": "sandbox",
+        "label": "读写用户 / 设备 / 工单",
+        "citations": [
+          {
+            "path": "server/src/tools/builtin/index.ts",
+            "line": 19,
+            "end_line": 30
+          }
+        ]
+      },
+      {
+        "id": "agent-approval",
+        "from": "agent",
+        "to": "approval",
+        "label": "高风险动作",
+        "variant": "security",
+        "citations": [
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 521,
+            "end_line": 594
+          }
+        ]
+      },
+      {
+        "id": "approval-stores",
+        "from": "approval",
+        "to": "stores",
+        "label": "审批 + 暂停快照",
+        "citations": [
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 538,
+            "end_line": 550
+          },
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 578,
+            "end_line": 589
+          }
+        ]
+      },
+      {
+        "id": "agent-stores",
+        "from": "agent",
+        "to": "stores",
+        "label": "工单 / RunTrace",
+        "variant": "emphasis",
+        "citations": [
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 241,
+            "end_line": 246
+          },
+          {
+            "path": "server/src/agent/ticket-agent.ts",
+            "line": 831,
+            "end_line": 848
+          }
+        ]
+      },
+      {
+        "id": "agent-eventbus",
+        "from": "agent",
+        "to": "eventbus",
+        "label": "Trace 写入后发布",
+        "variant": "dashed",
+        "citations": [
+          {
+            "path": "server/src/app-runtime.ts",
+            "line": 165,
+            "end_line": 167
+          }
+        ]
+      },
+      {
+        "id": "eventbus-entry",
+        "from": "eventbus",
+        "to": "entry",
+        "label": "SSE trace / result",
+        "variant": "dashed",
+        "citations": [
+          {
+            "path": "server/src/api/tickets.controller.ts",
+            "line": 90,
+            "end_line": 108
+          },
+          {
+            "path": "server/src/api/tickets.controller.ts",
+            "line": 120,
+            "end_line": 125
+          }
+        ]
+      },
+      {
+        "id": "entry-web",
+        "from": "entry",
+        "to": "web",
+        "label": "SSE 事件流",
+        "variant": "dashed",
+        "citations": [
+          {
+            "path": "server/src/api/tickets.controller.ts",
+            "line": 98,
+            "end_line": 107
+          }
+        ]
+      }
+    ],
+    "cards": [
+      {
+        "dot": "cyan",
+        "title": "主路径",
+        "items": [
+          "Web 通过 REST 与 SSE 进入 API 安全入口，按主体租户解析 Runtime",
+          "Runtime 把运行/恢复委托给 TicketAgent，Agent 在固定阶段调用检索、LLM 与工具",
+          "高风险动作在 AwaitApproval 暂停，批准后恢复进入 Act 与 Verify；拒绝则安全升级"
+        ]
+      },
+      {
+        "dot": "amber",
+        "title": "事实与留痕",
+        "items": [
+          "工单、审批、RunTrace、暂停快照统一落在 JSON 或 SQLite 运行期存储",
+          "沙箱 seed 与 runbook 文档来自 data/sandbox，工具只通过 SandboxStore 读写模拟事实",
+          "Trace 写入后经 RunEventBus 推给 SSE；回放接口只读取已持久化 Trace，不重新执行 Agent"
+        ]
+      }
+    ]
+  },
+  "map": null,
+  "inputs": {
+    "graphSha256": "a1c297d14a29443d19c984a8c8d15963e039aba0b3ee582814541d01f2dade02",
+    "findingsSha256": "86742264dd5cd0b2f858696ef0fcdd566a348e0cb5df246efc411b3c13926e6f"
+  },
+  "run": {
+    "locale": "zh-CN",
+    "openAnalysis": true,
+    "resume": {
+      "command": "node C:\\Users\\user\\.agents\\skills\\archify\\bin\\archify.mjs start F:\\Code\\WorkSpace\\TriageLoop --ir C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\archify-diagrams\\01-system-overview.architecture.json --out F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\architecture-diagnosis\\offline --locale zh-CN --language ts --baseline F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\architecture-diagnosis\\offline\\baseline.json --quality showcase",
+      "shell": "cmd.exe"
+    },
+    "suppressed": [],
+    "exclude": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**/*.java",
+      "**/target/**/*.kt",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/venv/**",
+      "**/venv-*/**",
+      "**/.venv/**",
+      "**/site-packages/**",
+      "**/__pycache__/**",
+      "**/.pytest_cache/**",
+      "**/.git/**",
+      "**/_archive/**"
+    ],
+    "otherLanguages": [],
+    "boundaries": null
+  }
+}

@@ -1,0 +1,4103 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "4eed7add874cfe1517e7ea5e1d563e0e9009bfa5",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": "https://github.com/Lenandy/triageloop.git",
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 32,
+    "snapshotId": "96c835866dffc32c16b7f9ccc17211dead1f1bf14f27883cbd06c4092fb414c4"
+  },
+  "rules": [
+    "coupling/import-cycle",
+    "coupling/cycle",
+    "coupling/hub",
+    "coupling/concentration",
+    "coupling/internal-leak",
+    "complexity/function"
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 22,
+    "info": 31,
+    "suppressed": 0
+  },
+  "analysis": {
+    "analyzer": {
+      "name": "@archify/code-analysis",
+      "version": "0.1.0-dev.1"
+    },
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 32,
+    "configDigest": "d397e2218ca2e4e99d58638cbd078e3ff3f853b160fd02e61013868859f6e58d",
+    "ruleVersions": {
+      "complexity/function": 1,
+      "coupling/concentration": 1,
+      "coupling/cycle": 2,
+      "coupling/hub": 1,
+      "coupling/import-cycle": 3,
+      "coupling/internal-leak": 1
+    },
+    "tsProjects": [
+      {
+        "config": "agents/tsconfig.json",
+        "optionsDigest": "dfa040d0c4bd5bb12a45cc8b06452472404e744fb0d41393fcf2bf00c0f60fa6",
+        "selectionDigest": "8fdd754133dfad93353406ef88774d97c965337e08611d89a77ec03cf8598ea1",
+        "files": [
+          "agents/src/agents.ts",
+          "agents/src/api.ts",
+          "agents/src/cli.ts",
+          "agents/src/config.ts",
+          "agents/src/guardrails.ts",
+          "agents/src/http-cli.ts",
+          "agents/src/http-config.ts",
+          "agents/src/http-server.ts",
+          "agents/src/pending-approvals.ts",
+          "agents/src/runtime.ts",
+          "agents/src/sessions.ts",
+          "agents/src/tools.ts",
+          "agents/src/tracing.ts",
+          "agents/test/http-sse.test.ts",
+          "agents/test/supervisor.test.ts"
+        ],
+        "members": [
+          "agents/src/agents.ts",
+          "agents/src/api.ts",
+          "agents/src/cli.ts",
+          "agents/src/config.ts",
+          "agents/src/guardrails.ts",
+          "agents/src/http-cli.ts",
+          "agents/src/http-config.ts",
+          "agents/src/http-server.ts",
+          "agents/src/pending-approvals.ts",
+          "agents/src/runtime.ts",
+          "agents/src/sessions.ts",
+          "agents/src/tools.ts",
+          "agents/src/tracing.ts",
+          "agents/test/http-sse.test.ts",
+          "agents/test/supervisor.test.ts"
+        ],
+        "sdkIndex": 0,
+        "sdkVersion": "5.9.3"
+      },
+      {
+        "config": null,
+        "optionsDigest": "9167281fd736d5b33fbf5d47ebaf96e43bc05c1e45b269faf80a3020c23a13fd",
+        "files": [
+          "evals/evaluate-agent.ts",
+          "evals/evaluate-retrieval.ts",
+          "evals/load-golden-cases.ts",
+          "evals/validate-golden.ts",
+          "server/scripts/check-boundaries.mjs"
+        ],
+        "members": [
+          "evals/evaluate-agent.ts",
+          "evals/evaluate-retrieval.ts",
+          "evals/load-golden-cases.ts",
+          "evals/validate-golden.ts",
+          "server/scripts/check-boundaries.mjs",
+          "server/src/agent/agent-errors.ts",
+          "server/src/agent/citation-validator.ts",
+          "server/src/agent/context-builder.ts",
+          "server/src/agent/decision-policy.ts",
+          "server/src/agent/index.ts",
+          "server/src/agent/ticket-agent.ts",
+          "server/src/approvals/approval-service.ts",
+          "server/src/approvals/approval-store.ts",
+          "server/src/approvals/index.ts",
+          "server/src/concurrency/index.ts",
+          "server/src/concurrency/keyed-lock.ts",
+          "server/src/contracts/agent.ts",
+          "server/src/contracts/approval.ts",
+          "server/src/contracts/assessment.ts",
+          "server/src/contracts/common.ts",
+          "server/src/contracts/diagnosis.ts",
+          "server/src/contracts/evidence.ts",
+          "server/src/contracts/golden.ts",
+          "server/src/contracts/index.ts",
+          "server/src/contracts/run-snapshot.ts",
+          "server/src/contracts/sandbox.ts",
+          "server/src/contracts/ticket.ts",
+          "server/src/contracts/tool.ts",
+          "server/src/contracts/trace.ts",
+          "server/src/evaluation/agent-evaluator.ts",
+          "server/src/evaluation/golden-oracle.ts",
+          "server/src/evaluation/index.ts",
+          "server/src/evaluation/metrics.ts",
+          "server/src/infra/in-memory-approval-store.ts",
+          "server/src/infra/in-memory-paused-run-store.ts",
+          "server/src/infra/in-memory-run-store.ts",
+          "server/src/infra/in-memory-sandbox-store.ts",
+          "server/src/infra/in-memory-ticket-store.ts",
+          "server/src/infra/index.ts",
+          "server/src/infra/json-approval-store.ts",
+          "server/src/infra/json-file.ts",
+          "server/src/infra/json-paused-run-store.ts",
+          "server/src/infra/json-run-store.ts",
+          "server/src/infra/json-sandbox-store.ts",
+          "server/src/infra/json-ticket-store.ts",
+          "server/src/infra/llama-embedding-provider.ts",
+          "server/src/infra/openai-compatible-llm-client.ts",
+          "server/src/infra/paths.ts",
+          "server/src/infra/reset-runtime.ts",
+          "server/src/infra/sandbox-doc-loader.ts",
+          "server/src/infra/seed-loader.ts",
+          "server/src/infra/sqlite-database.ts",
+          "server/src/infra/sqlite-stores.ts",
+          "server/src/llm/fake-llm.ts",
+          "server/src/llm/index.ts",
+          "server/src/llm/llm-client.ts",
+          "server/src/llm/llm-errors.ts",
+          "server/src/llm/structured-output.ts",
+          "server/src/llm/unavailable-llm-client.ts",
+          "server/src/llm/usage.ts",
+          "server/src/rag/bm25-retriever.ts",
+          "server/src/rag/deterministic-embedding.ts",
+          "server/src/rag/embedding.ts",
+          "server/src/rag/hybrid-retriever.ts",
+          "server/src/rag/index.ts",
+          "server/src/rag/knowledge.ts",
+          "server/src/rag/lexical-retriever.ts",
+          "server/src/rag/query-builder.ts",
+          "server/src/rag/retrieval-metrics.ts",
+          "server/src/rag/retriever.ts",
+          "server/src/rag/text.ts",
+          "server/src/rag/tokenizer.ts",
+          "server/src/rag/vector-index.ts",
+          "server/src/rag/vector-math.ts",
+          "server/src/runs/index.ts",
+          "server/src/runs/paused-run-store.ts",
+          "server/src/runs/run-store.ts",
+          "server/src/tickets/index.ts",
+          "server/src/tickets/ticket-store.ts",
+          "server/src/tools/agent-tool.ts",
+          "server/src/tools/builtin/check-service-status.tool.ts",
+          "server/src/tools/builtin/escalate.tool.ts",
+          "server/src/tools/builtin/get-device.tool.ts",
+          "server/src/tools/builtin/get-ticket-history.tool.ts",
+          "server/src/tools/builtin/get-user.tool.ts",
+          "server/src/tools/builtin/grant-permission.tool.ts",
+          "server/src/tools/builtin/index.ts",
+          "server/src/tools/builtin/install-software.tool.ts",
+          "server/src/tools/builtin/unlock-account.tool.ts",
+          "server/src/tools/builtin/update-ticket.tool.ts",
+          "server/src/tools/index.ts",
+          "server/src/tools/sandbox-store.ts",
+          "server/src/tools/tool-registry.ts"
+        ],
+        "sdkIndex": 0,
+        "sdkVersion": "5.9.3"
+      },
+      {
+        "config": "server/tsconfig.json",
+        "optionsDigest": "6e7c79a201e5ca4cded71e4761668adf615ec369c2c2fc003466ed162609a7e1",
+        "selectionDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "files": [
+          "server/jest.config.ts",
+          "server/src/agent/agent-errors.ts",
+          "server/src/agent/citation-validator.spec.ts",
+          "server/src/agent/citation-validator.ts",
+          "server/src/agent/context-builder.spec.ts",
+          "server/src/agent/context-builder.ts",
+          "server/src/agent/decision-policy.spec.ts",
+          "server/src/agent/decision-policy.ts",
+          "server/src/agent/index.ts",
+          "server/src/agent/ticket-agent-approval.spec.ts",
+          "server/src/agent/ticket-agent-durable.spec.ts",
+          "server/src/agent/ticket-agent-structured-output.spec.ts",
+          "server/src/agent/ticket-agent.spec.ts",
+          "server/src/agent/ticket-agent.ts",
+          "server/src/api/admin.controller.ts",
+          "server/src/api/api-errors.ts",
+          "server/src/api/approvals.controller.ts",
+          "server/src/api/auth-multi-tenant.spec.ts",
+          "server/src/api/auth.controller.ts",
+          "server/src/api/auth.guard.ts",
+          "server/src/api/dto.ts",
+          "server/src/api/evaluations.controller.ts",
+          "server/src/api/index.ts",
+          "server/src/api/insights-api.spec.ts",
+          "server/src/api/knowledge.controller.ts",
+          "server/src/api/oidc.controller.ts",
+          "server/src/api/oidc.spec.ts",
+          "server/src/api/overview.controller.ts",
+          "server/src/api/runs.controller.ts",
+          "server/src/api/runtime-api.spec.ts",
+          "server/src/api/sse.ts",
+          "server/src/api/system.controller.ts",
+          "server/src/api/tenants.controller.ts",
+          "server/src/api/tenants.spec.ts",
+          "server/src/api/tickets.controller.ts",
+          "server/src/app-runtime.ts",
+          "server/src/app.controller.spec.ts",
+          "server/src/app.controller.ts",
+          "server/src/app.module.ts",
+          "server/src/app.service.ts",
+          "server/src/approvals/approval-service.spec.ts",
+          "server/src/approvals/approval-service.ts",
+          "server/src/approvals/approval-store.ts",
+          "server/src/approvals/index.ts",
+          "server/src/auth/auth-config.spec.ts",
+          "server/src/auth/auth-config.ts",
+          "server/src/auth/index.ts",
+          "server/src/auth/oidc-client.spec.ts",
+          "server/src/auth/oidc-client.ts",
+          "server/src/auth/oidc-config.spec.ts",
+          "server/src/auth/oidc-config.ts",
+          "server/src/auth/oidc-service.ts",
+          "server/src/auth/oidc-store.ts",
+          "server/src/cli/mcp-server.ts",
+          "server/src/cli/reset.ts",
+          "server/src/cli/run-ticket.ts",
+          "server/src/concurrency/index.ts",
+          "server/src/concurrency/keyed-lock.spec.ts",
+          "server/src/concurrency/keyed-lock.ts",
+          "server/src/contracts/agent.ts",
+          "server/src/contracts/approval.ts",
+          "server/src/contracts/assessment.ts",
+          "server/src/contracts/common.ts",
+          "server/src/contracts/contracts.spec.ts",
+          "server/src/contracts/diagnosis.ts",
+          "server/src/contracts/evidence.ts",
+          "server/src/contracts/golden.ts",
+          "server/src/contracts/index.ts",
+          "server/src/contracts/run-snapshot.ts",
+          "server/src/contracts/sandbox.ts",
+          "server/src/contracts/ticket.ts",
+          "server/src/contracts/tool.ts",
+          "server/src/contracts/trace.ts",
+          "server/src/evaluation/agent-evaluator.ts",
+          "server/src/evaluation/evaluation.spec.ts",
+          "server/src/evaluation/golden-oracle.ts",
+          "server/src/evaluation/index.ts",
+          "server/src/evaluation/metrics.ts",
+          "server/src/infra/in-memory-approval-store.ts",
+          "server/src/infra/in-memory-paused-run-store.ts",
+          "server/src/infra/in-memory-run-store.ts",
+          "server/src/infra/in-memory-sandbox-store.ts",
+          "server/src/infra/in-memory-ticket-store.ts",
+          "server/src/infra/index.ts",
+          "server/src/infra/infra.spec.ts",
+          "server/src/infra/json-approval-store.ts",
+          "server/src/infra/json-file.ts",
+          "server/src/infra/json-paused-run-store.ts",
+          "server/src/infra/json-run-store.ts",
+          "server/src/infra/json-sandbox-store.ts",
+          "server/src/infra/json-ticket-store.ts",
+          "server/src/infra/llama-embedding-provider.spec.ts",
+          "server/src/infra/llama-embedding-provider.ts",
+          "server/src/infra/openai-compatible-llm-client.spec.ts",
+          "server/src/infra/openai-compatible-llm-client.ts",
+          "server/src/infra/paths.ts",
+          "server/src/infra/reset-runtime.ts",
+          "server/src/infra/sandbox-doc-loader.spec.ts",
+          "server/src/infra/sandbox-doc-loader.ts",
+          "server/src/infra/seed-loader.ts",
+          "server/src/infra/sqlite-database.ts",
+          "server/src/infra/sqlite-stores.spec.ts",
+          "server/src/infra/sqlite-stores.ts",
+          "server/src/insights/evaluation-report-service.ts",
+          "server/src/insights/index.ts",
+          "server/src/insights/insights.spec.ts",
+          "server/src/insights/knowledge-service.ts",
+          "server/src/insights/overview.ts",
+          "server/src/insights/run-summary.ts",
+          "server/src/insights/system-info-service.ts",
+          "server/src/llm/fake-llm.spec.ts",
+          "server/src/llm/fake-llm.ts",
+          "server/src/llm/index.ts",
+          "server/src/llm/llm-client.ts",
+          "server/src/llm/llm-errors.ts",
+          "server/src/llm/structured-output.spec.ts",
+          "server/src/llm/structured-output.ts",
+          "server/src/llm/unavailable-llm-client.ts",
+          "server/src/llm/usage.ts",
+          "server/src/main.ts",
+          "server/src/mcp/index.ts",
+          "server/src/mcp/mcp-server.spec.ts",
+          "server/src/mcp/mcp-server.ts",
+          "server/src/mcp/mcp-tools.ts",
+          "server/src/rag/bm25-retriever.spec.ts",
+          "server/src/rag/bm25-retriever.ts",
+          "server/src/rag/deterministic-embedding.ts",
+          "server/src/rag/embedding-hybrid.spec.ts",
+          "server/src/rag/embedding.ts",
+          "server/src/rag/hybrid-retriever.ts",
+          "server/src/rag/index.ts",
+          "server/src/rag/knowledge.ts",
+          "server/src/rag/lexical-retriever.spec.ts",
+          "server/src/rag/lexical-retriever.ts",
+          "server/src/rag/query-builder.ts",
+          "server/src/rag/retrieval-metrics.spec.ts",
+          "server/src/rag/retrieval-metrics.ts",
+          "server/src/rag/retriever.ts",
+          "server/src/rag/text.ts",
+          "server/src/rag/tokenizer.ts",
+          "server/src/rag/vector-index.ts",
+          "server/src/rag/vector-math.ts",
+          "server/src/runs/index.ts",
+          "server/src/runs/paused-run-store.ts",
+          "server/src/runs/run-store.ts",
+          "server/src/runtime/index.ts",
+          "server/src/runtime/run-event-bus.ts",
+          "server/src/runtime/runtime-errors.ts",
+          "server/src/runtime/runtime.tokens.ts",
+          "server/src/runtime/sqlite-runtime.spec.ts",
+          "server/src/runtime/tenant-runtime-registry.ts",
+          "server/src/runtime/ticket-cli.spec.ts",
+          "server/src/runtime/ticket-cli.ts",
+          "server/src/runtime/ticket-runtime-service.ts",
+          "server/src/security/audit-log.ts",
+          "server/src/security/index.ts",
+          "server/src/security/rate-limit.guard.ts",
+          "server/src/security/security-config.spec.ts",
+          "server/src/security/security-config.ts",
+          "server/src/security/security.middleware.ts",
+          "server/src/security/security.spec.ts",
+          "server/src/tenants/index.ts",
+          "server/src/tenants/tenant-admin-config.spec.ts",
+          "server/src/tenants/tenant-admin-config.ts",
+          "server/src/tenants/tenant-management-service.spec.ts",
+          "server/src/tenants/tenant-management-service.ts",
+          "server/src/tickets/index.ts",
+          "server/src/tickets/ticket-store.ts",
+          "server/src/tools/agent-tool.ts",
+          "server/src/tools/builtin/check-service-status.tool.ts",
+          "server/src/tools/builtin/escalate.tool.ts",
+          "server/src/tools/builtin/get-device.tool.ts",
+          "server/src/tools/builtin/get-ticket-history.tool.ts",
+          "server/src/tools/builtin/get-user.tool.ts",
+          "server/src/tools/builtin/grant-permission.tool.ts",
+          "server/src/tools/builtin/index.ts",
+          "server/src/tools/builtin/install-software.tool.ts",
+          "server/src/tools/builtin/unlock-account.tool.ts",
+          "server/src/tools/builtin/update-ticket.tool.ts",
+          "server/src/tools/index.ts",
+          "server/src/tools/sandbox-store.ts",
+          "server/src/tools/tool-registry.spec.ts",
+          "server/src/tools/tool-registry.ts",
+          "server/test/app.e2e-spec.ts"
+        ],
+        "members": [
+          "server/jest.config.ts",
+          "server/src/agent/agent-errors.ts",
+          "server/src/agent/citation-validator.spec.ts",
+          "server/src/agent/citation-validator.ts",
+          "server/src/agent/context-builder.spec.ts",
+          "server/src/agent/context-builder.ts",
+          "server/src/agent/decision-policy.spec.ts",
+          "server/src/agent/decision-policy.ts",
+          "server/src/agent/index.ts",
+          "server/src/agent/ticket-agent-approval.spec.ts",
+          "server/src/agent/ticket-agent-durable.spec.ts",
+          "server/src/agent/ticket-agent-structured-output.spec.ts",
+          "server/src/agent/ticket-agent.spec.ts",
+          "server/src/agent/ticket-agent.ts",
+          "server/src/api/admin.controller.ts",
+          "server/src/api/api-errors.ts",
+          "server/src/api/approvals.controller.ts",
+          "server/src/api/auth-multi-tenant.spec.ts",
+          "server/src/api/auth.controller.ts",
+          "server/src/api/auth.guard.ts",
+          "server/src/api/dto.ts",
+          "server/src/api/evaluations.controller.ts",
+          "server/src/api/index.ts",
+          "server/src/api/insights-api.spec.ts",
+          "server/src/api/knowledge.controller.ts",
+          "server/src/api/oidc.controller.ts",
+          "server/src/api/oidc.spec.ts",
+          "server/src/api/overview.controller.ts",
+          "server/src/api/runs.controller.ts",
+          "server/src/api/runtime-api.spec.ts",
+          "server/src/api/sse.ts",
+          "server/src/api/system.controller.ts",
+          "server/src/api/tenants.controller.ts",
+          "server/src/api/tenants.spec.ts",
+          "server/src/api/tickets.controller.ts",
+          "server/src/app-runtime.ts",
+          "server/src/app.controller.spec.ts",
+          "server/src/app.controller.ts",
+          "server/src/app.module.ts",
+          "server/src/app.service.ts",
+          "server/src/approvals/approval-service.spec.ts",
+          "server/src/approvals/approval-service.ts",
+          "server/src/approvals/approval-store.ts",
+          "server/src/approvals/index.ts",
+          "server/src/auth/auth-config.spec.ts",
+          "server/src/auth/auth-config.ts",
+          "server/src/auth/index.ts",
+          "server/src/auth/oidc-client.spec.ts",
+          "server/src/auth/oidc-client.ts",
+          "server/src/auth/oidc-config.spec.ts",
+          "server/src/auth/oidc-config.ts",
+          "server/src/auth/oidc-service.ts",
+          "server/src/auth/oidc-store.ts",
+          "server/src/cli/mcp-server.ts",
+          "server/src/cli/reset.ts",
+          "server/src/cli/run-ticket.ts",
+          "server/src/concurrency/index.ts",
+          "server/src/concurrency/keyed-lock.spec.ts",
+          "server/src/concurrency/keyed-lock.ts",
+          "server/src/contracts/agent.ts",
+          "server/src/contracts/approval.ts",
+          "server/src/contracts/assessment.ts",
+          "server/src/contracts/common.ts",
+          "server/src/contracts/contracts.spec.ts",
+          "server/src/contracts/diagnosis.ts",
+          "server/src/contracts/evidence.ts",
+          "server/src/contracts/golden.ts",
+          "server/src/contracts/index.ts",
+          "server/src/contracts/run-snapshot.ts",
+          "server/src/contracts/sandbox.ts",
+          "server/src/contracts/ticket.ts",
+          "server/src/contracts/tool.ts",
+          "server/src/contracts/trace.ts",
+          "server/src/evaluation/agent-evaluator.ts",
+          "server/src/evaluation/evaluation.spec.ts",
+          "server/src/evaluation/golden-oracle.ts",
+          "server/src/evaluation/index.ts",
+          "server/src/evaluation/metrics.ts",
+          "server/src/infra/in-memory-approval-store.ts",
+          "server/src/infra/in-memory-paused-run-store.ts",
+          "server/src/infra/in-memory-run-store.ts",
+          "server/src/infra/in-memory-sandbox-store.ts",
+          "server/src/infra/in-memory-ticket-store.ts",
+          "server/src/infra/index.ts",
+          "server/src/infra/infra.spec.ts",
+          "server/src/infra/json-approval-store.ts",
+          "server/src/infra/json-file.ts",
+          "server/src/infra/json-paused-run-store.ts",
+          "server/src/infra/json-run-store.ts",
+          "server/src/infra/json-sandbox-store.ts",
+          "server/src/infra/json-ticket-store.ts",
+          "server/src/infra/llama-embedding-provider.spec.ts",
+          "server/src/infra/llama-embedding-provider.ts",
+          "server/src/infra/openai-compatible-llm-client.spec.ts",
+          "server/src/infra/openai-compatible-llm-client.ts",
+          "server/src/infra/paths.ts",
+          "server/src/infra/reset-runtime.ts",
+          "server/src/infra/sandbox-doc-loader.spec.ts",
+          "server/src/infra/sandbox-doc-loader.ts",
+          "server/src/infra/seed-loader.ts",
+          "server/src/infra/sqlite-database.ts",
+          "server/src/infra/sqlite-stores.spec.ts",
+          "server/src/infra/sqlite-stores.ts",
+          "server/src/insights/evaluation-report-service.ts",
+          "server/src/insights/index.ts",
+          "server/src/insights/insights.spec.ts",
+          "server/src/insights/knowledge-service.ts",
+          "server/src/insights/overview.ts",
+          "server/src/insights/run-summary.ts",
+          "server/src/insights/system-info-service.ts",
+          "server/src/llm/fake-llm.spec.ts",
+          "server/src/llm/fake-llm.ts",
+          "server/src/llm/index.ts",
+          "server/src/llm/llm-client.ts",
+          "server/src/llm/llm-errors.ts",
+          "server/src/llm/structured-output.spec.ts",
+          "server/src/llm/structured-output.ts",
+          "server/src/llm/unavailable-llm-client.ts",
+          "server/src/llm/usage.ts",
+          "server/src/main.ts",
+          "server/src/mcp/index.ts",
+          "server/src/mcp/mcp-server.spec.ts",
+          "server/src/mcp/mcp-server.ts",
+          "server/src/mcp/mcp-tools.ts",
+          "server/src/rag/bm25-retriever.spec.ts",
+          "server/src/rag/bm25-retriever.ts",
+          "server/src/rag/deterministic-embedding.ts",
+          "server/src/rag/embedding-hybrid.spec.ts",
+          "server/src/rag/embedding.ts",
+          "server/src/rag/hybrid-retriever.ts",
+          "server/src/rag/index.ts",
+          "server/src/rag/knowledge.ts",
+          "server/src/rag/lexical-retriever.spec.ts",
+          "server/src/rag/lexical-retriever.ts",
+          "server/src/rag/query-builder.ts",
+          "server/src/rag/retrieval-metrics.spec.ts",
+          "server/src/rag/retrieval-metrics.ts",
+          "server/src/rag/retriever.ts",
+          "server/src/rag/text.ts",
+          "server/src/rag/tokenizer.ts",
+          "server/src/rag/vector-index.ts",
+          "server/src/rag/vector-math.ts",
+          "server/src/runs/index.ts",
+          "server/src/runs/paused-run-store.ts",
+          "server/src/runs/run-store.ts",
+          "server/src/runtime/index.ts",
+          "server/src/runtime/run-event-bus.ts",
+          "server/src/runtime/runtime-errors.ts",
+          "server/src/runtime/runtime.tokens.ts",
+          "server/src/runtime/sqlite-runtime.spec.ts",
+          "server/src/runtime/tenant-runtime-registry.ts",
+          "server/src/runtime/ticket-cli.spec.ts",
+          "server/src/runtime/ticket-cli.ts",
+          "server/src/runtime/ticket-runtime-service.ts",
+          "server/src/security/audit-log.ts",
+          "server/src/security/index.ts",
+          "server/src/security/rate-limit.guard.ts",
+          "server/src/security/security-config.spec.ts",
+          "server/src/security/security-config.ts",
+          "server/src/security/security.middleware.ts",
+          "server/src/security/security.spec.ts",
+          "server/src/tenants/index.ts",
+          "server/src/tenants/tenant-admin-config.spec.ts",
+          "server/src/tenants/tenant-admin-config.ts",
+          "server/src/tenants/tenant-management-service.spec.ts",
+          "server/src/tenants/tenant-management-service.ts",
+          "server/src/tickets/index.ts",
+          "server/src/tickets/ticket-store.ts",
+          "server/src/tools/agent-tool.ts",
+          "server/src/tools/builtin/check-service-status.tool.ts",
+          "server/src/tools/builtin/escalate.tool.ts",
+          "server/src/tools/builtin/get-device.tool.ts",
+          "server/src/tools/builtin/get-ticket-history.tool.ts",
+          "server/src/tools/builtin/get-user.tool.ts",
+          "server/src/tools/builtin/grant-permission.tool.ts",
+          "server/src/tools/builtin/index.ts",
+          "server/src/tools/builtin/install-software.tool.ts",
+          "server/src/tools/builtin/unlock-account.tool.ts",
+          "server/src/tools/builtin/update-ticket.tool.ts",
+          "server/src/tools/index.ts",
+          "server/src/tools/sandbox-store.ts",
+          "server/src/tools/tool-registry.spec.ts",
+          "server/src/tools/tool-registry.ts",
+          "server/test/app.e2e-spec.ts"
+        ],
+        "sdkIndex": 0,
+        "sdkVersion": "5.9.3"
+      },
+      {
+        "config": "web/tsconfig.json",
+        "optionsDigest": "22e802a628cc1ce6443911d6593502a426b0aa6a4e5add40feafa2da4064f1e2",
+        "selectionDigest": "401c4e70608cb3f0b3a69a7328c240841942059d8a8675b0d649c0fc7e67fead",
+        "files": [
+          "web/src/App.tsx",
+          "web/src/components/AppShell.tsx",
+          "web/src/components/ApprovalPanel.tsx",
+          "web/src/components/ArgsDiff.tsx",
+          "web/src/components/AuditLogPanel.tsx",
+          "web/src/components/AuthScreen.tsx",
+          "web/src/components/ConversationTimeline.tsx",
+          "web/src/components/ErrorBoundary.tsx",
+          "web/src/components/EvidencePanel.tsx",
+          "web/src/components/Icons.tsx",
+          "web/src/components/RunTraceViewer.tsx",
+          "web/src/components/SupervisorChat.tsx",
+          "web/src/components/SystemInfoPanel.tsx",
+          "web/src/components/TenantManagementPanel.tsx",
+          "web/src/components/TicketCreateForm.tsx",
+          "web/src/components/TicketList.tsx",
+          "web/src/components/TicketPanel.tsx",
+          "web/src/components/ui.tsx",
+          "web/src/lib/agentsSse.ts",
+          "web/src/lib/api.ts",
+          "web/src/lib/auth.ts",
+          "web/src/lib/events.ts",
+          "web/src/lib/format.ts",
+          "web/src/lib/router.ts",
+          "web/src/lib/sse.ts",
+          "web/src/lib/storage.ts",
+          "web/src/lib/trace.ts",
+          "web/src/lib/types.ts",
+          "web/src/main.tsx",
+          "web/src/pages/AdminPage.tsx",
+          "web/src/pages/ApprovalsPage.tsx",
+          "web/src/pages/AssistantPage.tsx",
+          "web/src/pages/EvaluationsPage.tsx",
+          "web/src/pages/KnowledgePage.tsx",
+          "web/src/pages/OverviewPage.tsx",
+          "web/src/pages/RunsPage.tsx",
+          "web/src/pages/WorkbenchPage.tsx",
+          "web/vite.config.ts"
+        ],
+        "members": [
+          "web/src/App.tsx",
+          "web/src/components/AppShell.tsx",
+          "web/src/components/ApprovalPanel.tsx",
+          "web/src/components/ArgsDiff.tsx",
+          "web/src/components/AuditLogPanel.tsx",
+          "web/src/components/AuthScreen.tsx",
+          "web/src/components/ConversationTimeline.tsx",
+          "web/src/components/ErrorBoundary.tsx",
+          "web/src/components/EvidencePanel.tsx",
+          "web/src/components/Icons.tsx",
+          "web/src/components/RunTraceViewer.tsx",
+          "web/src/components/SupervisorChat.tsx",
+          "web/src/components/SystemInfoPanel.tsx",
+          "web/src/components/TenantManagementPanel.tsx",
+          "web/src/components/TicketCreateForm.tsx",
+          "web/src/components/TicketList.tsx",
+          "web/src/components/TicketPanel.tsx",
+          "web/src/components/ui.tsx",
+          "web/src/lib/agentsSse.ts",
+          "web/src/lib/api.ts",
+          "web/src/lib/auth.ts",
+          "web/src/lib/events.ts",
+          "web/src/lib/format.ts",
+          "web/src/lib/router.ts",
+          "web/src/lib/sse.ts",
+          "web/src/lib/storage.ts",
+          "web/src/lib/trace.ts",
+          "web/src/lib/types.ts",
+          "web/src/main.tsx",
+          "web/src/pages/AdminPage.tsx",
+          "web/src/pages/ApprovalsPage.tsx",
+          "web/src/pages/AssistantPage.tsx",
+          "web/src/pages/EvaluationsPage.tsx",
+          "web/src/pages/KnowledgePage.tsx",
+          "web/src/pages/OverviewPage.tsx",
+          "web/src/pages/RunsPage.tsx",
+          "web/src/pages/WorkbenchPage.tsx",
+          "web/vite.config.ts"
+        ],
+        "sdkIndex": 0,
+        "sdkVersion": "5.9.3"
+      }
+    ],
+    "tsSdks": [
+      {
+        "version": "5.9.3",
+        "source": "bundled",
+        "status": "fallback",
+        "packagePath": null
+      }
+    ],
+    "coverage": {
+      "files": 198,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "parseErrors": []
+    }
+  },
+  "diagnostics": [
+    {
+      "id": "COMP-c29ebcbe5b2f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "parseCliOptions in evals/evaluate-agent.ts has cyclomatic complexity 27 (78 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "evals/evaluate-agent.ts",
+        "function": "parseCliOptions",
+        "line": 131,
+        "endLine": 208
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 27,
+        "nesting": 3,
+        "deepestLine": 150,
+        "length": 78
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "evals/evaluate-agent.ts"
+        ],
+        "lines": [
+          131,
+          208
+        ],
+        "sha256": "446bb569f51cafb4ea26f6c63da7d05752affbabf98fc35ce3bcdf9321c57cbf"
+      }
+    },
+    {
+      "id": "COMP-6029fe27f9f7",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "validateGolden in evals/validate-golden.ts has cyclomatic complexity 21 (103 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "evals/validate-golden.ts",
+        "function": "validateGolden",
+        "line": 53,
+        "endLine": 155
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 2,
+        "deepestLine": 110,
+        "length": 103
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "evals/validate-golden.ts"
+        ],
+        "lines": [
+          53,
+          155
+        ],
+        "sha256": "1c03828891a4fa6a68cb134876772af96e16b787f07b69750ca37f9005cddee7"
+      }
+    },
+    {
+      "id": "COMP-dcbf286688e3",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "collectModuleSpecifiers.<locals>.visit in server/scripts/check-boundaries.mjs has cyclomatic complexity 15 (31 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/scripts/check-boundaries.mjs",
+        "function": "collectModuleSpecifiers.<locals>.visit",
+        "line": 109,
+        "endLine": 139
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 2,
+        "deepestLine": 114,
+        "length": 31
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/scripts/check-boundaries.mjs"
+        ],
+        "lines": [
+          109,
+          139
+        ],
+        "sha256": "0db95bdb8b0970ef59dd985c7636acab1c81a18f722ee41d4258347ad2239bb4"
+      }
+    },
+    {
+      "id": "COMP-0e6a35a5d2f0",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "applyDeterministicDecisionPolicy in server/src/agent/decision-policy.ts has cyclomatic complexity 51 (184 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/agent/decision-policy.ts",
+        "function": "applyDeterministicDecisionPolicy",
+        "line": 462,
+        "endLine": 645
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 51,
+        "nesting": 3,
+        "deepestLine": 487,
+        "length": 184
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/agent/decision-policy.ts"
+        ],
+        "lines": [
+          462,
+          645
+        ],
+        "sha256": "3ede0a976564a68e64246218f6ee7d4bee4714c584ed957411526a6283c89799"
+      }
+    },
+    {
+      "id": "COMP-b4312d04e441",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "applyProposedActionEvidenceGuard in server/src/agent/decision-policy.ts has cyclomatic complexity 32 (72 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/agent/decision-policy.ts",
+        "function": "applyProposedActionEvidenceGuard",
+        "line": 226,
+        "endLine": 297
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 32,
+        "nesting": 2,
+        "deepestLine": 233,
+        "length": 72
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/agent/decision-policy.ts"
+        ],
+        "lines": [
+          226,
+          297
+        ],
+        "sha256": "be21e8e0767a06d10128963e7ae451bd2e7f538bbc06a9d03bd2a49c236a6d27"
+      }
+    },
+    {
+      "id": "COMP-1180ccd56050",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "recordDecisionPolicyFacts in server/src/agent/decision-policy.ts has cyclomatic complexity 27 (71 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/agent/decision-policy.ts",
+        "function": "recordDecisionPolicyFacts",
+        "line": 95,
+        "endLine": 165
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 27,
+        "nesting": 2,
+        "deepestLine": 110,
+        "length": 71
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/agent/decision-policy.ts"
+        ],
+        "lines": [
+          95,
+          165
+        ],
+        "sha256": "adadbb99102d4c3ff4190ec971ce49a88795f4533cbdc011093bbb154b55626c"
+      }
+    },
+    {
+      "id": "COMP-ee4b7f89f3fa",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "repairIncompleteProposedAction in server/src/agent/decision-policy.ts has cyclomatic complexity 18 (86 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/agent/decision-policy.ts",
+        "function": "repairIncompleteProposedAction",
+        "line": 306,
+        "endLine": 391
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 2,
+        "deepestLine": 316,
+        "length": 86
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/agent/decision-policy.ts"
+        ],
+        "lines": [
+          306,
+          391
+        ],
+        "sha256": "f515d3e1b475cf9a2318db2116be4f813c98e559eabda0b0a56a20a7a13de0da"
+      }
+    },
+    {
+      "id": "COMP-154ecf5e41bd",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "TicketAgent.constructor in server/src/agent/ticket-agent.ts has cyclomatic complexity 15 (32 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/agent/ticket-agent.ts",
+        "function": "TicketAgent.constructor",
+        "line": 149,
+        "endLine": 180
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 1,
+        "deepestLine": 151,
+        "length": 32
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/agent/ticket-agent.ts"
+        ],
+        "lines": [
+          149,
+          180
+        ],
+        "sha256": "661e4b85417a209def617bc9465a88a72cfd42a7b4eb9ed81eeb5957d848fd73"
+      }
+    },
+    {
+      "id": "COMP-72b0027a8b99",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "TicketAgent.resumeFromSnapshot in server/src/agent/ticket-agent.ts has cyclomatic complexity 23 (156 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/agent/ticket-agent.ts",
+        "function": "TicketAgent.resumeFromSnapshot",
+        "line": 1092,
+        "endLine": 1247
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 23,
+        "nesting": 2,
+        "deepestLine": 1115,
+        "length": 156
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/agent/ticket-agent.ts"
+        ],
+        "lines": [
+          1092,
+          1247
+        ],
+        "sha256": "5a1128c0edcc70dca59d921850fe554ff40440bbd2bd47c6600f9b01c018e462"
+      }
+    },
+    {
+      "id": "COMP-07fcd71fc0c2",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "TicketAgent.runTicketInternal in server/src/agent/ticket-agent.ts has cyclomatic complexity 33 (440 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/agent/ticket-agent.ts",
+        "function": "TicketAgent.runTicketInternal",
+        "line": 234,
+        "endLine": 673
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 33,
+        "nesting": 3,
+        "deepestLine": 523,
+        "length": 440
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/agent/ticket-agent.ts"
+        ],
+        "lines": [
+          234,
+          673
+        ],
+        "sha256": "9ae8a9fa75c962218741e4d8b34e69c663a20979ac84d6b612b830762210c06c"
+      }
+    },
+    {
+      "id": "COMP-13a96614c6e7",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "TicketAgent.verifyApprovedAction in server/src/agent/ticket-agent.ts has cyclomatic complexity 24 (131 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/agent/ticket-agent.ts",
+        "function": "TicketAgent.verifyApprovedAction",
+        "line": 960,
+        "endLine": 1090
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 24,
+        "nesting": 2,
+        "deepestLine": 976,
+        "length": 131
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/agent/ticket-agent.ts"
+        ],
+        "lines": [
+          960,
+          1090
+        ],
+        "sha256": "3c02bfefbfe8ac8334c279a85496f7dff65e966251c576ae10df7fc46d3d0c36"
+      }
+    },
+    {
+      "id": "COMP-f60df209b179",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "ApprovalService.decide in server/src/approvals/approval-service.ts has cyclomatic complexity 15 (74 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/approvals/approval-service.ts",
+        "function": "ApprovalService.decide",
+        "line": 94,
+        "endLine": 167
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 1,
+        "deepestLine": 96,
+        "length": 74
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/approvals/approval-service.ts"
+        ],
+        "lines": [
+          94,
+          167
+        ],
+        "sha256": "00ecc0ccd5274c682fc76a06eea2629c320d693a0b5e463bae926f1995d5c6fb"
+      }
+    },
+    {
+      "id": "COMP-5aa1eba92fbc",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "OidcClient.verifyIdToken in server/src/auth/oidc-client.ts has cyclomatic complexity 16 (62 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/auth/oidc-client.ts",
+        "function": "OidcClient.verifyIdToken",
+        "line": 309,
+        "endLine": 370
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 1,
+        "deepestLine": 314,
+        "length": 62
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/auth/oidc-client.ts"
+        ],
+        "lines": [
+          309,
+          370
+        ],
+        "sha256": "fdd0f092562236b5f9463745eda44b29aed36c012e820067fb2b5afe0a9955c5"
+      }
+    },
+    {
+      "id": "COMP-aac9cb66f7b8",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "createOidcConfig in server/src/auth/oidc-config.ts has cyclomatic complexity 18 (106 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/auth/oidc-config.ts",
+        "function": "createOidcConfig",
+        "line": 138,
+        "endLine": 243
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 1,
+        "deepestLine": 156,
+        "length": 106
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/auth/oidc-config.ts"
+        ],
+        "lines": [
+          138,
+          243
+        ],
+        "sha256": "2e503c91a77aa23eec2e19e086435965339ad73002dd2da9e1f193cd1f8a0322"
+      }
+    },
+    {
+      "id": "COMP-2c4d5fd2f25a",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "evaluateGoldenCase in server/src/evaluation/agent-evaluator.ts has cyclomatic complexity 16 (86 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/evaluation/agent-evaluator.ts",
+        "function": "evaluateGoldenCase",
+        "line": 400,
+        "endLine": 485
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 2,
+        "deepestLine": 434,
+        "length": 86
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/evaluation/agent-evaluator.ts"
+        ],
+        "lines": [
+          400,
+          485
+        ],
+        "sha256": "0203399ae52ec575bdcc7a64949445c49e9d04a7736858c23e759c61b726a382"
+      }
+    },
+    {
+      "id": "COMP-47046127d744",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "observeRun in server/src/evaluation/agent-evaluator.ts has cyclomatic complexity 19 (67 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/evaluation/agent-evaluator.ts",
+        "function": "observeRun",
+        "line": 132,
+        "endLine": 198
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 19,
+        "nesting": 3,
+        "deepestLine": 143,
+        "length": 67
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/evaluation/agent-evaluator.ts"
+        ],
+        "lines": [
+          132,
+          198
+        ],
+        "sha256": "5a6d461ca6ba7bdaf160a221ca9e65ffd8bf408692753b3358fa3100a561da08"
+      }
+    },
+    {
+      "id": "COMP-41c9b1af085f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "OpenAiCompatibleLlmClient.constructor in server/src/infra/openai-compatible-llm-client.ts has cyclomatic complexity 23 (101 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/infra/openai-compatible-llm-client.ts",
+        "function": "OpenAiCompatibleLlmClient.constructor",
+        "line": 127,
+        "endLine": 227
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 23,
+        "nesting": 2,
+        "deepestLine": 154,
+        "length": 101
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/infra/openai-compatible-llm-client.ts"
+        ],
+        "lines": [
+          127,
+          227
+        ],
+        "sha256": "ae4b54446e17c2ea97556b9b25fdf958eb09c4e8d176bbe71470f514cab1dd9c"
+      }
+    },
+    {
+      "id": "COMP-9517980fa91a",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "createOpenAiCompatibleLlmClientFromEnv in server/src/infra/openai-compatible-llm-client.ts has cyclomatic complexity 15 (127 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/infra/openai-compatible-llm-client.ts",
+        "function": "createOpenAiCompatibleLlmClientFromEnv",
+        "line": 341,
+        "endLine": 467
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 1,
+        "deepestLine": 349,
+        "length": 127
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/infra/openai-compatible-llm-client.ts"
+        ],
+        "lines": [
+          341,
+          467
+        ],
+        "sha256": "fa3027d2215d377ecfd8b3a5a83a94eebb50bf3b92b35532782124a3d9883c3e"
+      }
+    },
+    {
+      "id": "COMP-24c97f300ee9",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "isRetryableError in server/src/infra/openai-compatible-llm-client.ts has cyclomatic complexity 17 (43 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/infra/openai-compatible-llm-client.ts",
+        "function": "isRetryableError",
+        "line": 636,
+        "endLine": 678
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 3,
+        "deepestLine": 654,
+        "length": 43
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/infra/openai-compatible-llm-client.ts"
+        ],
+        "lines": [
+          636,
+          678
+        ],
+        "sha256": "d140fb4657b4e6007838763c8edb1eb53dc5608c6ee509b3cb5d7a644dce81d3"
+      }
+    },
+    {
+      "id": "COMP-fa244f5b213f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "Bm25Retriever.constructor in server/src/rag/bm25-retriever.ts has cyclomatic complexity 17 (45 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/rag/bm25-retriever.ts",
+        "function": "Bm25Retriever.constructor",
+        "line": 41,
+        "endLine": 85
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 2,
+        "deepestLine": 65,
+        "length": 45
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/rag/bm25-retriever.ts"
+        ],
+        "lines": [
+          41,
+          85
+        ],
+        "sha256": "18c430f2b9bb8dd5d08460084cba39837cfb6ba8f3eccee921b434d8a6421d9f"
+      }
+    },
+    {
+      "id": "COMP-66b34fef5b9f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "parseTicketCliArgs in server/src/runtime/ticket-cli.ts has cyclomatic complexity 30 (99 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/runtime/ticket-cli.ts",
+        "function": "parseTicketCliArgs",
+        "line": 44,
+        "endLine": 142
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 30,
+        "nesting": 3,
+        "deepestLine": 79,
+        "length": 99
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/runtime/ticket-cli.ts"
+        ],
+        "lines": [
+          44,
+          142
+        ],
+        "sha256": "cb50b164eb30503ee066efd8b2af51726c2a9490a743e8227cdc33a7cc5ef447"
+      }
+    },
+    {
+      "id": "COMP-b89b1b4673c2",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "routeAction in server/src/security/security.middleware.ts has cyclomatic complexity 15 (25 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "server/src/security/security.middleware.ts",
+        "function": "routeAction",
+        "line": 23,
+        "endLine": 47
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 1,
+        "deepestLine": 25,
+        "length": 25
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/security/security.middleware.ts"
+        ],
+        "lines": [
+          23,
+          47
+        ],
+        "sha256": "20666f1e97d71621f69fa365df4cfd4140b1273a33e2e2435468839691e1690c"
+      }
+    },
+    {
+      "id": "COMP-bb805e29381d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "App in web/src/App.tsx has cyclomatic complexity 26 (217 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/App.tsx",
+        "function": "App",
+        "line": 41,
+        "endLine": 257
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 26,
+        "nesting": 2,
+        "deepestLine": 73,
+        "length": 217
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/App.tsx"
+        ],
+        "lines": [
+          41,
+          257
+        ],
+        "sha256": "85ab0c300a708e4628e742a6bcb55bac798e3d3c009d8082ce2c16b14ea3a26e"
+      }
+    },
+    {
+      "id": "COMP-4bd4322d98fd",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "ApprovalPanel in web/src/components/ApprovalPanel.tsx has cyclomatic complexity 79 (463 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/components/ApprovalPanel.tsx",
+        "function": "ApprovalPanel",
+        "line": 60,
+        "endLine": 522
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 79,
+        "nesting": 2,
+        "deepestLine": 128,
+        "length": 463
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/components/ApprovalPanel.tsx"
+        ],
+        "lines": [
+          60,
+          522
+        ],
+        "sha256": "f170337d5fde0a2db405d6ae147f6a36cbf739158cdf2cfd08bc363868bf6b49"
+      }
+    },
+    {
+      "id": "COMP-84caf63036e6",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "AuditLogPanel in web/src/components/AuditLogPanel.tsx has cyclomatic complexity 37 (273 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/components/AuditLogPanel.tsx",
+        "function": "AuditLogPanel",
+        "line": 31,
+        "endLine": 303
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 37,
+        "nesting": 2,
+        "deepestLine": 92,
+        "length": 273
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/components/AuditLogPanel.tsx"
+        ],
+        "lines": [
+          31,
+          303
+        ],
+        "sha256": "50771a05c1b6bfb5fc73bef068cc3008b8443642cd87aaf1ff0ed3ef828462ad"
+      }
+    },
+    {
+      "id": "COMP-6edae45893c6",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "ConversationTimeline in web/src/components/ConversationTimeline.tsx has cyclomatic complexity 21 (124 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/components/ConversationTimeline.tsx",
+        "function": "ConversationTimeline",
+        "line": 27,
+        "endLine": 150
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 1,
+        "deepestLine": 33,
+        "length": 124
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/components/ConversationTimeline.tsx"
+        ],
+        "lines": [
+          27,
+          150
+        ],
+        "sha256": "0481468ee755c704e33942b3173a0d489dae1326ad09d1829117c2573a87f5bb"
+      }
+    },
+    {
+      "id": "COMP-382ae0f13f1b",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "RunTraceViewer in web/src/components/RunTraceViewer.tsx has cyclomatic complexity 47 (245 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/components/RunTraceViewer.tsx",
+        "function": "RunTraceViewer",
+        "line": 58,
+        "endLine": 302
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 47,
+        "nesting": 0,
+        "deepestLine": 58,
+        "length": 245
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/components/RunTraceViewer.tsx"
+        ],
+        "lines": [
+          58,
+          302
+        ],
+        "sha256": "7571b1811cd4877b9c9e0657420db4b41e5cf0383210bc6d15ac3ddf3e22ff1a"
+      }
+    },
+    {
+      "id": "COMP-fd31bfad2383",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "SupervisorChat in web/src/components/SupervisorChat.tsx has cyclomatic complexity 48 (512 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/components/SupervisorChat.tsx",
+        "function": "SupervisorChat",
+        "line": 87,
+        "endLine": 598
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 48,
+        "nesting": 3,
+        "deepestLine": 266,
+        "length": 512
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/components/SupervisorChat.tsx"
+        ],
+        "lines": [
+          87,
+          598
+        ],
+        "sha256": "e32605deb80d3de5c42ce6869d0915ec4886b28621878e885cbe59c9598a14a2"
+      }
+    },
+    {
+      "id": "COMP-ba23d4bc9ace",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "SystemInfoPanel in web/src/components/SystemInfoPanel.tsx has cyclomatic complexity 16 (151 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/components/SystemInfoPanel.tsx",
+        "function": "SystemInfoPanel",
+        "line": 7,
+        "endLine": 157
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 1,
+        "deepestLine": 17,
+        "length": 151
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/components/SystemInfoPanel.tsx"
+        ],
+        "lines": [
+          7,
+          157
+        ],
+        "sha256": "b9cc199730909061b5618dddd50b5d181f88d6cc77b0cc92b7d1affdfc95c837"
+      }
+    },
+    {
+      "id": "COMP-61dbcd3828fe",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "TenantManagementPanel in web/src/components/TenantManagementPanel.tsx has cyclomatic complexity 18 (256 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/components/TenantManagementPanel.tsx",
+        "function": "TenantManagementPanel",
+        "line": 29,
+        "endLine": 284
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 1,
+        "deepestLine": 45,
+        "length": 256
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/components/TenantManagementPanel.tsx"
+        ],
+        "lines": [
+          29,
+          284
+        ],
+        "sha256": "65ba25e77a5caa64bd14101987a16b396d66d2469c2f46026f7d48d0d749f9f1"
+      }
+    },
+    {
+      "id": "COMP-37a0bd7113d4",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "TicketList in web/src/components/TicketList.tsx has cyclomatic complexity 18 (158 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/components/TicketList.tsx",
+        "function": "TicketList",
+        "line": 45,
+        "endLine": 202
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 0,
+        "deepestLine": 45,
+        "length": 158
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/components/TicketList.tsx"
+        ],
+        "lines": [
+          45,
+          202
+        ],
+        "sha256": "0b856bf3bac54ccd5d173dc5956fff27bb3c491ea87ccc9599dc115228080fdb"
+      }
+    },
+    {
+      "id": "COMP-1a40610f3352",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "TicketPanel in web/src/components/TicketPanel.tsx has cyclomatic complexity 26 (161 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/components/TicketPanel.tsx",
+        "function": "TicketPanel",
+        "line": 48,
+        "endLine": 208
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 26,
+        "nesting": 1,
+        "deepestLine": 63,
+        "length": 161
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/components/TicketPanel.tsx"
+        ],
+        "lines": [
+          48,
+          208
+        ],
+        "sha256": "ebe030ac80a1a779addff5013c8c13264de5df273ccc4425f4f9f64ab3283442"
+      }
+    },
+    {
+      "id": "COMP-b94c4c385403",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "dispatchEvent in web/src/lib/agentsSse.ts has cyclomatic complexity 33 (93 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/lib/agentsSse.ts",
+        "function": "dispatchEvent",
+        "line": 115,
+        "endLine": 207
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 33,
+        "nesting": 2,
+        "deepestLine": 124,
+        "length": 93
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/lib/agentsSse.ts"
+        ],
+        "lines": [
+          115,
+          207
+        ],
+        "sha256": "dea8bc19133fece10c5e7e25576ab636e3b8b9c4871c8299f1da6668b9f1a807"
+      }
+    },
+    {
+      "id": "COMP-e47b353573f3",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "streamSupervisorChat in web/src/lib/agentsSse.ts has cyclomatic complexity 16 (76 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/lib/agentsSse.ts",
+        "function": "streamSupervisorChat",
+        "line": 244,
+        "endLine": 319
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 3,
+        "deepestLine": 291,
+        "length": 76
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/lib/agentsSse.ts"
+        ],
+        "lines": [
+          244,
+          319
+        ],
+        "sha256": "016a2fe768e0f1b0c346c127c8429816582e9a0b3e1f1e04f6bcb89fd55ef24a"
+      }
+    },
+    {
+      "id": "COMP-efc66f75cd17",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "subscribeTicketRun.<locals>.consume in web/src/lib/sse.ts has cyclomatic complexity 24 (86 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/lib/sse.ts",
+        "function": "subscribeTicketRun.<locals>.consume",
+        "line": 123,
+        "endLine": 208
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 24,
+        "nesting": 3,
+        "deepestLine": 140,
+        "length": 86
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/lib/sse.ts"
+        ],
+        "lines": [
+          123,
+          208
+        ],
+        "sha256": "603c103fcace994c10acbfa4280d849870916f09caff843d898d07f99a8c59ce"
+      }
+    },
+    {
+      "id": "COMP-97a07b3ecca3",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "subscribeTicketRun.<locals>.processBlock in web/src/lib/sse.ts has cyclomatic complexity 20 (68 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/lib/sse.ts",
+        "function": "subscribeTicketRun.<locals>.processBlock",
+        "line": 54,
+        "endLine": 121
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 20,
+        "nesting": 2,
+        "deepestLine": 61,
+        "length": 68
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/lib/sse.ts"
+        ],
+        "lines": [
+          54,
+          121
+        ],
+        "sha256": "b99f483661407f7e81bc3b3b2fe3cb4aa3aa84eaaefea3a7cd4a678220410507"
+      }
+    },
+    {
+      "id": "COMP-dbbebffb7617",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "collectEvidence in web/src/lib/trace.ts has cyclomatic complexity 15 (44 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/lib/trace.ts",
+        "function": "collectEvidence",
+        "line": 60,
+        "endLine": 103
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 4,
+        "deepestLine": 69,
+        "length": 44
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/lib/trace.ts"
+        ],
+        "lines": [
+          60,
+          103
+        ],
+        "sha256": "32b5bfc06be3240866a0d12667b06ea24a8d24316dca5fbad3ed14f65b1f01d0"
+      }
+    },
+    {
+      "id": "COMP-1e15abe87a70",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "describeEvent in web/src/lib/trace.ts has cyclomatic complexity 47 (146 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/lib/trace.ts",
+        "function": "describeEvent",
+        "line": 167,
+        "endLine": 312
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 47,
+        "nesting": 2,
+        "deepestLine": 198,
+        "length": 146
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/lib/trace.ts"
+        ],
+        "lines": [
+          167,
+          312
+        ],
+        "sha256": "1fc12524b58a64a4b396eb10403657b9eac94b8788c80f325aaa70b493c1a810"
+      }
+    },
+    {
+      "id": "COMP-9a04521ed75e",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "ApprovalsPage in web/src/pages/ApprovalsPage.tsx has cyclomatic complexity 58 (439 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/pages/ApprovalsPage.tsx",
+        "function": "ApprovalsPage",
+        "line": 48,
+        "endLine": 486
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 58,
+        "nesting": 2,
+        "deepestLine": 83,
+        "length": 439
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/pages/ApprovalsPage.tsx"
+        ],
+        "lines": [
+          48,
+          486
+        ],
+        "sha256": "7d3ac503b89da9ba24381b78ef64b3d3e1eb60645ed59c8bfb78f9f2163e8f9b"
+      }
+    },
+    {
+      "id": "COMP-d27a4aed1e9a",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "CaseTableRow in web/src/pages/EvaluationsPage.tsx has cyclomatic complexity 33 (127 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/pages/EvaluationsPage.tsx",
+        "function": "CaseTableRow",
+        "line": 939,
+        "endLine": 1065
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 33,
+        "nesting": 0,
+        "deepestLine": 939,
+        "length": 127
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/pages/EvaluationsPage.tsx"
+        ],
+        "lines": [
+          939,
+          1065
+        ],
+        "sha256": "a86bcdd7eaa76cac1e2722369cbd6ce840e6c138b1663b0cddf5f40e0a4aa6f3"
+      }
+    },
+    {
+      "id": "COMP-18c680af689f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "EvaluationsPage in web/src/pages/EvaluationsPage.tsx has cyclomatic complexity 112 (683 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/pages/EvaluationsPage.tsx",
+        "function": "EvaluationsPage",
+        "line": 223,
+        "endLine": 905
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 112,
+        "nesting": 2,
+        "deepestLine": 314,
+        "length": 683
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/pages/EvaluationsPage.tsx"
+        ],
+        "lines": [
+          223,
+          905
+        ],
+        "sha256": "f98fd0a17eee339d8414f5c06b053ba74b74b08cf2c55f580d5bf945277372ee"
+      }
+    },
+    {
+      "id": "COMP-e0ae01bb0183",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "matchesCaseFilter in web/src/pages/EvaluationsPage.tsx has cyclomatic complexity 20 (38 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/pages/EvaluationsPage.tsx",
+        "function": "matchesCaseFilter",
+        "line": 151,
+        "endLine": 188
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 20,
+        "nesting": 1,
+        "deepestLine": 152,
+        "length": 38
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/pages/EvaluationsPage.tsx"
+        ],
+        "lines": [
+          151,
+          188
+        ],
+        "sha256": "152a92ab5adaba6578157f3ce1e326591ecb120a90cd94b9d33803c8f5e1de57"
+      }
+    },
+    {
+      "id": "COMP-71c87a9ffb7d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "KnowledgePage in web/src/pages/KnowledgePage.tsx has cyclomatic complexity 57 (507 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/pages/KnowledgePage.tsx",
+        "function": "KnowledgePage",
+        "line": 30,
+        "endLine": 536
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 57,
+        "nesting": 2,
+        "deepestLine": 190,
+        "length": 507
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/pages/KnowledgePage.tsx"
+        ],
+        "lines": [
+          30,
+          536
+        ],
+        "sha256": "f425182ac7ddce2749de08a5d7487a64089d5ab6057c1c25a364ef1806ce48c3"
+      }
+    },
+    {
+      "id": "COMP-f0b46644176e",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "OverviewPage in web/src/pages/OverviewPage.tsx has cyclomatic complexity 52 (480 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/pages/OverviewPage.tsx",
+        "function": "OverviewPage",
+        "line": 114,
+        "endLine": 593
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 52,
+        "nesting": 2,
+        "deepestLine": 132,
+        "length": 480
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/pages/OverviewPage.tsx"
+        ],
+        "lines": [
+          114,
+          593
+        ],
+        "sha256": "f6deba1064f68507b363a7de4d269367daf6c2fe66e7bba60d1b2feceb948269"
+      }
+    },
+    {
+      "id": "COMP-579308f7f008",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "RunsPage in web/src/pages/RunsPage.tsx has cyclomatic complexity 56 (450 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/pages/RunsPage.tsx",
+        "function": "RunsPage",
+        "line": 45,
+        "endLine": 494
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 56,
+        "nesting": 2,
+        "deepestLine": 75,
+        "length": 450
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/pages/RunsPage.tsx"
+        ],
+        "lines": [
+          45,
+          494
+        ],
+        "sha256": "b4fbe8a8fc5adda5c3c1ae2e5a0faa1a37ae9a395598067b89f199c55fa5bb28"
+      }
+    },
+    {
+      "id": "COMP-edbd364672d8",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "WorkbenchPage in web/src/pages/WorkbenchPage.tsx has cyclomatic complexity 103 (666 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "web/src/pages/WorkbenchPage.tsx",
+        "function": "WorkbenchPage",
+        "line": 59,
+        "endLine": 724
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 103,
+        "nesting": 3,
+        "deepestLine": 361,
+        "length": 666
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/pages/WorkbenchPage.tsx"
+        ],
+        "lines": [
+          59,
+          724
+        ],
+        "sha256": "31e95286cb9333067dedd68ad24d95c62098601021ef3e566676bc87ffab3afc"
+      }
+    },
+    {
+      "id": "COUP-5585d1c799cb",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "server/src/contracts: 17 of the other 27 modules depend on it directly or through other modules (63%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+      "subject": {
+        "module": "server-src-contracts"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 17,
+          "direct": 14,
+          "dependencies": 0,
+          "modules": 27,
+          "share": 0.63,
+          "sample": [
+            "evals",
+            "server-src",
+            "server-src-agent",
+            "server-src-api",
+            "server-src-approvals",
+            "server-src-cli",
+            "server-src-evaluation",
+            "server-src-infra",
+            "server-src-insights",
+            "server-src-llm",
+            "server-src-mcp",
+            "server-src-rag"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/contracts/agent.ts",
+          "server/src/contracts/approval.ts",
+          "server/src/contracts/assessment.ts",
+          "server/src/contracts/common.ts",
+          "server/src/contracts/diagnosis.ts",
+          "server/src/contracts/evidence.ts",
+          "server/src/contracts/golden.ts",
+          "server/src/contracts/index.ts",
+          "server/src/contracts/run-snapshot.ts",
+          "server/src/contracts/sandbox.ts",
+          "server/src/contracts/ticket.ts",
+          "server/src/contracts/tool.ts",
+          "server/src/contracts/trace.ts"
+        ],
+        "sha256": "737e82093c3e573b1d6503c2ff802a56a420009cb107cf6c41931ab065683571"
+      }
+    },
+    {
+      "id": "COUP-704a8c9ee5bd",
+      "code": "coupling/hub",
+      "dimension": "coupling",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "server/src/infra is a hub: 7 modules depend on it and it depends on 7.",
+      "subject": {
+        "module": "server-src-infra"
+      },
+      "evidence": {
+        "fanIn": 7,
+        "fanOut": 7,
+        "instability": 0.5,
+        "dependents": [
+          "evals",
+          "server-src",
+          "server-src-cli",
+          "server-src-evaluation",
+          "server-src-insights",
+          "server-src-mcp",
+          "server-src-tenants"
+        ],
+        "dependencies": [
+          "server-src-approvals",
+          "server-src-contracts",
+          "server-src-llm",
+          "server-src-rag",
+          "server-src-runs",
+          "server-src-tickets",
+          "server-src-tools"
+        ],
+        "threshold": {
+          "fanIn": 5,
+          "fanOut": 5
+        }
+      },
+      "supportedFixes": [
+        "split the module by the reasons it changes; the dependents list usually clusters",
+        "move outgoing dependencies behind an interface the hub owns"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/infra/in-memory-approval-store.ts",
+          "server/src/infra/in-memory-paused-run-store.ts",
+          "server/src/infra/in-memory-run-store.ts",
+          "server/src/infra/in-memory-sandbox-store.ts",
+          "server/src/infra/in-memory-ticket-store.ts",
+          "server/src/infra/index.ts",
+          "server/src/infra/json-approval-store.ts",
+          "server/src/infra/json-file.ts",
+          "server/src/infra/json-paused-run-store.ts",
+          "server/src/infra/json-run-store.ts",
+          "server/src/infra/json-sandbox-store.ts",
+          "server/src/infra/json-ticket-store.ts",
+          "server/src/infra/llama-embedding-provider.ts",
+          "server/src/infra/openai-compatible-llm-client.ts",
+          "server/src/infra/paths.ts",
+          "server/src/infra/reset-runtime.ts",
+          "server/src/infra/sandbox-doc-loader.ts",
+          "server/src/infra/seed-loader.ts",
+          "server/src/infra/sqlite-database.ts",
+          "server/src/infra/sqlite-stores.ts"
+        ],
+        "sha256": "22b3b8a7c3fd11f2abeaabd9041227dc20bc1d1a34d5f2732061de50b7b8dab7"
+      }
+    },
+    {
+      "id": "COUP-c853d6e0e8aa",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "server/src/auth has an entry point (server/src/auth/index.ts), but 1 import from 1 module reach 1 of its internal files directly.",
+      "subject": {
+        "module": "server-src-auth"
+      },
+      "evidence": {
+        "entries": [
+          "server/src/auth/index.ts"
+        ],
+        "entrySource": "detected",
+        "internalFiles": [
+          "server/src/auth/auth-config.ts"
+        ],
+        "moduleFiles": 6,
+        "consumers": [
+          "server-src-tenants"
+        ],
+        "viaEntry": 9,
+        "totalImports": 1,
+        "files": [
+          "server/src/tenants/tenant-admin-config.ts"
+        ],
+        "imports": [
+          {
+            "file": "server/src/tenants/tenant-admin-config.ts",
+            "line": 1,
+            "to": "server/src/auth/auth-config.ts"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "export what consumers need from server/src/auth/index.ts and change the cited imports to use it",
+        "if a file is meant to be public, add it to rules.coupling.internalLeak.entries"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "server/src/auth/auth-config.ts",
+          "server/src/tenants/tenant-admin-config.ts"
+        ],
+        "sha256": "e2e233b9c345880e4bf4430182c2dbe07ebb4d51159b2c5442b1df2ced8b6c6e"
+      }
+    },
+    {
+      "id": "COUP-b02efc811fb6",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "server/src/infra has an entry point (server/src/infra/index.ts), but 1 import from 1 module reach 1 of its internal files directly.",
+      "subject": {
+        "module": "server-src-infra"
+      },
+      "evidence": {
+        "entries": [
+          "server/src/infra/index.ts"
+        ],
+        "entrySource": "detected",
+        "internalFiles": [
+          "server/src/infra/paths.ts"
+        ],
+        "moduleFiles": 20,
+        "consumers": [
+          "evals"
+        ],
+        "viaEntry": 9,
+        "totalImports": 1,
+        "files": [
+          "evals/validate-golden.ts"
+        ],
+        "imports": [
+          {
+            "file": "evals/validate-golden.ts",
+            "line": 9,
+            "to": "server/src/infra/paths.ts"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "export what consumers need from server/src/infra/index.ts and change the cited imports to use it",
+        "if a file is meant to be public, add it to rules.coupling.internalLeak.entries"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "evals/validate-golden.ts",
+          "server/src/infra/paths.ts"
+        ],
+        "sha256": "a50f82b148282e010cede01b6fc26eb909cc2d07d28895bc0c3df89a37bd931a"
+      }
+    },
+    {
+      "id": "COUP-33b51298e653",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "web/src/components has no entry file: 2 modules import 16 of its 17 files directly (38 imports).",
+      "subject": {
+        "module": "web-src-components"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "web/src/components/AppShell.tsx",
+          "web/src/components/ApprovalPanel.tsx",
+          "web/src/components/AuditLogPanel.tsx",
+          "web/src/components/AuthScreen.tsx",
+          "web/src/components/ConversationTimeline.tsx",
+          "web/src/components/ErrorBoundary.tsx",
+          "web/src/components/EvidencePanel.tsx",
+          "web/src/components/Icons.tsx",
+          "web/src/components/RunTraceViewer.tsx",
+          "web/src/components/SupervisorChat.tsx",
+          "web/src/components/SystemInfoPanel.tsx",
+          "web/src/components/TenantManagementPanel.tsx",
+          "web/src/components/TicketCreateForm.tsx",
+          "web/src/components/TicketList.tsx",
+          "web/src/components/TicketPanel.tsx",
+          "web/src/components/ui.tsx"
+        ],
+        "moduleFiles": 17,
+        "consumers": [
+          "web-src",
+          "web-src-pages"
+        ],
+        "viaEntry": 0,
+        "totalImports": 38,
+        "files": [
+          "web/src/App.tsx",
+          "web/src/pages/AdminPage.tsx",
+          "web/src/pages/ApprovalsPage.tsx",
+          "web/src/pages/AssistantPage.tsx",
+          "web/src/pages/EvaluationsPage.tsx",
+          "web/src/pages/KnowledgePage.tsx",
+          "web/src/pages/OverviewPage.tsx",
+          "web/src/pages/RunsPage.tsx",
+          "web/src/pages/WorkbenchPage.tsx"
+        ],
+        "imports": [
+          {
+            "file": "web/src/App.tsx",
+            "line": 2,
+            "to": "web/src/components/AppShell.tsx"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 3,
+            "to": "web/src/components/AuthScreen.tsx"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 4,
+            "to": "web/src/components/ErrorBoundary.tsx"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 5,
+            "to": "web/src/components/ui.tsx"
+          },
+          {
+            "file": "web/src/pages/AdminPage.tsx",
+            "line": 1,
+            "to": "web/src/components/AuditLogPanel.tsx"
+          },
+          {
+            "file": "web/src/pages/AdminPage.tsx",
+            "line": 2,
+            "to": "web/src/components/TenantManagementPanel.tsx"
+          },
+          {
+            "file": "web/src/pages/AdminPage.tsx",
+            "line": 3,
+            "to": "web/src/components/ui.tsx"
+          },
+          {
+            "file": "web/src/pages/AdminPage.tsx",
+            "line": 4,
+            "to": "web/src/components/SystemInfoPanel.tsx"
+          },
+          {
+            "file": "web/src/pages/AdminPage.tsx",
+            "line": 5,
+            "to": "web/src/components/AuthScreen.tsx"
+          },
+          {
+            "file": "web/src/pages/ApprovalsPage.tsx",
+            "line": 2,
+            "to": "web/src/components/ApprovalPanel.tsx"
+          },
+          {
+            "file": "web/src/pages/ApprovalsPage.tsx",
+            "line": 3,
+            "to": "web/src/components/Icons.tsx"
+          },
+          {
+            "file": "web/src/pages/ApprovalsPage.tsx",
+            "line": 4,
+            "to": "web/src/components/ui.tsx"
+          },
+          {
+            "file": "web/src/pages/ApprovalsPage.tsx",
+            "line": 15,
+            "to": "web/src/components/ui.tsx",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/pages/AssistantPage.tsx",
+            "line": 2,
+            "to": "web/src/components/Icons.tsx"
+          },
+          {
+            "file": "web/src/pages/AssistantPage.tsx",
+            "line": 3,
+            "to": "web/src/components/SupervisorChat.tsx"
+          },
+          {
+            "file": "web/src/pages/AssistantPage.tsx",
+            "line": 4,
+            "to": "web/src/components/ui.tsx"
+          },
+          {
+            "file": "web/src/pages/EvaluationsPage.tsx",
+            "line": 2,
+            "to": "web/src/components/Icons.tsx"
+          },
+          {
+            "file": "web/src/pages/EvaluationsPage.tsx",
+            "line": 3,
+            "to": "web/src/components/ui.tsx"
+          },
+          {
+            "file": "web/src/pages/EvaluationsPage.tsx",
+            "line": 14,
+            "to": "web/src/components/ui.tsx",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/pages/KnowledgePage.tsx",
+            "line": 2,
+            "to": "web/src/components/Icons.tsx"
+          },
+          {
+            "file": "web/src/pages/KnowledgePage.tsx",
+            "line": 3,
+            "to": "web/src/components/ui.tsx"
+          },
+          {
+            "file": "web/src/pages/OverviewPage.tsx",
+            "line": 24,
+            "to": "web/src/components/AuthScreen.tsx"
+          },
+          {
+            "file": "web/src/pages/OverviewPage.tsx",
+            "line": 25,
+            "to": "web/src/components/Icons.tsx"
+          },
+          {
+            "file": "web/src/pages/OverviewPage.tsx",
+            "line": 26,
+            "to": "web/src/components/ui.tsx"
+          },
+          {
+            "file": "web/src/pages/OverviewPage.tsx",
+            "line": 36,
+            "to": "web/src/components/ui.tsx",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/pages/RunsPage.tsx",
+            "line": 2,
+            "to": "web/src/components/Icons.tsx"
+          },
+          {
+            "file": "web/src/pages/RunsPage.tsx",
+            "line": 3,
+            "to": "web/src/components/RunTraceViewer.tsx"
+          },
+          {
+            "file": "web/src/pages/RunsPage.tsx",
+            "line": 4,
+            "to": "web/src/components/ui.tsx"
+          },
+          {
+            "file": "web/src/pages/RunsPage.tsx",
+            "line": 16,
+            "to": "web/src/components/ui.tsx",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 2,
+            "to": "web/src/components/ApprovalPanel.tsx"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 3,
+            "to": "web/src/components/ConversationTimeline.tsx"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 4,
+            "to": "web/src/components/EvidencePanel.tsx"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 5,
+            "to": "web/src/components/Icons.tsx"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 6,
+            "to": "web/src/components/RunTraceViewer.tsx"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 7,
+            "to": "web/src/components/TicketCreateForm.tsx"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 8,
+            "to": "web/src/components/TicketList.tsx"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 9,
+            "to": "web/src/components/TicketPanel.tsx"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 10,
+            "to": "web/src/components/ui.tsx"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to web/src/components that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/App.tsx",
+          "web/src/components/AppShell.tsx",
+          "web/src/components/ApprovalPanel.tsx",
+          "web/src/components/AuditLogPanel.tsx",
+          "web/src/components/AuthScreen.tsx",
+          "web/src/components/ConversationTimeline.tsx",
+          "web/src/components/ErrorBoundary.tsx",
+          "web/src/components/EvidencePanel.tsx",
+          "web/src/components/Icons.tsx",
+          "web/src/components/RunTraceViewer.tsx",
+          "web/src/components/SupervisorChat.tsx",
+          "web/src/components/SystemInfoPanel.tsx",
+          "web/src/components/TenantManagementPanel.tsx",
+          "web/src/components/TicketCreateForm.tsx",
+          "web/src/components/TicketList.tsx",
+          "web/src/components/TicketPanel.tsx",
+          "web/src/components/ui.tsx",
+          "web/src/pages/AdminPage.tsx",
+          "web/src/pages/ApprovalsPage.tsx",
+          "web/src/pages/AssistantPage.tsx",
+          "web/src/pages/EvaluationsPage.tsx",
+          "web/src/pages/KnowledgePage.tsx",
+          "web/src/pages/OverviewPage.tsx",
+          "web/src/pages/RunsPage.tsx",
+          "web/src/pages/WorkbenchPage.tsx"
+        ],
+        "sha256": "970e4ab8c15180499c9b787b28359830b69b4b99461ac46ca55f3a92322de5a6"
+      }
+    },
+    {
+      "id": "COUP-8ff50d8a4432",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "web/src/lib has no entry file: 3 modules import 10 of its 10 files directly (76 imports).",
+      "subject": {
+        "module": "web-src-lib"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "web/src/lib/agentsSse.ts",
+          "web/src/lib/api.ts",
+          "web/src/lib/auth.ts",
+          "web/src/lib/events.ts",
+          "web/src/lib/format.ts",
+          "web/src/lib/router.ts",
+          "web/src/lib/sse.ts",
+          "web/src/lib/storage.ts",
+          "web/src/lib/trace.ts",
+          "web/src/lib/types.ts"
+        ],
+        "moduleFiles": 10,
+        "consumers": [
+          "web-src",
+          "web-src-components",
+          "web-src-pages"
+        ],
+        "viaEntry": 0,
+        "totalImports": 76,
+        "files": [
+          "web/src/App.tsx",
+          "web/src/components/AppShell.tsx",
+          "web/src/components/ApprovalPanel.tsx",
+          "web/src/components/ArgsDiff.tsx",
+          "web/src/components/AuditLogPanel.tsx",
+          "web/src/components/AuthScreen.tsx",
+          "web/src/components/ConversationTimeline.tsx",
+          "web/src/components/ErrorBoundary.tsx",
+          "web/src/components/EvidencePanel.tsx",
+          "web/src/components/RunTraceViewer.tsx",
+          "web/src/components/SupervisorChat.tsx",
+          "web/src/components/SystemInfoPanel.tsx",
+          "web/src/components/TenantManagementPanel.tsx",
+          "web/src/components/TicketCreateForm.tsx",
+          "web/src/components/TicketList.tsx",
+          "web/src/components/TicketPanel.tsx",
+          "web/src/pages/AdminPage.tsx",
+          "web/src/pages/ApprovalsPage.tsx",
+          "web/src/pages/AssistantPage.tsx",
+          "web/src/pages/EvaluationsPage.tsx",
+          "web/src/pages/KnowledgePage.tsx",
+          "web/src/pages/OverviewPage.tsx",
+          "web/src/pages/RunsPage.tsx",
+          "web/src/pages/WorkbenchPage.tsx"
+        ],
+        "imports": [
+          {
+            "file": "web/src/App.tsx",
+            "line": 6,
+            "to": "web/src/lib/api.ts"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 14,
+            "to": "web/src/lib/auth.ts"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 15,
+            "to": "web/src/lib/events.ts"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 16,
+            "to": "web/src/lib/router.ts"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 17,
+            "to": "web/src/lib/storage.ts"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 18,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/components/AppShell.tsx",
+            "line": 2,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/components/AppShell.tsx",
+            "line": 3,
+            "to": "web/src/lib/router.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/components/AppShell.tsx",
+            "line": 4,
+            "to": "web/src/lib/router.ts"
+          },
+          {
+            "file": "web/src/components/ApprovalPanel.tsx",
+            "line": 2,
+            "to": "web/src/lib/api.ts"
+          },
+          {
+            "file": "web/src/components/ApprovalPanel.tsx",
+            "line": 9,
+            "to": "web/src/lib/events.ts"
+          },
+          {
+            "file": "web/src/components/ApprovalPanel.tsx",
+            "line": 10,
+            "to": "web/src/lib/format.ts"
+          },
+          {
+            "file": "web/src/components/ApprovalPanel.tsx",
+            "line": 19,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/components/ApprovalPanel.tsx",
+            "line": 24,
+            "to": "web/src/lib/router.ts"
+          },
+          {
+            "file": "web/src/components/ArgsDiff.tsx",
+            "line": 2,
+            "to": "web/src/lib/format.ts"
+          },
+          {
+            "file": "web/src/components/ArgsDiff.tsx",
+            "line": 3,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/components/AuditLogPanel.tsx",
+            "line": 2,
+            "to": "web/src/lib/api.ts"
+          },
+          {
+            "file": "web/src/components/AuditLogPanel.tsx",
+            "line": 3,
+            "to": "web/src/lib/format.ts"
+          },
+          {
+            "file": "web/src/components/AuditLogPanel.tsx",
+            "line": 4,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/components/AuthScreen.tsx",
+            "line": 2,
+            "to": "web/src/lib/api.ts"
+          },
+          {
+            "file": "web/src/components/AuthScreen.tsx",
+            "line": 8,
+            "to": "web/src/lib/auth.ts"
+          },
+          {
+            "file": "web/src/components/AuthScreen.tsx",
+            "line": 9,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/components/ConversationTimeline.tsx",
+            "line": 1,
+            "to": "web/src/lib/format.ts"
+          },
+          {
+            "file": "web/src/components/ConversationTimeline.tsx",
+            "line": 9,
+            "to": "web/src/lib/trace.ts"
+          },
+          {
+            "file": "web/src/components/ConversationTimeline.tsx",
+            "line": 10,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/components/ErrorBoundary.tsx",
+            "line": 3,
+            "to": "web/src/lib/router.ts"
+          },
+          {
+            "file": "web/src/components/EvidencePanel.tsx",
+            "line": 2,
+            "to": "web/src/lib/format.ts"
+          },
+          {
+            "file": "web/src/components/EvidencePanel.tsx",
+            "line": 3,
+            "to": "web/src/lib/router.ts"
+          },
+          {
+            "file": "web/src/components/EvidencePanel.tsx",
+            "line": 4,
+            "to": "web/src/lib/trace.ts"
+          },
+          {
+            "file": "web/src/components/EvidencePanel.tsx",
+            "line": 5,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/components/RunTraceViewer.tsx",
+            "line": 2,
+            "to": "web/src/lib/format.ts"
+          },
+          {
+            "file": "web/src/components/RunTraceViewer.tsx",
+            "line": 15,
+            "to": "web/src/lib/trace.ts"
+          },
+          {
+            "file": "web/src/components/RunTraceViewer.tsx",
+            "line": 16,
+            "to": "web/src/lib/types.ts"
+          },
+          {
+            "file": "web/src/components/SupervisorChat.tsx",
+            "line": 2,
+            "to": "web/src/lib/agentsSse.ts"
+          },
+          {
+            "file": "web/src/components/SupervisorChat.tsx",
+            "line": 7,
+            "to": "web/src/lib/auth.ts"
+          },
+          {
+            "file": "web/src/components/SystemInfoPanel.tsx",
+            "line": 2,
+            "to": "web/src/lib/api.ts"
+          },
+          {
+            "file": "web/src/components/SystemInfoPanel.tsx",
+            "line": 3,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/components/TenantManagementPanel.tsx",
+            "line": 2,
+            "to": "web/src/lib/api.ts"
+          },
+          {
+            "file": "web/src/components/TicketCreateForm.tsx",
+            "line": 2,
+            "to": "web/src/lib/api.ts"
+          },
+          {
+            "file": "web/src/components/TicketCreateForm.tsx",
+            "line": 3,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/components/TicketList.tsx",
+            "line": 2,
+            "to": "web/src/lib/format.ts"
+          },
+          {
+            "file": "web/src/components/TicketList.tsx",
+            "line": 9,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/components/TicketPanel.tsx",
+            "line": 1,
+            "to": "web/src/lib/format.ts"
+          },
+          {
+            "file": "web/src/components/TicketPanel.tsx",
+            "line": 8,
+            "to": "web/src/lib/router.ts"
+          },
+          {
+            "file": "web/src/components/TicketPanel.tsx",
+            "line": 9,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/pages/AdminPage.tsx",
+            "line": 6,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/pages/ApprovalsPage.tsx",
+            "line": 16,
+            "to": "web/src/lib/api.ts"
+          },
+          {
+            "file": "web/src/pages/ApprovalsPage.tsx",
+            "line": 17,
+            "to": "web/src/lib/events.ts"
+          },
+          {
+            "file": "web/src/pages/ApprovalsPage.tsx",
+            "line": 18,
+            "to": "web/src/lib/format.ts"
+          },
+          {
+            "file": "web/src/pages/ApprovalsPage.tsx",
+            "line": 24,
+            "to": "web/src/lib/router.ts"
+          },
+          {
+            "file": "web/src/pages/ApprovalsPage.tsx",
+            "line": 25,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/pages/AssistantPage.tsx",
+            "line": 12,
+            "to": "web/src/lib/agentsSse.ts"
+          },
+          {
+            "file": "web/src/pages/AssistantPage.tsx",
+            "line": 13,
+            "to": "web/src/lib/router.ts"
+          },
+          {
+            "file": "web/src/pages/EvaluationsPage.tsx",
+            "line": 15,
+            "to": "web/src/lib/api.ts"
+          },
+          {
+            "file": "web/src/pages/EvaluationsPage.tsx",
+            "line": 16,
+            "to": "web/src/lib/format.ts"
+          },
+          {
+            "file": "web/src/pages/EvaluationsPage.tsx",
+            "line": 25,
+            "to": "web/src/lib/router.ts"
+          },
+          {
+            "file": "web/src/pages/EvaluationsPage.tsx",
+            "line": 26,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/pages/KnowledgePage.tsx",
+            "line": 15,
+            "to": "web/src/lib/api.ts"
+          },
+          {
+            "file": "web/src/pages/KnowledgePage.tsx",
+            "line": 16,
+            "to": "web/src/lib/format.ts"
+          },
+          {
+            "file": "web/src/pages/KnowledgePage.tsx",
+            "line": 17,
+            "to": "web/src/lib/router.ts"
+          },
+          {
+            "file": "web/src/pages/KnowledgePage.tsx",
+            "line": 18,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/pages/OverviewPage.tsx",
+            "line": 2,
+            "to": "web/src/lib/api.ts"
+          },
+          {
+            "file": "web/src/pages/OverviewPage.tsx",
+            "line": 3,
+            "to": "web/src/lib/format.ts"
+          },
+          {
+            "file": "web/src/pages/OverviewPage.tsx",
+            "line": 18,
+            "to": "web/src/lib/router.ts"
+          },
+          {
+            "file": "web/src/pages/OverviewPage.tsx",
+            "line": 19,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/pages/RunsPage.tsx",
+            "line": 17,
+            "to": "web/src/lib/api.ts"
+          },
+          {
+            "file": "web/src/pages/RunsPage.tsx",
+            "line": 18,
+            "to": "web/src/lib/format.ts"
+          },
+          {
+            "file": "web/src/pages/RunsPage.tsx",
+            "line": 25,
+            "to": "web/src/lib/router.ts"
+          },
+          {
+            "file": "web/src/pages/RunsPage.tsx",
+            "line": 26,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 11,
+            "to": "web/src/lib/api.ts"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 17,
+            "to": "web/src/lib/events.ts"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 18,
+            "to": "web/src/lib/router.ts"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 19,
+            "to": "web/src/lib/storage.ts"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 20,
+            "to": "web/src/lib/sse.ts"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 21,
+            "to": "web/src/lib/trace.ts"
+          },
+          {
+            "file": "web/src/pages/WorkbenchPage.tsx",
+            "line": 22,
+            "to": "web/src/lib/types.ts",
+            "typeOnly": true
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to web/src/lib that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/App.tsx",
+          "web/src/components/AppShell.tsx",
+          "web/src/components/ApprovalPanel.tsx",
+          "web/src/components/ArgsDiff.tsx",
+          "web/src/components/AuditLogPanel.tsx",
+          "web/src/components/AuthScreen.tsx",
+          "web/src/components/ConversationTimeline.tsx",
+          "web/src/components/ErrorBoundary.tsx",
+          "web/src/components/EvidencePanel.tsx",
+          "web/src/components/RunTraceViewer.tsx",
+          "web/src/components/SupervisorChat.tsx",
+          "web/src/components/SystemInfoPanel.tsx",
+          "web/src/components/TenantManagementPanel.tsx",
+          "web/src/components/TicketCreateForm.tsx",
+          "web/src/components/TicketList.tsx",
+          "web/src/components/TicketPanel.tsx",
+          "web/src/lib/agentsSse.ts",
+          "web/src/lib/api.ts",
+          "web/src/lib/auth.ts",
+          "web/src/lib/events.ts",
+          "web/src/lib/format.ts",
+          "web/src/lib/router.ts",
+          "web/src/lib/sse.ts",
+          "web/src/lib/storage.ts",
+          "web/src/lib/trace.ts",
+          "web/src/lib/types.ts",
+          "web/src/pages/AdminPage.tsx",
+          "web/src/pages/ApprovalsPage.tsx",
+          "web/src/pages/AssistantPage.tsx",
+          "web/src/pages/EvaluationsPage.tsx",
+          "web/src/pages/KnowledgePage.tsx",
+          "web/src/pages/OverviewPage.tsx",
+          "web/src/pages/RunsPage.tsx",
+          "web/src/pages/WorkbenchPage.tsx"
+        ],
+        "sha256": "57adc9f692b8c6146924cdb107fffdd2ccde7caa1e401ab3c58bf72fb47d1cae"
+      }
+    },
+    {
+      "id": "COUP-ddc010d5c199",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "web/src/pages has no entry file: 1 module imports 8 of its 8 files directly (8 imports).",
+      "subject": {
+        "module": "web-src-pages"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "web/src/pages/AdminPage.tsx",
+          "web/src/pages/ApprovalsPage.tsx",
+          "web/src/pages/AssistantPage.tsx",
+          "web/src/pages/EvaluationsPage.tsx",
+          "web/src/pages/KnowledgePage.tsx",
+          "web/src/pages/OverviewPage.tsx",
+          "web/src/pages/RunsPage.tsx",
+          "web/src/pages/WorkbenchPage.tsx"
+        ],
+        "moduleFiles": 8,
+        "consumers": [
+          "web-src"
+        ],
+        "viaEntry": 0,
+        "totalImports": 8,
+        "files": [
+          "web/src/App.tsx"
+        ],
+        "imports": [
+          {
+            "file": "web/src/App.tsx",
+            "line": 19,
+            "to": "web/src/pages/AdminPage.tsx"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 20,
+            "to": "web/src/pages/ApprovalsPage.tsx"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 21,
+            "to": "web/src/pages/AssistantPage.tsx"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 22,
+            "to": "web/src/pages/EvaluationsPage.tsx"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 23,
+            "to": "web/src/pages/KnowledgePage.tsx"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 24,
+            "to": "web/src/pages/OverviewPage.tsx"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 25,
+            "to": "web/src/pages/RunsPage.tsx"
+          },
+          {
+            "file": "web/src/App.tsx",
+            "line": 26,
+            "to": "web/src/pages/WorkbenchPage.tsx"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to web/src/pages that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "web/src/App.tsx",
+          "web/src/pages/AdminPage.tsx",
+          "web/src/pages/ApprovalsPage.tsx",
+          "web/src/pages/AssistantPage.tsx",
+          "web/src/pages/EvaluationsPage.tsx",
+          "web/src/pages/KnowledgePage.tsx",
+          "web/src/pages/OverviewPage.tsx",
+          "web/src/pages/RunsPage.tsx",
+          "web/src/pages/WorkbenchPage.tsx"
+        ],
+        "sha256": "31b739ef73bd021b50f20616b05be22cd769572b43cd95d0643398f299d8ac63"
+      }
+    }
+  ]
+}

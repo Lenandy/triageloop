@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "lifecycle",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\archify-diagrams\\02-ticket-lifecycle.lifecycle.json",
+    "sha256": "41cf84473e276038558449fcec24c72a7abfab7056799b00933868b6425df4ec",
+    "bytes": 11197
+  },
+  "artifact": {
+    "path": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\02-ticket-lifecycle.lifecycle.html",
+    "sha256": "e591cfcb607d9c752cba036ac52cd67b8a1a2ec3eda7dc28679f9e0ffaaf84b9",
+    "bytes": 1233624
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\02-ticket-lifecycle.lifecycle.finalize.json",
+    "summaryReceipt": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\02-ticket-lifecycle.lifecycle.finalize-summary.json",
+    "browserCheckReceipt": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\02-ticket-lifecycle.lifecycle.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "4eed7add874cfe1517e7ea5e1d563e0e9009bfa5",
+    "count": 30
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6026,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

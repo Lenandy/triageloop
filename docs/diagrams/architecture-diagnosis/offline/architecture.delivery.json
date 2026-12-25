@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "269adf47-6ca7-4ea5-9237-72439052c280",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\architecture-diagnosis\\offline\\.analysis-input-c2b8ec2f2c937e5b7d3dca1a.json",
+  "output": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\architecture-diagnosis\\offline\\architecture.html",
+  "specification": {
+    "sha256": "02844e0f70040df69030808f4930ccea891cf40449beb54f9916380f23625473",
+    "bytes": 9335
+  },
+  "artifact": {
+    "sha256": "49a570507a50815ae667a42398aed5d5c4e9791df0cadc14cebc6f8801e269b8",
+    "bytes": 1262832
+  }
+}

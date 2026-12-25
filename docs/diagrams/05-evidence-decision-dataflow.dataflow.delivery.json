@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "17b2fe49-2034-4514-851d-c932f40251fd",
+  "status": "current",
+  "command": "deliver",
+  "type": "dataflow",
+  "input": "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\archify-diagrams\\05-evidence-decision-dataflow.dataflow.json",
+  "output": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\05-evidence-decision-dataflow.dataflow.html",
+  "specification": {
+    "sha256": "367389913ebf3de6511be33f578bfb1ce7b84c2d2cc9983da8a45335009864b7",
+    "bytes": 12137
+  },
+  "artifact": {
+    "sha256": "27f7a3d095ab0fcc2d8b746d44dfa2650b6aeafa5f055f46a9575fa0cebc9b8a",
+    "bytes": 1242232
+  }
+}

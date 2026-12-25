@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f9474a2c-82ae-4547-98ae-997eaaefd270",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\archify-diagrams\\03-run-and-approval-sequence.sequence.json",
+  "output": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\03-run-and-approval-sequence.sequence.html",
+  "specification": {
+    "sha256": "1a285aef02009e4f2aca90e800608a4aa532ac3543985ddfc87328450ee9376d",
+    "bytes": 14933
+  },
+  "artifact": {
+    "sha256": "a5271dabf5002dff9cd2b46e1e58fe339651352e7a0e87f8b0788fa1e0b55b41",
+    "bytes": 1244868
+  }
+}

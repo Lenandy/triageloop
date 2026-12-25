@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "d9b709cd-cf6f-4984-a689-99845e994659",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\archify-diagrams\\01-system-overview.architecture.json",
+  "output": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\01-system-overview.architecture.html",
+  "specification": {
+    "sha256": "cd844a5b126c513fb418d28660a49fb4c12b40e1ded1b87368d88d39ffad5c34",
+    "bytes": 19765
+  },
+  "artifact": {
+    "sha256": "5e6120fe67b50d367767ff3c6d8d167de5b44e57872d7e68393d350b9ffb6c68",
+    "bytes": 1287461
+  }
+}

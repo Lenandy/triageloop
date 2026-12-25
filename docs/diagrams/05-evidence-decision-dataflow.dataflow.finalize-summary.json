@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "dataflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\archify-diagrams\\05-evidence-decision-dataflow.dataflow.json",
+    "sha256": "367389913ebf3de6511be33f578bfb1ce7b84c2d2cc9983da8a45335009864b7",
+    "bytes": 12137
+  },
+  "artifact": {
+    "path": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\05-evidence-decision-dataflow.dataflow.html",
+    "sha256": "27f7a3d095ab0fcc2d8b746d44dfa2650b6aeafa5f055f46a9575fa0cebc9b8a",
+    "bytes": 1242232
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\05-evidence-decision-dataflow.dataflow.finalize.json",
+    "summaryReceipt": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\05-evidence-decision-dataflow.dataflow.finalize-summary.json",
+    "browserCheckReceipt": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\05-evidence-decision-dataflow.dataflow.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "4eed7add874cfe1517e7ea5e1d563e0e9009bfa5",
+    "count": 41
+  },
+  "visualReview": "not-requested",
+  "durationMs": 7043,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

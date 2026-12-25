@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "cfe20499-fbf4-4b0e-81bd-b619e8aeb5dd",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\archify-diagrams\\02-ticket-lifecycle.lifecycle.json",
+  "output": "F:\\Code\\WorkSpace\\TriageLoop\\docs\\diagrams\\02-ticket-lifecycle.lifecycle.html",
+  "specification": {
+    "sha256": "bc763bd4d85e7f66750cd95a0f33a98ff1f45be19b43c2b128d7957edcd36c36",
+    "bytes": 12393
+  },
+  "artifact": {
+    "sha256": "6b6b7027905ba7b2b8b066066a8868ba6fa9f908e036ebc465f6dbab5bfb4693",
+    "bytes": 1237125
+  }
+}
