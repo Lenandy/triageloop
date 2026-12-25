@@ -45,7 +45,9 @@ export interface TicketRuntimeOperations {
   listTickets(): Promise<Ticket[]>;
   getTicket(ticketId: string): Promise<Ticket>;
   runTicket(ticketId: string): Promise<AgentRunResult>;
+  listRuns(): Promise<RunTrace[]>;
   getRun(runId: string): Promise<RunTrace>;
+  listApprovals(): Promise<ApprovalRequest[]>;
   getApproval(approvalId: string): Promise<ApprovalRequest>;
   decideApproval(
     approvalId: string,
@@ -119,12 +121,20 @@ export class TicketRuntimeService {
     return this.deps.agent.runTicket(ticketId);
   }
 
+  async listRuns(): Promise<RunTrace[]> {
+    return this.deps.runs.list();
+  }
+
   async getRun(runId: string): Promise<RunTrace> {
     const trace = await this.deps.runs.get(runId);
     if (!trace) {
       throw new RuntimeNotFoundError(`Run not found: ${runId}`);
     }
     return trace;
+  }
+
+  async listApprovals(): Promise<ApprovalRequest[]> {
+    return this.deps.approvals.list();
   }
 
   async getApproval(approvalId: string): Promise<ApprovalRequest> {

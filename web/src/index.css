@@ -1,12 +1,90 @@
 @import "tailwindcss";
 
 @layer base {
-  body {
-    margin: 0;
+  :root {
+    color-scheme: light;
+  }
+
+  html {
     background-color: #f8fafc;
     color: #0f172a;
     font-family:
-      ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC",
-      "Microsoft YaHei", sans-serif;
+      "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+      "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: #0f172a;
+  }
+
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-family:
+      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+      monospace;
+  }
+
+  :focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: #dbeafe;
+    color: #1e3a8a;
+  }
+}
+
+/* 细滚动条，减少视觉噪音 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+@keyframes triageloop-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tl-spin {
+  animation: triageloop-spin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .tl-spin {
+    animation: none !important;
+  }
+
+  .hover\:-translate-y-0\.5:hover,
+  .hover\:scale-110:hover,
+  .active\:scale-\[0\.98\]:active {
+    transform: none !important;
   }
 }

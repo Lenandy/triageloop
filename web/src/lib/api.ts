@@ -7,10 +7,18 @@ import { coreAuthHeaders, notifyUnauthorized } from './auth';
 import type {
   AgentRunResult,
   ApprovalRequest,
+  AuditRecord,
   AuthMeResponse,
   CreateTicketInput,
   DecideApprovalInput,
+  EvaluationReport,
+  KnowledgeDocsResponse,
+  KnowledgeSearchRequest,
+  KnowledgeSearchResponse,
+  OverviewResponse,
+  RunSummary,
   RunTrace,
+  SystemInfoResponse,
   Ticket,
 } from './types';
 
@@ -32,6 +40,34 @@ export function toErrorMessage(error: unknown): string {
     return error.message;
   }
   return String(error);
+}
+
+/** 将 HTTP 状态码转换为带中文说明的错误文本（不回显任何 token）。 */
+export function describeHttpError(
+  error: unknown,
+  context?: string,
+): string {
+  const prefix = context ? `${context}：` : '';
+  if (error instanceof ApiError) {
+    if (error.status === 403) {
+      return `${prefix}无权限执行此操作（HTTP 403）— ${error.message}`;
+    }
+    if (error.status === 409) {
+      return `${prefix}操作冲突（HTTP 409，记录可能已被其他请求处理）— ${error.message}`;
+    }
+    if (error.status === 429) {
+      return `${prefix}请求过于频繁（HTTP 429），请稍后重试 — ${error.message}`;
+    }
+    if (error.status === 503) {
+      return `${prefix}服务未就绪或模型未配置（HTTP 503）— ${error.message}`;
+    }
+    return `${prefix}${error.message}`;
+  }
+  return `${prefix}${toErrorMessage(error)}`;
+}
+
+export function isHttpStatus(error: unknown, status: number): boolean {
+  return error instanceof ApiError && error.status === status;
 }
 
 export async function readErrorMessage(response: Response): Promise<string> {
@@ -77,6 +113,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(path, {
       ...init,
+      credentials: 'same-origin',
       headers: {
         Accept: 'application/json',
         ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
@@ -250,4 +287,44 @@ export function resumeRun(runId: string): Promise<AgentRunResult> {
   return requestJson<AgentRunResult>(`/runs/${segment(runId)}/resume`, {
     method: 'POST',
   });
+}
+
+// ---------- 契约 v1 新增接口 ----------
+
+export function listApprovals(): Promise<ApprovalRequest[]> {
+  return requestJson<ApprovalRequest[]>('/approvals');
+}
+
+export function listRuns(): Promise<RunSummary[]> {
+  return requestJson<RunSummary[]>('/runs');
+}
+
+export function fetchOverview(): Promise<OverviewResponse> {
+  return requestJson<OverviewResponse>('/overview');
+}
+
+export function fetchEvaluations(): Promise<EvaluationReport[]> {
+  return requestJson<EvaluationReport[]>('/evaluations');
+}
+
+export function fetchKnowledgeDocs(): Promise<KnowledgeDocsResponse> {
+  return requestJson<KnowledgeDocsResponse>('/knowledge/docs');
+}
+
+export function searchKnowledge(
+  input: KnowledgeSearchRequest,
+): Promise<KnowledgeSearchResponse> {
+  return requestJson<KnowledgeSearchResponse>('/knowledge/search', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchSystemInfo(): Promise<SystemInfoResponse> {
+  return requestJson<SystemInfoResponse>('/system/info');
+}
+
+export function fetchAuditLogs(limit = 200): Promise<AuditRecord[]> {
+  const safeLimit = Math.min(500, Math.max(1, Math.floor(limit)));
+  return requestJson<AuditRecord[]>(`/admin/audit-logs?limit=${safeLimit}`);
 }

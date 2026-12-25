@@ -11,6 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { summarizeRunsNewestFirst } from '../insights';
 import {
   TICKET_RUNTIME_SERVICE,
   resolveTenantRuntime,
@@ -35,6 +36,14 @@ export class RunsController {
   private async runtimeFor(req: Request): Promise<TicketRuntimeOperations> {
     return executeRuntimeCall(() =>
       resolveTenantRuntime(this.runtime, getRequestTenantId(req)),
+    );
+  }
+
+  @Get()
+  async listRuns(@Req() req: Request) {
+    const runtime = await this.runtimeFor(req);
+    return executeRuntimeCall(async () =>
+      summarizeRunsNewestFirst(await runtime.listRuns()),
     );
   }
 

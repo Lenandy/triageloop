@@ -1,5 +1,12 @@
 import { agentsAuthHeaders } from './auth';
 
+export class AgentsOfflineError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AgentsOfflineError';
+  }
+}
+
 export interface AgentSessionEvent {
   sessionId: string;
 }
@@ -257,13 +264,19 @@ export async function streamSupervisorChat(
     if (options.signal?.aborted) {
       return;
     }
-    throw new Error(
+    throw new AgentsOfflineError(
       '无法连接 Supervisor 流式服务（请确认已运行 pnpm --dir agents serve）',
     );
   }
 
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    const detail = await readErrorMessage(response);
+    if (response.status === 401) {
+      throw new Error(
+        `Supervisor 认证失败（HTTP 401），请核对上方 AGENTS_HTTP_TOKEN 是否正确（Token 不会被回显）。${detail ? ` 服务端信息：${detail}` : ''}`,
+      );
+    }
+    throw new Error(`Supervisor 请求失败（HTTP ${response.status}）：${detail}`);
   }
   if (!response.body) {
     throw new Error('响应不支持流式读取');
@@ -327,6 +340,28 @@ export async function decideSupervisorApproval(
     throw new Error('无法连接 Supervisor 审批服务（请确认 agents 服务已启动）');
   }
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    const detail = await readErrorMessage(response);
+    if (response.status === 401) {
+      throw new Error(
+        'Supervisor 审批认证失败（HTTP 401），请检查 AGENTS_HTTP_TOKEN（Token 不会被回显）',
+      );
+    }
+    throw new Error(`审批提交失败（HTTP ${response.status}）：${detail}`);
+  }
+}
+
+/** 探测 Supervisor HTTP SSE 服务是否在线（/api/agents/health 为公开接口）。 */
+export async function fetchAgentsHealth(
+  signal?: AbortSignal,
+): Promise<boolean> {
+  try {
+    const response = await fetch('/api/agents/health', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      ...(signal ? { signal } : {}),
+    });
+    return response.ok;
+  } catch {
+    return false;
   }
 }

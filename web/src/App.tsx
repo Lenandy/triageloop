@@ -1,332 +1,52 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ApprovalPanel } from './components/ApprovalPanel';
-import { AuthBadge, AuthScreen } from './components/AuthScreen';
-import { ConversationTimeline } from './components/ConversationTimeline';
-import { EvidencePanel } from './components/EvidencePanel';
-import { RunTraceViewer } from './components/RunTraceViewer';
-import { TicketCreateForm } from './components/TicketCreateForm';
-import { TicketList } from './components/TicketList';
-import { TicketPanel } from './components/TicketPanel';
-import { SupervisorChat } from './components/SupervisorChat';
-import { TenantManagementPanel } from './components/TenantManagementPanel';
+import { useCallback, useEffect, useState } from 'react';
+import { AppShell, type HealthState } from './components/AppShell';
+import { AuthScreen, BrandMark } from './components/AuthScreen';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { LinkButton, Spinner } from './components/ui';
 import {
   ApiError,
   fetchAuthMe,
   fetchHealth,
-  getRun,
+  listApprovals,
   logoutSession,
-  getTicket,
-  listTickets,
   toErrorMessage,
 } from './lib/api';
-import {
-  UNAUTHORIZED_EVENT,
-  clearCoreToken,
-  readCoreToken,
-} from './lib/auth';
-import { isPlainObject, readString } from './lib/format';
-import { subscribeTicketRun } from './lib/sse';
-import { findPendingApprovalId, lastEventState } from './lib/trace';
-import type {
-  AgentRunResult,
-  AuthMeResponse,
-  AuthPrincipal,
-  RunTrace,
-  Ticket,
-  TraceEvent,
-} from './lib/types';
-
-const STORAGE_KEY = 'triageloop.workbench.selection';
-
-interface StoredSelection {
-  ticketId: string;
-  runId?: string;
-}
-
-type TabKey = 'timeline' | 'evidence' | 'trace';
-
-const TABS: ReadonlyArray<{ key: TabKey; label: string }> = [
-  { key: 'timeline', label: '对话 / 时间线' },
-  { key: 'evidence', label: '证据引用' },
-  { key: 'trace', label: 'RunTrace' },
-];
-
-type HealthState = 'checking' | 'ok' | 'down';
-
-function healthBadgeClass(value: HealthState): string {
-  switch (value) {
-    case 'ok':
-      return 'bg-emerald-100 text-emerald-700';
-    case 'down':
-      return 'bg-rose-100 text-rose-700';
-    default:
-      return 'bg-slate-100 text-slate-600';
-  }
-}
-
-function healthLabel(value: HealthState): string {
-  switch (value) {
-    case 'ok':
-      return 'API 在线';
-    case 'down':
-      return 'API 不可用';
-    default:
-      return '检查 API…';
-  }
-}
-
-function readStoredSelection(): StoredSelection | null {
-  try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
-    const parsed: unknown = JSON.parse(raw);
-    if (!isPlainObject(parsed)) {
-      return null;
-    }
-    const ticketId = readString(parsed, 'ticketId');
-    if (!ticketId) {
-      return null;
-    }
-    const runId = readString(parsed, 'runId');
-    return runId ? { ticketId, runId } : { ticketId };
-  } catch {
-    return null;
-  }
-}
+import { UNAUTHORIZED_EVENT, clearCoreToken, readCoreToken } from './lib/auth';
+import { APPROVALS_CHANGED_EVENT } from './lib/events';
+import { normalizeHashTarget, replaceRoute, routeHref, useHashRoute } from './lib/router';
+import { clearStoredSelection } from './lib/storage';
+import type { AuthMeResponse, AuthPrincipal } from './lib/types';
+import { AdminPage } from './pages/AdminPage';
+import { ApprovalsPage } from './pages/ApprovalsPage';
+import { AssistantPage } from './pages/AssistantPage';
+import { EvaluationsPage } from './pages/EvaluationsPage';
+import { KnowledgePage } from './pages/KnowledgePage';
+import { OverviewPage } from './pages/OverviewPage';
+import { RunsPage } from './pages/RunsPage';
+import { WorkbenchPage } from './pages/WorkbenchPage';
 
 type AuthStatus = 'checking' | 'login' | 'ready';
 
+const KNOWN_SECTIONS = new Set([
+  'overview',
+  'workbench',
+  'approvals',
+  'runs',
+  'knowledge',
+  'evaluations',
+  'assistant',
+  'admin',
+]);
+
 export function App() {
+  const route = useHashRoute();
   const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
   const [authEnabled, setAuthEnabled] = useState(false);
   const [principal, setPrincipal] = useState<AuthPrincipal | null>(null);
   const [loginNotice, setLoginNotice] = useState<string | null>(null);
-  const [showTenantManager, setShowTenantManager] = useState(false);
 
   const [health, setHealth] = useState<HealthState>('checking');
-  const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [listLoading, setListLoading] = useState(true);
-  const [listError, setListError] = useState<string | null>(null);
-
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [ticket, setTicket] = useState<Ticket | null>(null);
-  const [ticketLoading, setTicketLoading] = useState(false);
-  const [ticketError, setTicketError] = useState<string | null>(null);
-
-  const [running, setRunning] = useState(false);
-  const [runId, setRunId] = useState<string | null>(null);
-  const [liveEvents, setLiveEvents] = useState<TraceEvent[]>([]);
-  const [result, setResult] = useState<AgentRunResult | null>(null);
-  const [trace, setTrace] = useState<RunTrace | null>(null);
-  const [runError, setRunError] = useState<string | null>(null);
-  const [runNotice, setRunNotice] = useState<string | null>(null);
-  const [traceRefreshing, setTraceRefreshing] = useState(false);
-  const [traceError, setTraceError] = useState<string | null>(null);
-
-  const [tab, setTab] = useState<TabKey>('timeline');
-
-  const streamCloseRef = useRef<(() => void) | null>(null);
-  const selectedIdRef = useRef<string | null>(null);
-  const detailTokenRef = useRef(0);
-
-  const closeStream = useCallback(() => {
-    const close = streamCloseRef.current;
-    streamCloseRef.current = null;
-    if (close) {
-      close();
-    }
-  }, []);
-
-  const resetBusinessState = useCallback(() => {
-    detailTokenRef.current += 1;
-    selectedIdRef.current = null;
-    setHealth('checking');
-    setTickets([]);
-    setListLoading(true);
-    setListError(null);
-    setSelectedId(null);
-    setTicket(null);
-    setTicketLoading(false);
-    setTicketError(null);
-    setRunning(false);
-    setRunId(null);
-    setLiveEvents([]);
-    setResult(null);
-    setTrace(null);
-    setRunError(null);
-    setRunNotice(null);
-    setTraceRefreshing(false);
-    setTraceError(null);
-  }, []);
-
-  const clearStoredSelection = useCallback(() => {
-    try {
-      window.sessionStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // 忽略 sessionStorage 清理失败
-    }
-  }, []);
-
-  const loadTickets = useCallback(async (): Promise<Ticket[]> => {
-    setListLoading(true);
-    setListError(null);
-    try {
-      const list = await listTickets();
-      setTickets(list);
-      return list;
-    } catch (error) {
-      setListError(toErrorMessage(error));
-      return [];
-    } finally {
-      setListLoading(false);
-    }
-  }, []);
-
-  const loadTicketDetail = useCallback(async (id: string) => {
-    detailTokenRef.current += 1;
-    const token = detailTokenRef.current;
-    setTicketLoading(true);
-    setTicketError(null);
-    try {
-      const data = await getTicket(id);
-      if (detailTokenRef.current !== token) {
-        return;
-      }
-      setTicket(data);
-    } catch (error) {
-      if (detailTokenRef.current !== token) {
-        return;
-      }
-      setTicket(null);
-      setTicketError(toErrorMessage(error));
-    } finally {
-      if (detailTokenRef.current === token) {
-        setTicketLoading(false);
-      }
-    }
-  }, []);
-
-  const selectTicket = useCallback(
-    (id: string) => {
-      closeStream();
-      selectedIdRef.current = id;
-      setSelectedId(id);
-      setRunning(false);
-      setTicket(null);
-      setRunId(null);
-      setLiveEvents([]);
-      setResult(null);
-      setTrace(null);
-      setRunError(null);
-      setRunNotice(null);
-      setTraceError(null);
-      void loadTicketDetail(id);
-    },
-    [closeStream, loadTicketDetail],
-  );
-
-  const startRun = useCallback(() => {
-    const ticketId = selectedId;
-    if (!ticketId) {
-      return;
-    }
-    if (streamCloseRef.current) {
-      // 不允许并发多个流
-      return;
-    }
-    setRunning(true);
-    setRunError(null);
-    setRunNotice(null);
-    setResult(null);
-    setTrace(null);
-    setTraceError(null);
-    setRunId(null);
-    setLiveEvents([]);
-
-    const close = subscribeTicketRun(ticketId, {
-      onRunStarted: (payload) => {
-        setRunId(payload.runId);
-      },
-      onTrace: (notification) => {
-        setLiveEvents((previous) =>
-          previous.some((event) => event.seq === notification.event.seq)
-            ? previous
-            : [...previous, notification.event],
-        );
-      },
-      onResult: (runResult) => {
-        closeStream();
-        setRunning(false);
-        setRunId(runResult.runId);
-        setResult(runResult);
-        setTrace(runResult.trace);
-        setLiveEvents([]);
-        void loadTickets();
-        if (selectedIdRef.current === runResult.ticketId) {
-          void loadTicketDetail(runResult.ticketId);
-        }
-      },
-      onRunError: (error) => {
-        closeStream();
-        setRunning(false);
-        setRunError(`运行失败（HTTP ${error.statusCode}）：${error.message}`);
-        void loadTickets();
-        if (selectedIdRef.current === ticketId) {
-          void loadTicketDetail(ticketId);
-        }
-      },
-      onStreamError: (message) => {
-        closeStream();
-        setRunning(false);
-        setRunError(message);
-      },
-    });
-
-    streamCloseRef.current = close;
-  }, [closeStream, loadTicketDetail, loadTickets, selectedId]);
-
-  const stopRun = useCallback(() => {
-    closeStream();
-    setRunning(false);
-    setRunNotice('已停止监听（后端运行可能仍在继续，可稍后刷新 Trace）');
-  }, [closeStream]);
-
-  const handleResumed = useCallback(
-    (runResult: AgentRunResult) => {
-      setResult(runResult);
-      setTrace(runResult.trace);
-      setRunId(runResult.runId);
-      setLiveEvents([]);
-      setRunError(null);
-      setRunNotice(null);
-      void loadTickets();
-      if (selectedIdRef.current === runResult.ticketId) {
-        void loadTicketDetail(runResult.ticketId);
-      }
-    },
-    [loadTicketDetail, loadTickets],
-  );
-
-  const refreshTrace = useCallback(async () => {
-    if (!runId) {
-      return;
-    }
-    setTraceRefreshing(true);
-    setTraceError(null);
-    try {
-      const next = await getRun(runId);
-      setTrace(next);
-      setResult((previous) =>
-        previous ? { ...previous, trace: next } : previous,
-      );
-    } catch (error) {
-      setTraceError(toErrorMessage(error));
-    } finally {
-      setTraceRefreshing(false);
-    }
-  }, [runId]);
+  const [pendingApprovalsCount, setPendingApprovalsCount] = useState<number | null>(null);
 
   const checkHealth = useCallback(async () => {
     try {
@@ -337,53 +57,53 @@ export function App() {
     }
   }, []);
 
-  // 启动先查询 /auth/me：认证关闭直接进入本地模式；认证开启校验已有 token
-  useEffect(() => {
-    let cancelled = false;
+  const checkAuth = useCallback(async () => {
+    setAuthStatus('checking');
     const hadToken = Boolean(readCoreToken());
-    void (async () => {
-      try {
-        const me = await fetchAuthMe();
-        if (cancelled) {
-          return;
-        }
-        setAuthEnabled(me.authEnabled);
-        setPrincipal(me.principal);
-        setLoginNotice(null);
-        setAuthStatus('ready');
-      } catch (error) {
-        if (cancelled) {
-          return;
-        }
-        clearCoreToken();
-        setPrincipal(null);
-        setAuthEnabled(false);
-        if (error instanceof ApiError && error.status === 401) {
-          setLoginNotice(hadToken ? '登录已失效，请重新输入 Token' : null);
-        } else {
-          setLoginNotice(`认证状态检查失败：${toErrorMessage(error)}`);
-        }
-        setAuthStatus('login');
+    try {
+      const me = await fetchAuthMe();
+      setAuthEnabled(me.authEnabled);
+      setPrincipal(me.principal);
+      setLoginNotice(null);
+      setAuthStatus('ready');
+    } catch (error) {
+      clearCoreToken();
+      clearStoredSelection();
+      setPrincipal(null);
+      setAuthEnabled(false);
+      if (error instanceof ApiError && error.status === 401) {
+        setLoginNotice(hadToken ? '登录已失效，请重新输入 Token' : null);
+      } else {
+        setLoginNotice(`认证状态检查失败：${toErrorMessage(error)}`);
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
+      setAuthStatus('login');
+    }
   }, []);
 
-  // 业务请求 / SSE 收到 401：清理 token 与业务状态并回到登录界面
+  // 启动先查询 /auth/me：认证关闭直接进入本地模式；认证开启校验已有 token
+  useEffect(() => {
+    void checkAuth();
+  }, [checkAuth]);
+
+  // 未带 hash 时默认落地 #/overview
+  useEffect(() => {
+    if (!window.location.hash || window.location.hash === '#/' || window.location.hash === '#') {
+      replaceRoute(normalizeHashTarget('/overview'));
+    }
+  }, []);
+
+  // 核心请求 401：清空 token 与选择状态、回到登录页并提示（页面卸载会自动关闭 SSE 与 Supervisor 流）
   useEffect(() => {
     if (authStatus !== 'ready') {
       return;
     }
-    const handleUnauthorized = (): void => {
-      closeStream();
+    const handleUnauthorized = () => {
       clearCoreToken();
       clearStoredSelection();
-      resetBusinessState();
       setPrincipal(null);
       setAuthEnabled(false);
-      setShowTenantManager(false);
+      setPendingApprovalsCount(null);
+      setHealth('checking');
       setLoginNotice('登录已失效，请重新输入 Token');
       setAuthStatus('login');
     };
@@ -391,114 +111,90 @@ export function App() {
     return () => {
       window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
     };
-  }, [
-    authStatus,
-    clearStoredSelection,
-    closeStream,
-    resetBusinessState,
-  ]);
+  }, [authStatus]);
 
-  const handleLoginSuccess = useCallback(
-    (me: AuthMeResponse) => {
-      setAuthEnabled(me.authEnabled);
-      setPrincipal(me.principal);
-      setShowTenantManager(false);
-      setLoginNotice(null);
-      resetBusinessState();
-      setAuthStatus('ready');
-    },
-    [resetBusinessState],
-  );
+  const handleLoginSuccess = useCallback((me: AuthMeResponse) => {
+    setAuthEnabled(me.authEnabled);
+    setPrincipal(me.principal);
+    setLoginNotice(null);
+    setHealth('checking');
+    setAuthStatus('ready');
+    if (!window.location.hash || window.location.hash === '#/') {
+      replaceRoute(normalizeHashTarget('/overview'));
+    }
+  }, []);
 
   const handleLogout = useCallback(() => {
     void logoutSession();
-    closeStream();
     clearCoreToken();
     clearStoredSelection();
-    resetBusinessState();
     setPrincipal(null);
-    setShowTenantManager(false);
     setAuthEnabled(false);
+    setPendingApprovalsCount(null);
+    setHealth('checking');
     setLoginNotice(null);
     setAuthStatus('login');
-  }, [clearStoredSelection, closeStream, resetBusinessState]);
+  }, []);
 
-  // 首次进入已认证工作台：健康检查 + 工单列表 + 恢复上次选择（未认证时不执行）
+  // 已登录状态下的健康检查与待审批数量角标轮询（30s 低频 + 事件即时刷新）
   useEffect(() => {
     if (authStatus !== 'ready') {
       return;
     }
-    void checkHealth();
-    void (async () => {
-      const list = await loadTickets();
-      const stored = readStoredSelection();
-      if (!stored || !list.some((item) => item.id === stored.ticketId)) {
-        return;
-      }
-      selectedIdRef.current = stored.ticketId;
-      setSelectedId(stored.ticketId);
-      void loadTicketDetail(stored.ticketId);
-      if (stored.runId) {
-        try {
-          const restored = await getRun(stored.runId);
-          setRunId(stored.runId);
-          setTrace(restored);
-        } catch {
-          // Trace 已被清理时忽略
+    let cancelled = false;
+
+    const refreshApprovalsBadge = async () => {
+      try {
+        const list = await listApprovals();
+        if (!cancelled) {
+          setPendingApprovalsCount(list.filter((item) => item.status === 'pending').length);
+        }
+      } catch {
+        // 角标失败不影响主流程（如后端尚未提供 GET /approvals），保持不显示角标
+        if (!cancelled) {
+          setPendingApprovalsCount(null);
         }
       }
-    })();
-  }, [authStatus, checkHealth, loadTicketDetail, loadTickets]);
+    };
 
-  // 组件卸载时关闭流
-  useEffect(
-    () => () => {
-      closeStream();
-    },
-    [closeStream],
-  );
+    void checkHealth();
+    void refreshApprovalsBadge();
 
-  // 记录当前选择，便于刷新后恢复
-  useEffect(() => {
-    try {
-      if (!selectedId) {
-        window.sessionStorage.removeItem(STORAGE_KEY);
-        return;
-      }
-      const payload: StoredSelection = {
-        ticketId: selectedId,
-        ...(runId ? { runId } : {}),
-      };
-      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // 忽略 sessionStorage 写入失败
-    }
-  }, [selectedId, runId]);
+    const interval = window.setInterval(() => {
+      void checkHealth();
+      void refreshApprovalsBadge();
+    }, 30_000);
 
-  const events = useMemo<TraceEvent[]>(
-    () => result?.trace.events ?? trace?.events ?? liveEvents,
-    [result, trace, liveEvents],
-  );
+    window.addEventListener(APPROVALS_CHANGED_EVENT, refreshApprovalsBadge);
 
-  const currentState = useMemo(() => lastEventState(events), [events]);
-
-  const pendingApprovalId = useMemo(() => {
-    if (result) {
-      return result.outcome === 'awaiting_approval'
-        ? result.pendingApprovalId
-        : undefined;
-    }
-    return trace ? findPendingApprovalId(trace.events) : undefined;
-  }, [result, trace]);
-
-  const pendingRunId = result?.runId ?? trace?.runId ?? runId;
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      window.removeEventListener(APPROVALS_CHANGED_EVENT, refreshApprovalsBadge);
+    };
+  }, [authStatus, checkHealth]);
 
   if (authStatus === 'checking') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-900">
-        <div className="rounded-xl border border-slate-200 bg-white px-6 py-5 text-center shadow-sm">
-          <p className="text-sm font-medium">正在检查认证状态…</p>
-          <p className="mt-1 text-xs text-slate-500">即将进入 TriageLoop 工作台</p>
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 text-gray-900">
+        <div
+          role="status"
+          aria-live="polite"
+          className="w-full max-w-sm bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center"
+        >
+          <div className="flex justify-center">
+            <BrandMark size={48} />
+          </div>
+          <h1 className="mt-4 text-lg font-semibold tracking-tight text-gray-900">TriageLoop 控制台</h1>
+          <p className="mt-3 flex items-center justify-center gap-2 text-sm text-slate-600">
+            <Spinner size={16} className="text-blue-600" />
+            正在检查认证状态…
+          </p>
+          <p className="mt-1.5 text-xs text-slate-400">正在请求 /auth/me，即将进入工单处置工作台</p>
+          <div className="mt-5 space-y-2" aria-hidden="true">
+            <div className="mx-auto h-2 w-3/4 animate-pulse rounded-md bg-slate-100" />
+            <div className="mx-auto h-2 w-1/2 animate-pulse rounded-md bg-slate-100" />
+          </div>
         </div>
       </div>
     );
@@ -506,159 +202,58 @@ export function App() {
 
   if (authStatus === 'login') {
     return (
-      <AuthScreen notice={loginNotice} onSuccess={handleLoginSuccess} />
+      <AuthScreen
+        notice={loginNotice}
+        onSuccess={handleLoginSuccess}
+        onRetryCheck={() => void checkAuth()}
+      />
     );
   }
 
+  const section = route.segments[0] ?? 'overview';
+  const knownRoute = KNOWN_SECTIONS.has(section);
+  const tenantKey = principal ? `${principal.tenantId}:${principal.userId}` : 'local';
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <div>
-            <h1 className="text-base font-semibold">TriageLoop 工作台</h1>
-            <p className="text-xs text-slate-500">
-              工单运行、证据引用、审批 Gate 与 RunTrace 查看
+    <AppShell
+      route={route}
+      authEnabled={authEnabled}
+      principal={principal}
+      health={health}
+      onCheckHealth={() => {
+        setHealth('checking');
+        void checkHealth();
+      }}
+      pendingApprovalsCount={pendingApprovalsCount}
+      onLogout={handleLogout}
+    >
+      <ErrorBoundary resetKey={route.path}>
+        {section === 'overview' ? <OverviewPage principal={principal} /> : null}
+        {section === 'workbench' ? (
+          <WorkbenchPage key={tenantKey} principal={principal} />
+        ) : null}
+        {section === 'approvals' ? <ApprovalsPage principal={principal} /> : null}
+        {section === 'runs' ? <RunsPage /> : null}
+        {section === 'knowledge' ? <KnowledgePage /> : null}
+        {section === 'evaluations' ? <EvaluationsPage /> : null}
+        {section === 'assistant' ? <AssistantPage /> : null}
+        {section === 'admin' ? <AdminPage principal={principal} /> : null}
+
+        {!knownRoute ? (
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center">
+            <p className="text-lg font-semibold text-gray-900">未找到对应页面</p>
+            <p className="mt-2 text-sm text-slate-500">
+              路径 <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">{route.path}</code> 不在控制台路由中。
             </p>
-          </div>
-          <div className="flex items-center gap-2 text-xs">
-            <span
-              className={`rounded-full px-2 py-0.5 font-medium ${healthBadgeClass(
-                health,
-              )}`}
-            >
-              {healthLabel(health)}
-            </span>
-            <button
-              type="button"
-              onClick={() => void checkHealth()}
-              className="rounded-md border border-slate-200 px-2 py-1 text-slate-600 transition hover:bg-slate-50"
-            >
-              检查连接
-            </button>
-            {principal?.role === 'admin' ? (
-              <button
-                type="button"
-                onClick={() => setShowTenantManager((value) => !value)}
-                className="rounded-md border border-slate-200 px-2 py-1 text-slate-600 transition hover:bg-slate-50"
-              >
-                {showTenantManager ? '关闭租户管理' : '租户管理'}
-              </button>
-            ) : null}
-            <AuthBadge
-              authEnabled={authEnabled}
-              principal={principal}
-              onLogout={handleLogout}
-            />
-          </div>
-        </div>
-      </header>
-
-      {showTenantManager ? (
-        <div className="mx-auto max-w-7xl px-4 pt-4">
-          <TenantManagementPanel
-            onClose={() => setShowTenantManager(false)}
-          />
-        </div>
-      ) : null}
-
-      <main className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 py-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className="space-y-4">
-          <TicketList
-            tickets={tickets}
-            selectedId={selectedId}
-            loading={listLoading}
-            error={listError}
-            onSelect={selectTicket}
-            onRefresh={() => void loadTickets()}
-          />
-          <TicketCreateForm
-            onCreated={(created) => {
-              void loadTickets();
-              selectTicket(created.id);
-            }}
-          />
-        </aside>
-
-        <section className="min-w-0 space-y-4">
-          <SupervisorChat />
-          <TicketPanel
-            ticket={ticket}
-            loading={ticketLoading}
-            error={ticketError}
-            running={running}
-            runId={runId}
-            liveEventCount={liveEvents.length}
-            currentState={currentState}
-            result={result}
-            runError={runError}
-            notice={runNotice}
-            onRun={startRun}
-            onStop={stopRun}
-            onRefresh={() => {
-              if (selectedId) {
-                void loadTicketDetail(selectedId);
-              }
-            }}
-          />
-
-          {pendingApprovalId && pendingRunId ? (
-            <ApprovalPanel
-              key={pendingApprovalId}
-              approvalId={pendingApprovalId}
-              runId={pendingRunId}
-              onResumed={handleResumed}
-            />
-          ) : null}
-
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div
-              className="mb-3 flex flex-wrap gap-1 border-b border-slate-100 pb-2"
-              role="tablist"
-            >
-              {TABS.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === item.key}
-                  onClick={() => setTab(item.key)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                    tab === item.key
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
+            <div className="mt-5">
+              <LinkButton href={routeHref('/overview')} variant="primary">
+                返回总览
+              </LinkButton>
             </div>
-
-            {tab === 'timeline' ? (
-              <ConversationTimeline
-                ticket={ticket}
-                events={events}
-                result={result}
-                running={running}
-              />
-            ) : null}
-
-            {tab === 'evidence' ? <EvidencePanel events={events} /> : null}
-
-            {tab === 'trace' ? (
-              <RunTraceViewer
-                trace={trace}
-                liveEvents={liveEvents}
-                result={result}
-                running={running}
-                onRefresh={() => void refreshTrace()}
-                refreshing={traceRefreshing}
-                refreshError={traceError}
-              />
-            ) : null}
           </div>
-        </section>
-      </main>
-    </div>
+        ) : null}
+      </ErrorBoundary>
+    </AppShell>
   );
 }
 

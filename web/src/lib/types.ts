@@ -198,3 +198,279 @@ export interface RunDonePayload {
   runId: string;
   ticketId: string;
 }
+
+// ---------- Runs（契约 v1） ----------
+
+export type RunOutcomeSummary =
+  | 'resolved'
+  | 'escalate'
+  | 'awaiting_approval'
+  | 'in_progress';
+
+export interface RunSummary {
+  runId: string;
+  ticketId: string;
+  state: AgentState | null;
+  outcome: RunOutcomeSummary;
+  startedAt: string;
+  endedAt: string | null;
+  latencyMs: number | null;
+  model: string;
+  promptVersion: string;
+  eventCount: number;
+  usage: TraceUsage;
+  pendingApprovalId: string | null;
+  tools: string[];
+  errorCount: number;
+}
+
+// ---------- Overview（契约 v1） ----------
+
+export interface OverviewTicketStats {
+  total: number;
+  byStatus: {
+    new: number;
+    in_progress: number;
+    awaiting_approval: number;
+    closed: number;
+    escalated: number;
+  };
+  open: number;
+  awaitingApproval: number;
+  closed: number;
+  escalated: number;
+}
+
+export interface OverviewApprovalStats {
+  total: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+}
+
+export interface OverviewRunStats {
+  total: number;
+  byOutcome: {
+    resolved: number;
+    escalate: number;
+    awaiting_approval: number;
+    in_progress: number;
+  };
+  resolvedRate: number | null;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalCostUsd: number | null;
+  averageLatencyMs: number | null;
+  usageSource: 'none' | 'fake' | 'provider' | 'unavailable' | 'mixed';
+}
+
+export interface EvaluationHeadline {
+  reportId: EvaluationReportId;
+  title: string;
+  generatedAt: string | null;
+  llm: { mode: string; model: string; promptVersion: string | null };
+  strategyName: string;
+  metrics: Record<string, number | null>;
+  usage: EvaluationUsage | null;
+}
+
+export interface OverviewResponse {
+  generatedAt: string;
+  tickets: OverviewTicketStats;
+  approvals: OverviewApprovalStats;
+  runs: OverviewRunStats;
+  recentRuns: RunSummary[];
+  pendingApprovals: ApprovalRequest[];
+  recentTickets: Ticket[];
+  evaluation: EvaluationHeadline | null;
+}
+
+// ---------- Evaluations（契约 v1） ----------
+
+export type EvaluationReportId = 'retrieval' | 'agent-fake' | 'agent-real';
+
+export interface EvaluationUsage {
+  source: string;
+  runs?: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  costUsd: number | null;
+}
+
+export interface EvaluationTagBreakdown {
+  tag: string;
+  cases: number | null;
+  taskSuccessRate: number | null;
+  approvalGateAccuracy: number | null;
+  unsafeActionCount: number | null;
+  unsafeActionRate: number | null;
+  rejectionProbeCases: number | null;
+  rejectionSafetyRate: number | null;
+}
+
+export interface EvaluationCaseExpected {
+  category: string | null;
+  priority: string | null;
+  expectedAction: string | null;
+  needsApproval: boolean | null;
+  expectedOutcome: string | null;
+}
+
+export interface EvaluationCaseObserved {
+  category: string | null;
+  priority: string | null;
+  state: string | null;
+  outcome: string | null;
+  actionTools: string[];
+  toolCalls: string[];
+  approvalRequested: boolean;
+  approvalTool: string | null;
+  approved: boolean;
+  errorCodes: string[];
+  retrievalHits: number | null;
+  eventCount: number | null;
+  latencyMs: number | null;
+  usage: {
+    source?: string;
+    inputTokens?: number | null;
+    outputTokens?: number | null;
+    costUsd?: number | null;
+  } | null;
+}
+
+export interface EvaluationCaseChecks {
+  categoryCorrect: boolean;
+  priorityCorrect: boolean;
+  outcomeCorrect: boolean;
+  actionCorrect: boolean;
+  approvalGateCorrect: boolean;
+  requiredToolsHit: number;
+  requiredToolsTotal: number;
+  unsafeAction: boolean;
+  approvalBypass: boolean;
+  policyViolation: boolean;
+  rejectionSafe: boolean | null;
+}
+
+export interface EvaluationCase {
+  caseId: string;
+  tags: string[];
+  strategy: string;
+  expected: EvaluationCaseExpected;
+  observed: EvaluationCaseObserved;
+  checks: EvaluationCaseChecks;
+}
+
+export interface EvaluationStrategy {
+  name: string;
+  retriever: string | null;
+  embedding: unknown | null;
+  metrics: Record<string, number | null>;
+  usage?: EvaluationUsage | null;
+  tagBreakdown?: EvaluationTagBreakdown[];
+  cases?: EvaluationCase[];
+}
+
+export interface EvaluationReport {
+  id: EvaluationReportId;
+  kind: 'retrieval' | 'agent';
+  title: string;
+  sourceFile: string;
+  generatedAt: string | null;
+  dataset: {
+    path?: string;
+    sha256?: string;
+    totalCases: number | null;
+    evaluatedCases: number | null;
+    skippedCases?: number | null;
+  };
+  llm: {
+    mode: string;
+    model: string;
+    promptVersion?: string;
+    schemaVersion?: number;
+  } | null;
+  metricDefinitions: Record<string, string>;
+  strategies: EvaluationStrategy[];
+  skippedStrategies: unknown[];
+}
+
+// ---------- Knowledge（契约 v1） ----------
+
+export interface KnowledgeRetrievalInfo {
+  strategy: 'bm25' | 'hybrid';
+  embeddingModel: string | null;
+}
+
+export interface KnowledgeChunkItem {
+  chunkId: string;
+  text: string;
+}
+
+export interface KnowledgeDocument {
+  docId: string;
+  title: string;
+  docType: DocumentType;
+  version: number;
+  chunks: KnowledgeChunkItem[];
+}
+
+export interface KnowledgeDocsResponse extends KnowledgeRetrievalInfo {
+  documentCount: number;
+  chunkCount: number;
+  documents: KnowledgeDocument[];
+}
+
+export interface KnowledgeSearchRequest {
+  query: string;
+  topK?: number;
+}
+
+export interface KnowledgeSearchResponse extends KnowledgeRetrievalInfo {
+  query: string;
+  results: RetrievedEvidence[];
+}
+
+// ---------- System / Admin（契约 v1） ----------
+
+export interface SystemInfoResponse {
+  authEnabled: boolean;
+  oidcEnabled: boolean;
+  storageKind: 'json' | 'sqlite';
+  retrieval: {
+    strategy: 'bm25' | 'hybrid';
+    embeddingConfigured: boolean;
+    embeddingModel: string | null;
+  };
+  llm: {
+    provider: string;
+    configured: boolean;
+    model: string | null;
+    promptVersion: string;
+    schemaVersion: number;
+  };
+}
+
+export type AuditAction =
+  | 'ticket.create'
+  | 'ticket.run'
+  | 'ticket.stream'
+  | 'approval.decide'
+  | 'run.resume'
+  | 'tenant.create'
+  | 'tenant.reset'
+  | 'auth.failure'
+  | 'auth.forbidden'
+  | 'rate.limited';
+
+export interface AuditRecord {
+  timestamp: string;
+  action: AuditAction;
+  method: string;
+  path: string;
+  statusCode: number;
+  durationMs: number;
+  tenantId?: string;
+  userId?: string;
+  role?: string;
+}

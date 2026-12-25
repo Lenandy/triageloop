@@ -38,6 +38,22 @@ export class ApprovalsController {
     );
   }
 
+  @Get()
+  async listApprovals(@Req() req: Request) {
+    const runtime = await this.runtimeFor(req);
+    return executeRuntimeCall(async () => {
+      const approvals = await runtime.listApprovals();
+      return [...approvals].sort((left, right) => {
+        const byRequested = right.requestedAt.localeCompare(
+          left.requestedAt,
+        );
+        return byRequested !== 0
+          ? byRequested
+          : right.id.localeCompare(left.id);
+      });
+    });
+  }
+
   @Get(':id')
   async getApproval(@Param('id') id: string, @Req() req: Request) {
     const runtime = await this.runtimeFor(req);

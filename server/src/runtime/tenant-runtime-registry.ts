@@ -113,8 +113,16 @@ export class TenantRuntimeRegistry implements TicketRuntimeOperations {
     return (await this.defaultService()).runTicket(ticketId);
   }
 
+  async listRuns(): Promise<RunTrace[]> {
+    return (await this.defaultService()).listRuns();
+  }
+
   async getRun(runId: string): Promise<RunTrace> {
     return (await this.defaultService()).getRun(runId);
+  }
+
+  async listApprovals(): Promise<ApprovalRequest[]> {
+    return (await this.defaultService()).listApprovals();
   }
 
   async getApproval(approvalId: string): Promise<ApprovalRequest> {

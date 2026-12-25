@@ -35,6 +35,13 @@ export const ResetTenantBodySchema = z.object({
 
 export type ResetTenantBody = z.infer<typeof ResetTenantBodySchema>;
 
+export const KnowledgeSearchBodySchema = z.object({
+  query: z.string().trim().min(1).max(500),
+  topK: z.number().int().min(1).max(10).optional(),
+});
+
+export type KnowledgeSearchBody = z.infer<typeof KnowledgeSearchBodySchema>;
+
 export function parseBodyWithSchema<T>(
   schema: z.ZodType<T>,
   raw: unknown,

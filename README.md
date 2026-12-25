@@ -85,6 +85,12 @@ S7 `add-agent-evaluation` 已完成（确定性 FakeLlm 契约/护栏评测；�
 
 以上为少量真实模型冒烟验证。另已于 2026-12-23 完成真实模型全量评测（见下方“真实模型评测记录”）；`eval:agent` 的 100% 指标仍属确定性 FakeLlm oracle，不代表真实模型质量。
 
+多页面控制台与只读观测 API 已完成（2026-12-24，前端由 Kimi K3.2 Flash 实现、主 agent 规划/审阅/后端对接，详见 `docs/frontend-pages-plan.md` 与 ADR 0021）：
+
+- **前端（`web/`，零新增依赖，Corporate Clean 风格）**：轻量 hash 路由 + 8 个页面——总览（KPI/状态分布/待审批/最近运行/评测摘要）、工单工作台（重构现有 SSE/证据/审批/RunTrace 流程并保留全部安全语义）、审批中心（列表/筛选/`args` vs `originalArgs` 字段 diff/批准/拒绝/改参批准并依次 `decide`→`resume`，对 409 与 resume 失败给出明确提示）、运行历史（摘要列表 + Trace 详情）、知识库（文档分块浏览 + BM25/Hybrid 检索试玩与引用定位）、评测与质量（真实模型 / 离线 FakeLlm / 检索报告对比、逐用例筛选与 checks、tag 分组、无报告不造假）、AI 助手（Supervisor 独立页，保留流式对话/工具审批/离线提示）、平台管理（租户管理 + 系统配置摘要 + 审计日志，区块级 403 提示）；登录/启动页统一重构，响应式与键盘可访问性、移动端抽屉焦点陷阱、`prefers-reduced-motion`；Vite proxy 补齐 `/tenants` 与全部新接口路径。
+- **后端只读观测 API**：`GET /approvals`（审批列表，倒序）、`GET /runs`（Trace 摘要列表，含 outcome/pendingApprovalId/tools/errorCount/usage）、`GET /overview`（租户级工单/审批/运行聚合 + 评测 headline）、`GET /evaluations`（归一化三份评测报告，缺失/损坏文件跳过）、`GET /knowledge/docs` 与 `POST /knowledge/search`（全局只读知识库与已配置检索器试玩）、`GET /system/info`（`admin` 角色，脱敏配置摘要）、`GET /admin/audit-logs`（平台管理员，读取最近 N 条有效审计，limit 1–500）。
+- **边界**：`/overview`、`/runs`、`/approvals` 按租户隔离；`/evaluations` 与 `/knowledge/*` 为全局只读数据；`/knowledge/search` 对 `viewer` 因非 GET 返回 403；`/admin/audit-logs` 与 `/tenants*` 同平台管理员规则。未修改核心 FSM/工具/审批语义。
+
 尚未实现（后续 OpenSpec change / 可选增强）：自研核心 `server/` 的 LLM token 级 SSE（当前核心 SSE 仍推 RunTrace 事件；外部 `agents/` Supervisor 已提供 token 级 HTTP SSE 与 Web 聊天面板）、MCP 写操作与 Docker 化未纳入（MCP 保持只读；LLM 传输重试、OpenAI Agents SDK Supervisor、SQLite 运行期存储与并发锁、认证与基础多租户、真实模型评测模式已完成）。
 
 ## 默认场景：内部 IT 服务台（MVP）
@@ -157,8 +163,8 @@ MVP 只处理 3 类工单，数据全部来自本地模拟沙箱：
 
 ```text
 triageloop/
-├─ server/                 # NestJS：REST/SSE + 自研 Agent 核心 + tools + rag + infra 适配器
-├─ web/                    # 最小 React 工作台（React + Vite + TypeScript + Tailwind）
+├─ server/                 # NestJS：REST/SSE + 只读观测 API + 自研 Agent 核心 + tools + rag + infra 适配器
+├─ web/                    # React 多页面控制台（React + Vite + TypeScript + Tailwind，Corporate Clean）
 ├─ agents/                 # 外部 OpenAI Agents SDK Supervisor（TypeScript，DeepSeek 兼容）
 ├─ data/sandbox/           # 沙箱 seed：runbook、政策、工单、用户/设备/服务
 ├─ evals/                  # 黄金工单 + 评测脚本 + reports
@@ -248,14 +254,27 @@ curl -N http://localhost:3000/tickets/T-2002/stream
 curl -N http://localhost:3000/runs/<runId>/stream
 ```
 
-前端工作台（另开终端，先启动 API；Vite dev proxy 将 `/tickets`、`/approvals`、`/runs`、`/health` 转发到 `http://localhost:3000`）：
+前端控制台（另开终端，先启动 API；Vite dev proxy 将 `/tickets`、`/approvals`、`/runs`、`/health`、`/auth`、`/tenants`、`/overview`、`/evaluations`、`/knowledge`、`/system`、`/admin` 转发到 `http://localhost:3000`，`/api/agents` 转发到 `http://localhost:3100`）：
 
 ```bash
 pnpm --dir web dev
-# 打开 http://localhost:5173
+# 打开 http://localhost:5173（默认落地 #/overview）
 ```
 
-工作台包含：左侧工单列表与新建表单；右侧工单详情/对话/时间线、证据引用面板、审批 Gate 面板（批准 / 拒绝 / 原因 / 可编辑参数 JSON 后批准）与 RunTrace 查看器。真实模型与真实浏览器端到端冒烟已用 DeepSeek `deepseek-chat` 验证（见上方“真实模型冒烟记录”）；未配置 `.env` 时 API 仍可启动，但运行接口返回 503 配置提示。
+页面：总览 `#/overview`、工单工作台 `#/workbench`、审批中心 `#/approvals`、运行历史 `#/runs`、知识库 `#/knowledge`、评测与质量 `#/evaluations`、AI 助手 `#/assistant`、平台管理 `#/admin`（仅 `admin` 角色导航可见，审计与租户管理需平台管理员）。工作台保留工单列表/新建/SSE 运行/时间线/证据引用/审批 Gate/RunTrace，审批中心支持字段级参数 diff 与 `decide`→`resume`；评测页数据来自 `evals/reports/*.json`（需先执行 `eval:agent` / `eval:agent:real` / `eval:retrieval`，缺失时显示空状态与命令提示）。旧浏览器端到端冒烟用 DeepSeek `deepseek-chat` 验证（见上方“真实模型冒烟记录”）；未配置 `.env` 时 API 仍可启动，但运行接口返回 503 配置提示。
+
+新增只读接口示例：
+
+```bash
+curl http://localhost:3000/overview
+curl http://localhost:3000/runs
+curl http://localhost:3000/approvals
+curl http://localhost:3000/evaluations
+curl http://localhost:3000/knowledge/docs
+curl -X POST http://localhost:3000/knowledge/search -H "Content-Type: application/json" -d '{"query":"账号被锁 解锁","topK":3}'
+curl http://localhost:3000/system/info              # 需 admin 角色
+curl "http://localhost:3000/admin/audit-logs?limit=50"  # 需平台管理员
+```
 
 沙箱数据说明见 [`data/sandbox/README.md`](data/sandbox/README.md)，黄金集字段与校验说明见 [`evals/golden/README.md`](evals/golden/README.md)。`GET /health` 返回服务存活文本；业务 REST 与 SSE 接口已全部接入。
 
@@ -322,7 +341,7 @@ curl -H "X-API-Key: <acme-viewer-token>" http://localhost:3000/tickets
   - **CORS 与安全响应头**：`TRIAGELOOP_CORS_ORIGINS` 逗号分隔精确 `http(s)` 来源，默认 `http://localhost:5173,http://127.0.0.1:5173`，拒绝 `*`，不启用 `Access-Control-Allow-Credentials`；白名单预检返回 204。所有响应（含错误/SSE）设置 `X-Content-Type-Options`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`、CSP、`Permissions-Policy`、`Cross-Origin-Resource-Policy: same-site` 并移除 `X-Powered-By`。
   - **关键操作审计**：工单创建/运行/流式订阅、审批决定、运行恢复及 401/403/429 以 JSONL 追加到 `TRIAGELOOP_AUDIT_LOG_PATH`（留空默认 `<runtimeDir>/audit/audit.jsonl`），记录时间/动作/方法/路径/状态码/耗时与可得的主体信息，不记录 token、认证头、请求体或 query；写入失败不影响业务响应。单实例本地文件，需自行做日志轮转。
 - **租户隔离**：默认租户使用 base `runtimeDir`；其他合法 `tenantId`（`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`）使用 `<runtimeDir>/tenants/<tenantId>` 独立目录（JSON 文件或 SQLite DB 全部隔离），首次访问自动 seed 初始化；跨租户访问工单/审批/运行均为 404。
-- **租户管理 UI/API**（可选平台管理员）：`TRIAGELOOP_PLATFORM_ADMINS` 逗号分隔 `tenantId:userId`（角色须为 `admin`）；认证关闭的本地默认模式 `default/local` 自动允许，认证启用且列表为空时无人可管理。平台管理员可用 `GET /tenants`（摘要：tenantId/isDefault/isCurrent/initialized/storageKind/ticketCount）、`POST /tenants`（`{tenantId}` 幂等初始化 seed）、`POST /tenants/:tenantId/reset`（`{includeRuns}` 单租户重置并刷新缓存）；非平台管理员 403、未认证 401、非法 tenantId 400；创建/重置写入审计（`tenant.create`/`tenant.reset`）。Web 顶部在 `admin` 身份下显示“租户管理”面板，可查看/初始化/重置租户；面板仅显示摘要与工单数，不读取其他租户工单内容。详见 `docs/adr/0020-tenant-management-ui.md`。
+- **租户管理 UI/API**（可选平台管理员）：`TRIAGELOOP_PLATFORM_ADMINS` 逗号分隔 `tenantId:userId`（角色须为 `admin`）；认证关闭的本地默认模式 `default/local` 自动允许，认证启用且列表为空时无人可管理。平台管理员可用 `GET /tenants`（摘要：tenantId/isDefault/isCurrent/initialized/storageKind/ticketCount）、`POST /tenants`（`{tenantId}` 幂等初始化 seed）、`POST /tenants/:tenantId/reset`（`{includeRuns}` 单租户重置并刷新缓存）；非平台管理员 403、未认证 401、非法 tenantId 400；创建/重置写入审计（`tenant.create`/`tenant.reset`）。Web 在 `admin` 身份下显示“平台管理”导航页，内含租户管理、系统配置摘要与审计日志区块；租户面板仅显示摘要与工单数，不读取其他租户工单内容。审计日志 `GET /admin/audit-logs` 仅平台管理员可读，支持 `limit`（1–500，默认 100）。详见 `docs/adr/0020-tenant-management-ui.md`、`docs/adr/0021-multi-page-console.md`。
 - **重置**：`resetRuntimeData` 同时重置 base 与已有 `tenants/*` 目录（默认保留 runs，`--all` 清空）；单租户重置仅影响目标租户目录。
 - **可选 OIDC 登录（Authorization Code + PKCE）**：同时配置 `TRIAGELOOP_OIDC_ISSUER` 与 `TRIAGELOOP_OIDC_CLIENT_ID` 后启用（可选 `TRIAGELOOP_OIDC_CLIENT_SECRET`、`TRIAGELOOP_OIDC_REDIRECT_URI`、`TRIAGELOOP_OIDC_POST_LOGIN_REDIRECT`、`TRIAGELOOP_OIDC_SCOPES`、`TRIAGELOOP_OIDC_TENANT_CLAIM`、`TRIAGELOOP_OIDC_DEFAULT_TENANT`、`TRIAGELOOP_OIDC_ROLE_CLAIM`、`TRIAGELOOP_OIDC_SESSION_TTL_MS`、`TRIAGELOOP_OIDC_COOKIE_NAME`、`TRIAGELOOP_OIDC_COOKIE_SECURE`）。
   - 流程：`GET /auth/oidc/status` 查询是否启用；`GET /auth/oidc/login` 生成一次性 state/nonce + PKCE S256 + state Cookie 并 302 到提供方；`GET /auth/oidc/callback` 校验 state Cookie/一次性 state、兑换授权码、经 discovery + JWKS 验证 RS256 ID Token（iss/aud/exp/nbf/nonce/sub），映射为 `{tenantId,userId,role}` 后设置 HttpOnly/SameSite=Lax 会话 Cookie 并 302 到登录后地址；`POST /auth/logout` 幂等撤销会话并清 Cookie。
@@ -331,7 +350,7 @@ curl -H "X-API-Key: <acme-viewer-token>" http://localhost:3000/tickets
   - 详见 `docs/adr/0019-oidc-login.md`。
 - **Agents SDK Supervisor**：启用认证后可在 `.env` 设置 `TRIAGELOOP_API_TOKEN=<token>`，`agents/` 的 REST 工具会带 `Authorization: Bearer`。
 - **限制**：OIDC 可选但不含 refresh token/多 provider/多实例会话；租户管理仅平台管理员摘要/初始化/重置（不读跨租户工单内容、无配额/计费、无自动 Token 签发撤销）；限流/审计为单实例本地语义；MCP stdio 仍为本地只读进程，不走 HTTP 认证。详见 `docs/adr/0012-auth-multi-tenant.md`、`docs/adr/0018-auth-security-hardening.md`、`docs/adr/0019-oidc-login.md` 与 `docs/adr/0020-tenant-management-ui.md`。
-- **Web Token 登录界面**：工作台启动先调用 `GET /auth/me`；认证关闭时直接进入本地模式（右上角“本地模式”徽章）；启用认证时未登录显示 Token 登录界面，输入 Core API Token 校验成功保存到 `sessionStorage` 后进入，右上角显示 `tenantId / userId / role` 与“退出”。所有核心 REST 与核心工单 SSE（已从 EventSource 改为 fetch 流）都自动带 `Authorization: Bearer`；任意 401 会清空登录态并提示重新输入 Token。Supervisor 面板另有独立的可选 `AGENTS_HTTP_TOKEN` 输入（同样存 `sessionStorage`，用于 `/api/agents` SSE/审批），与 Core Token 分开。详见 `docs/adr/0016-auth-ui.md`。
+- **Web Token 登录界面**：控制台启动先调用 `GET /auth/me`；认证关闭时直接进入本地模式（顶栏/侧栏“本地模式”身份摘要）；启用认证时未登录显示 Token 登录界面，输入 Core API Token 校验成功保存到 `sessionStorage` 后进入，显示 `tenantId / userId / role` 与“退出”。所有核心 REST 与核心工单 SSE（fetch 流）都自动带 `Authorization: Bearer`；任意 401 会清空登录态并提示重新输入 Token。AI 助手页另有独立的可选 `AGENTS_HTTP_TOKEN` 输入（同样存 `sessionStorage`，用于 `/api/agents` SSE/审批），与 Core Token 分开。详见 `docs/adr/0016-auth-ui.md`、`docs/adr/0021-multi-page-console.md`。
 
 ## SQLite 运行期存储与并发锁（可选）
 
@@ -371,6 +390,7 @@ MCP 客户端配置示例（路径替换为本机仓库路径）：
 ## 规划入口
 
 - 已归档 change：`openspec/changes/archive/2026-12-22-bootstrap-ticket-agent/`、`openspec/changes/archive/2026-12-22-add-rag-retrieval/`、`openspec/changes/archive/2026-12-22-add-structured-output-reliability/`、`openspec/changes/archive/2026-12-22-add-llm-runtime-and-api/`、`openspec/changes/archive/2026-12-22-add-durable-approvals/`、`openspec/changes/archive/2026-12-22-add-web-workbench/`、`openspec/changes/archive/2026-12-22-add-agent-evaluation/`、`openspec/changes/archive/2026-12-23-add-readonly-mcp/`
+- 本轮规划与设计：[`docs/frontend-pages-plan.md`](docs/frontend-pages-plan.md)、[`docs/adr/0021-multi-page-console.md`](docs/adr/0021-multi-page-console.md)
 - 主规格：`openspec/specs/`
 - 变更流程：`propose → 用户审阅 → apply → 验证 → archive`
 - 设计原则：模块化单体 + 端口适配器；NestJS 做组合根；核心逻辑保持纯 TypeScript。

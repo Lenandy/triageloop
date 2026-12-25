@@ -1,15 +1,21 @@
 import { Module } from '@nestjs/common';
 import { join } from 'node:path';
 import {
+  AdminController,
   ApprovalsController,
   AuthController,
+  EvaluationsController,
+  KnowledgeController,
   OidcController,
+  OverviewController,
   RunsController,
+  SystemController,
   TenantsController,
   TicketsController,
 } from './api';
 import { AppController } from './app.controller';
 import {
+  createDefaultRetriever,
   createTenantAwareTicketRuntimeService,
 } from './app-runtime';
 import { AppService } from './app.service';
@@ -27,10 +33,22 @@ import {
   type OidcConfig,
 } from './auth';
 import {
+  findProjectRoot,
+  getDefaultDocsDir,
   getDefaultRuntimeDir,
   getDefaultSeedDir,
+  loadSandboxDocs,
   resolveRuntimeStoreKind,
 } from './infra';
+import {
+  EVALUATION_REPORT_SERVICE,
+  EvaluationReportService,
+  KNOWLEDGE_SERVICE,
+  KnowledgeService,
+  SYSTEM_INFO_SERVICE,
+  SystemInfoService,
+  extractModelFileName,
+} from './insights';
 import { TICKET_RUNTIME_SERVICE } from './runtime';
 import {
   TENANT_ADMIN_CONFIG,
@@ -58,6 +76,11 @@ import {
     ApprovalsController,
     RunsController,
     TenantsController,
+    OverviewController,
+    EvaluationsController,
+    KnowledgeController,
+    SystemController,
+    AdminController,
   ],
   providers: [
     AppService,
@@ -131,6 +154,42 @@ import {
           authConfig,
           runtimeDir: getDefaultRuntimeDir(),
           seedDir: getDefaultSeedDir(),
+          storageKind: resolveRuntimeStoreKind(process.env),
+        }),
+    },
+    {
+      provide: EVALUATION_REPORT_SERVICE,
+      useFactory: () =>
+        new EvaluationReportService({
+          reportsDir: join(findProjectRoot(), 'evals', 'reports'),
+        }),
+    },
+    {
+      provide: KNOWLEDGE_SERVICE,
+      useFactory: async () => {
+        const chunks = await loadSandboxDocs(getDefaultDocsDir());
+        const embeddingModel = extractModelFileName(
+          process.env.EMBEDDING_MODEL_PATH,
+        );
+        return new KnowledgeService({
+          chunks,
+          retriever: createDefaultRetriever(chunks, process.env),
+          strategy: embeddingModel ? 'hybrid' : 'bm25',
+          embeddingModel,
+        });
+      },
+    },
+    {
+      provide: SYSTEM_INFO_SERVICE,
+      inject: [AUTH_CONFIG, OIDC_SERVICE],
+      useFactory: (
+        authConfig: Awaited<ReturnType<typeof createAuthConfig>>,
+        oidc: OidcService,
+      ) =>
+        new SystemInfoService({
+          env: process.env,
+          authEnabled: Boolean(authConfig?.enabled || oidc?.enabled),
+          oidcEnabled: Boolean(oidc?.enabled),
           storageKind: resolveRuntimeStoreKind(process.env),
         }),
     },

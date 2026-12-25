@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import {
+  AgentsOfflineError,
   decideSupervisorApproval,
   streamSupervisorChat,
 } from '../lib/agentsSse';
@@ -8,6 +9,9 @@ import {
   readAgentsToken,
   saveAgentsToken,
 } from '../lib/auth';
+import { Icon } from './Icons';
+import { Alert, Badge, Button, Card, CopyButton, INPUT_CLASS, TEXTAREA_CLASS } from './ui';
+import type { BadgeTone } from './ui';
 
 interface ChatMessage {
   id: string;
@@ -32,58 +36,76 @@ interface ApprovalCard {
   error?: string;
 }
 
+interface SupervisorChatProps {
+  initialPrompt?: string;
+  onServiceReachable?: () => void;
+  onServiceUnreachable?: () => void;
+}
+
+const EXAMPLE_PROMPTS = [
+  '帮我查一下工号 U1008 的账号状态，只查询不要执行任何动作',
+  '帮我新建一张工单：VPN 连不上，设备 D-1008，工号 U1008',
+  '帮我查一下 VPN 服务当前状态，只读查询即可',
+];
+
 function messageContent(message: ChatMessage): string {
   if (message.content.length > 0) {
     return message.content;
   }
   if (message.status === 'streaming') {
-    return '…';
+    return '正在思考并生成回复';
   }
   return '（无文本输出）';
 }
 
-function approvalStatusLabel(status: ApprovalCardStatus): string {
+function approvalStatusMeta(status: ApprovalCardStatus): { label: string; tone: BadgeTone } {
   switch (status) {
     case 'pending':
-      return '待决定';
+      return { label: '待决定', tone: 'warning' };
     case 'submitting':
-      return '提交中…';
+      return { label: '提交中…', tone: 'neutral' };
     case 'approved':
-      return '已批准';
+      return { label: '已批准', tone: 'success' };
     case 'rejected':
-      return '已拒绝';
+      return { label: '已拒绝', tone: 'danger' };
     default:
-      return '提交失败';
+      return { label: '提交失败', tone: 'danger' };
   }
 }
 
-function approvalBadgeClass(status: ApprovalCardStatus): string {
-  switch (status) {
-    case 'approved':
-      return 'bg-emerald-100 text-emerald-700';
-    case 'rejected':
-      return 'bg-rose-100 text-rose-700';
-    case 'error':
-      return 'bg-rose-100 text-rose-700';
-    case 'submitting':
-      return 'bg-slate-100 text-slate-600';
-    default:
-      return 'bg-amber-100 text-amber-700';
+function prettyArguments(raw: string): string {
+  if (!raw) {
+    return '';
+  }
+  try {
+    return JSON.stringify(JSON.parse(raw), null, 2);
+  } catch {
+    return raw;
   }
 }
 
-export function SupervisorChat() {
+export function SupervisorChat({
+  initialPrompt,
+  onServiceReachable,
+  onServiceUnreachable,
+}: SupervisorChatProps) {
+  const uid = useId();
+  const tokenInputId = `${uid}-agents-token`;
+  const messageInputId = `${uid}-chat-input`;
+
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [approvals, setApprovals] = useState<ApprovalCard[]>([]);
   const [sessionId, setSessionId] = useState<string | undefined>(undefined);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(() => initialPrompt ?? '');
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [agentsToken, setAgentsToken] = useState<string>(() =>
-    readAgentsToken(),
-  );
+  const [agentsToken, setAgentsToken] = useState<string>(() => readAgentsToken());
   const abortRef = useRef<AbortController | null>(null);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const reachRef = useRef(onServiceReachable);
+  const unreachRef = useRef(onServiceUnreachable);
+  reachRef.current = onServiceReachable;
+  unreachRef.current = onServiceUnreachable;
 
   const appendAssistantText = useCallback((id: string, delta: string) => {
     setMessages((previous) =>
@@ -168,6 +190,7 @@ export function SupervisorChat() {
         },
         {
           onSession: (payload) => {
+            reachRef.current?.();
             setSessionId(payload.sessionId);
           },
           onAgent: (payload) => {
@@ -240,6 +263,9 @@ export function SupervisorChat() {
       );
     } catch (caught: unknown) {
       if (!controller.signal.aborted) {
+        if (caught instanceof AgentsOfflineError) {
+          unreachRef.current?.();
+        }
         const message =
           caught instanceof Error ? caught.message : '流式请求失败';
         setError(message);
@@ -323,6 +349,16 @@ export function SupervisorChat() {
     [],
   );
 
+  const prevPromptRef = useRef(initialPrompt);
+  useEffect(() => {
+    if (prevPromptRef.current !== initialPrompt && initialPrompt !== undefined) {
+      prevPromptRef.current = initialPrompt;
+      if (!streaming) {
+        setInput(initialPrompt);
+      }
+    }
+  }, [initialPrompt, streaming]);
+
   useEffect(
     () => () => {
       abortRef.current?.abort();
@@ -331,186 +367,236 @@ export function SupervisorChat() {
   );
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: 'end' });
+    const container = listRef.current;
+    if (!container || (messages.length === 0 && approvals.length === 0)) {
+      return;
+    }
+    container.scrollTop = container.scrollHeight;
   }, [messages, approvals]);
 
+  const handleComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      void sendMessage();
+    }
+  };
+
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900">
-            Supervisor（OpenAI Agents SDK 流式）
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
-            通过 agents HTTP SSE 实时输出 token、工具调用与审批卡片；需先启动
-            <code className="ml-1 rounded bg-slate-100 px-1 py-0.5">
-              pnpm --dir agents serve
-            </code>
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-xs">
-          <span className="max-w-40 truncate rounded-full bg-slate-100 px-2 py-0.5 font-mono text-slate-600">
-            {sessionId ?? '新会话'}
-          </span>
-          <button
-            type="button"
-            onClick={startNewSession}
-            className="rounded-md border border-slate-200 px-2 py-1 text-slate-600 transition hover:bg-slate-50"
-          >
-            新会话
-          </button>
-        </div>
-      </div>
-
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-        <label htmlFor="agents-http-token" className="shrink-0">
-          Agents HTTP Token（可选）：
-        </label>
-        <input
-          id="agents-http-token"
-          type="password"
-          value={agentsToken}
-          onChange={(event) => {
-            const value = event.target.value;
-            setAgentsToken(value);
-            if (value.trim()) {
-              saveAgentsToken(value);
-            } else {
-              clearAgentsToken();
-            }
-          }}
-          placeholder="Agents HTTP Token（可选）"
-          autoComplete="off"
-          className="w-56 max-w-full rounded-md border border-slate-200 px-2.5 py-1 text-xs text-slate-800 outline-none transition focus:border-slate-400"
-        />
-        <span className="text-[11px] text-slate-400">
-          本地未启用 AGENTS_HTTP_TOKEN 时可留空，与 Core Token 独立保存
+    <Card
+      title={
+        <span className="inline-flex items-center gap-2">
+          <Icon name="assistant" size={18} className="text-blue-600" />
+          <span>Supervisor 流式对话</span>
         </span>
-      </div>
-
-      {error ? (
-        <p className="mt-2 rounded-md bg-rose-50 px-3 py-2 text-xs text-rose-700">
-          {error}
-        </p>
-      ) : null}
-
-      <div className="mt-3 max-h-[360px] space-y-2 overflow-y-auto rounded-lg border border-slate-100 bg-slate-50/60 p-3">
-        {messages.length === 0 ? (
-          <p className="text-xs text-slate-400">
-            输入消息开始与 Supervisor 流式对话，例如“帮我查一下工号 U1008 的账号状态，只查询不要执行任何动作”。
-          </p>
-        ) : null}
-        {messages.map((message) => {
-          const isUser = message.role === 'user';
-          const bubbleClass = isUser
-            ? 'ml-auto max-w-[85%] rounded-lg bg-slate-900 px-3 py-2 text-white'
-            : 'max-w-[90%] rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800';
-          const content = messageContent(message);
-          return (
-            <div key={message.id} className={bubbleClass}>
-              {message.notes.length > 0 ? (
-                <div className="mb-1.5 space-y-0.5 text-[10px] text-slate-500">
-                  {message.notes.map((note, index) => (
-                    <p key={`${message.id}-note-${index}`}>{note}</p>
-                  ))}
-                </div>
-              ) : null}
-              <p className="whitespace-pre-wrap break-words text-xs leading-relaxed">
-                {content}
-                {message.status === 'streaming' ? (
-                  <span className="ml-0.5 inline-block h-3 w-1 animate-pulse bg-slate-400 align-middle" />
-                ) : null}
-              </p>
-            </div>
-          );
-        })}
-        {approvals.map((approval) => (
-          <div
-            key={approval.approvalId}
-            className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-medium text-amber-900">
-                工具审批请求：{approval.toolName}
-              </span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${approvalBadgeClass(
-                  approval.status,
-                )}`}
-              >
-                {approvalStatusLabel(approval.status)}
-              </span>
-            </div>
-            {approval.arguments ? (
-              <pre className="mt-2 overflow-x-auto rounded bg-white/80 p-2 font-mono text-[10px] text-slate-700">
-                {approval.arguments}
-              </pre>
-            ) : null}
-            {approval.status === 'pending' ? (
-              <div className="mt-2 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    void handleApproval(approval.approvalId, 'approve')
-                  }
-                  className="rounded-md bg-emerald-600 px-2.5 py-1 text-[10px] font-medium text-white transition hover:bg-emerald-700"
-                >
-                  批准
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    void handleApproval(approval.approvalId, 'reject')
-                  }
-                  className="rounded-md bg-rose-600 px-2.5 py-1 text-[10px] font-medium text-white transition hover:bg-rose-700"
-                >
-                  拒绝
-                </button>
-              </div>
-            ) : null}
-            {approval.error ? (
-              <p className="mt-1.5 text-[10px] text-rose-700">
-                {approval.error}
-              </p>
-            ) : null}
+      }
+      subtitle="OpenAI Agents SDK · fetch POST SSE token 级实时输出（流事件不写入核心 RunTrace）"
+      actions={
+        <>
+          <span className="inline-flex max-w-52 items-center gap-1 rounded-md border border-gray-200 bg-slate-50 px-2 py-1 font-mono text-xs text-slate-600" title={sessionId ? `会话 ID：${sessionId}` : '尚未分配 sessionId'}>
+            <span className="truncate">{sessionId ? `session: ${sessionId.slice(0, 12)}…` : '新会话（未分配 sessionId）'}</span>
+            {sessionId ? <CopyButton text={sessionId} label="复制 sessionId" /> : null}
+          </span>
+          <Button size="sm" variant="secondary" icon="refresh" onClick={startNewSession}>
+            新会话
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {/* 独立的 Agents Token 配置 */}
+        <div className="flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 bg-slate-50 p-3">
+          <div className="min-w-0 flex-1">
+            <label htmlFor={tokenInputId} className="block text-xs font-medium text-gray-700">
+              AGENTS_HTTP_TOKEN（可选，与 Core API Token 相互独立）
+            </label>
+            <input
+              id={tokenInputId}
+              type="password"
+              value={agentsToken}
+              onChange={(event) => {
+                const value = event.target.value;
+                setAgentsToken(value);
+                if (value.trim()) {
+                  saveAgentsToken(value);
+                } else {
+                  clearAgentsToken();
+                }
+              }}
+              placeholder="未启用 AGENTS_HTTP_TOKEN 时留空"
+              autoComplete="off"
+              className={`${INPUT_CLASS} mt-1.5 font-mono text-xs`}
+            />
           </div>
-        ))}
-        <div ref={bottomRef} />
-      </div>
+          <p className="text-xs text-slate-500">
+            {agentsToken.trim()
+              ? '已保存至当前标签页 sessionStorage'
+              : '留空则不发送 Authorization 头'}
+          </p>
+        </div>
 
-      <form
-        className="mt-3 flex items-center gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void sendMessage();
-        }}
-      >
-        <input
-          type="text"
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          disabled={streaming}
-          placeholder="给 Supervisor 发消息…"
-          className="min-w-0 flex-1 rounded-md border border-slate-200 px-3 py-1.5 text-xs text-slate-800 outline-none transition focus:border-slate-400 disabled:bg-slate-50"
-        />
-        {streaming ? (
-          <button
-            type="button"
-            onClick={stopStreaming}
-            className="rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-100"
-          >
-            停止
-          </button>
-        ) : (
-          <button
-            type="submit"
-            disabled={!input.trim()}
-            className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            发送
-          </button>
-        )}
-      </form>
-    </section>
+        {error ? (
+          <Alert tone="error" title="Supervisor 返回错误或连接异常" live>
+            {error}
+          </Alert>
+        ) : null}
+
+        {/* 消息流区域 */}
+        <div
+          ref={listRef}
+          className="max-h-[480px] min-h-[320px] space-y-3 overflow-y-auto rounded-xl border border-gray-200 bg-slate-50/70 p-3 sm:p-4"
+          aria-label="对话消息记录"
+        >
+          {messages.length === 0 ? (
+            <div className="py-6 text-center">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <Icon name="assistant" size={22} />
+              </div>
+              <p className="mt-3 text-sm font-semibold text-gray-900">开始与 Supervisor 对话</p>
+              <p className="mt-1 text-xs text-slate-500">
+                点击下方示例填入输入框（不会自动发送），确认后再点击发送。
+              </p>
+              <div className="mx-auto mt-4 flex max-w-2xl flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
+                {EXAMPLE_PROMPTS.map((example) => (
+                  <button
+                    key={example}
+                    type="button"
+                    onClick={() => setInput(example)}
+                    className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-left text-xs text-slate-700 transition-all duration-200 hover:border-blue-300 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 active:scale-[0.98]"
+                  >
+                    {example}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {messages.map((message) => {
+            const isUser = message.role === 'user';
+            return (
+              <div key={message.id} className={isUser ? 'flex justify-end' : 'flex justify-start'}>
+                <div
+                  className={
+                    isUser
+                      ? 'max-w-[88%] rounded-xl bg-blue-600 px-4 py-2.5 text-white shadow-sm sm:max-w-[78%]'
+                      : 'max-w-[94%] rounded-xl border border-gray-200 bg-white px-4 py-3 text-gray-900 shadow-sm sm:max-w-[85%]'
+                  }
+                >
+                  <div className={`mb-1 text-[11px] font-medium ${isUser ? 'text-blue-100' : 'text-slate-400'}`}>
+                    {isUser ? '我' : 'Supervisor'}
+                    {message.status === 'error' ? ' · 本轮异常结束' : ''}
+                  </div>
+                  {!isUser && message.notes.length > 0 ? (
+                    <ul className="mb-2 space-y-1 border-b border-gray-100 pb-2 text-[11px] text-slate-500" aria-label="Agent 执行动态">
+                      {message.notes.map((note, index) => (
+                        <li key={`${message.id}-note-${index}`} className="flex items-start gap-1.5">
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-md bg-blue-400" aria-hidden="true" />
+                          <span>{note}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed ${isUser ? 'text-white' : 'text-gray-900'}`}>
+                    {messageContent(message)}
+                    {message.status === 'streaming' ? (
+                      <span className="ml-1 inline-block h-3.5 w-1.5 animate-pulse bg-blue-500 align-middle" aria-hidden="true" />
+                    ) : null}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+
+          {approvals.length > 0 ? (
+            <div className="space-y-2.5" aria-label="Supervisor 工具审批">
+              {approvals.map((approval) => {
+                const meta = approvalStatusMeta(approval.status);
+                return (
+                  <div
+                    key={approval.approvalId}
+                    className="rounded-xl border border-amber-200 bg-amber-50/80 p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-amber-950">
+                        工具审批请求：<span className="font-mono">{approval.toolName}</span>
+                      </span>
+                      <Badge tone={meta.tone} dot>{meta.label}</Badge>
+                    </div>
+                    {approval.arguments ? (
+                      <pre className="mt-2.5 max-h-40 overflow-auto rounded-lg border border-amber-100 bg-white p-3 font-mono text-xs text-slate-700">
+                        {prettyArguments(approval.arguments)}
+                      </pre>
+                    ) : null}
+                    {approval.status === 'pending' || approval.status === 'error' ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          onClick={() => void handleApproval(approval.approvalId, 'approve')}
+                        >
+                          批准工具调用
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="dangerOutline"
+                          onClick={() => void handleApproval(approval.approvalId, 'reject')}
+                        >
+                          拒绝（默认安全）
+                        </Button>
+                        <span className="text-xs text-amber-900">
+                          超时或断开会按拒绝处理；批准 start_ticket_run 也仍需核心审批中心复核高风险动作。
+                        </span>
+                      </div>
+                    ) : null}
+                    {approval.error ? (
+                      <p role="alert" className="mt-2 text-xs text-rose-700">
+                        {approval.error}
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+
+        </div>
+
+        {/* 输入区 */}
+        <form
+          className="space-y-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void sendMessage();
+          }}
+        >
+          <label htmlFor={messageInputId} className="sr-only">给 Supervisor 发送消息</label>
+          <textarea
+            id={messageInputId}
+            rows={2}
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={handleComposerKeyDown}
+            disabled={streaming}
+            placeholder="给 Supervisor 发消息…（Enter 发送，Shift + Enter 换行）"
+            className={TEXTAREA_CLASS}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-slate-400">
+              会话保存在 Supervisor 服务内存中，重启后失效；多轮上下文由 sessionId 关联。
+            </p>
+            <div className="flex items-center gap-2">
+              {streaming ? (
+                <Button type="button" variant="dangerOutline" icon="stop" onClick={stopStreaming}>
+                  停止生成
+                </Button>
+              ) : (
+                <Button type="submit" variant="primary" icon="send" disabled={!input.trim()}>
+                  发送
+                </Button>
+              )}
+            </div>
+          </div>
+        </form>
+      </div>
+    </Card>
   );
 }

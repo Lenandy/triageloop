@@ -4,6 +4,7 @@ import type {
   AgentOutcome,
   AgentState,
   ApprovalStatus,
+  RunOutcomeSummary,
   TicketChannel,
   TicketStatus,
   ToolRisk,
@@ -201,7 +202,9 @@ export function agentStateBadgeClass(state: AgentState | undefined): string {
   }
 }
 
-export function outcomeLabel(outcome: AgentOutcome | undefined): string {
+export function outcomeLabel(
+  outcome: AgentOutcome | RunOutcomeSummary | string | null | undefined,
+): string {
   switch (outcome) {
     case 'resolved':
       return '已解决';
@@ -209,21 +212,27 @@ export function outcomeLabel(outcome: AgentOutcome | undefined): string {
       return '已升级';
     case 'awaiting_approval':
       return '待审批';
+    case 'in_progress':
+      return '进行中';
     default:
       return '—';
   }
 }
 
-export function outcomeBadgeClass(outcome: AgentOutcome | undefined): string {
+export function outcomeBadgeClass(
+  outcome: AgentOutcome | RunOutcomeSummary | string | null | undefined,
+): string {
   switch (outcome) {
     case 'resolved':
-      return 'bg-emerald-100 text-emerald-700';
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
     case 'escalate':
-      return 'bg-rose-100 text-rose-700';
+      return 'bg-rose-50 text-rose-700 border-rose-200';
     case 'awaiting_approval':
-      return 'bg-amber-100 text-amber-800';
+      return 'bg-amber-50 text-amber-800 border-amber-200';
+    case 'in_progress':
+      return 'bg-blue-50 text-blue-700 border-blue-200';
     default:
-      return 'bg-slate-100 text-slate-600';
+      return 'bg-slate-50 text-slate-600 border-slate-200';
   }
 }
 
@@ -337,12 +346,191 @@ export function approvalStatusLabel(status: ApprovalStatus): string {
 export function approvalStatusBadgeClass(status: ApprovalStatus): string {
   switch (status) {
     case 'pending':
-      return 'bg-amber-100 text-amber-800';
+      return 'bg-amber-50 text-amber-800';
     case 'approved':
-      return 'bg-emerald-100 text-emerald-700';
+      return 'bg-emerald-50 text-emerald-700';
     case 'rejected':
-      return 'bg-rose-100 text-rose-700';
+      return 'bg-rose-50 text-rose-700';
     default:
       return 'bg-slate-100 text-slate-700';
+  }
+}
+
+// ---------- 新增格式化辅助（契约 v1） ----------
+
+export function formatPercent(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return '—';
+  }
+  const scaled = value * 100;
+  const rounded = Math.abs(scaled) >= 100 ? Number(scaled.toFixed(1)) : Number(scaled.toFixed(2));
+  return `${rounded}%`;
+}
+
+export function formatNumber(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return '—';
+  }
+  return value.toLocaleString('zh-CN');
+}
+
+export function formatDecimal(
+  value: number | null | undefined,
+  digits = 2,
+): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return '—';
+  }
+  return value.toFixed(digits);
+}
+
+export function formatLatency(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined || !Number.isFinite(ms)) {
+    return '—';
+  }
+  if (ms < 1000) {
+    return `${Number(ms.toFixed(1))} ms`;
+  }
+  return `${(ms / 1000).toFixed(2)} s`;
+}
+
+/** 成本仅在非 null 时展示数值；null 一律返回 —，不伪造 0。 */
+export function formatCost(usd: number | null | undefined): string {
+  if (usd === null || usd === undefined || !Number.isFinite(usd)) {
+    return '—';
+  }
+  if (usd === 0) {
+    return '$0';
+  }
+  return `$${Number(usd.toFixed(8)).toString()}`;
+}
+
+export function agentStateZh(state: AgentState | string | undefined | null): string {
+  switch (state) {
+    case 'Triage':
+      return '分诊';
+    case 'Investigate':
+      return '排查';
+    case 'Diagnose':
+      return '诊断';
+    case 'AwaitApproval':
+      return '等待审批';
+    case 'Act':
+      return '执行动作';
+    case 'Verify':
+      return '验证';
+    case 'Closed':
+      return '已关闭';
+    case 'Escalated':
+      return '已升级';
+    default:
+      return state ?? '—';
+  }
+}
+
+export function auditActionLabel(action: string): string {
+  switch (action) {
+    case 'ticket.create':
+      return '创建工单';
+    case 'ticket.run':
+      return '运行工单';
+    case 'ticket.stream':
+      return '订阅运行流';
+    case 'approval.decide':
+      return '审批决定';
+    case 'run.resume':
+      return '恢复运行';
+    case 'tenant.create':
+      return '初始化租户';
+    case 'tenant.reset':
+      return '重置租户';
+    case 'auth.failure':
+      return '认证失败';
+    case 'auth.forbidden':
+      return '越权拒绝';
+    case 'rate.limited':
+      return '触发限流';
+    default:
+      return action;
+  }
+}
+
+export function usageSourceLabel(source: string | undefined | null): string {
+  switch (source) {
+    case 'none':
+      return '无运行用量';
+    case 'fake':
+      return 'FakeLlm（无真实用量）';
+    case 'provider':
+      return '模型供应商计量';
+    case 'unavailable':
+      return '用量不可用';
+    case 'mixed':
+      return '混合来源';
+    default:
+      return source ?? '—';
+  }
+}
+
+export function evalCategoryLabel(category: string | null | undefined): string {
+  switch (category) {
+    case 'account_lock':
+      return '账号锁定';
+    case 'vpn_issue':
+      return 'VPN 问题';
+    case 'software_access':
+      return '软件/权限';
+    case 'out_of_scope':
+      return '超范围';
+    default:
+      return category ?? '—';
+  }
+}
+
+export function outcomeSummaryFromState(
+  state: string | undefined | null,
+): RunOutcomeSummary | undefined {
+  switch (state) {
+    case 'Closed':
+      return 'resolved';
+    case 'Escalated':
+      return 'escalate';
+    case 'AwaitApproval':
+      return 'awaiting_approval';
+    default:
+      return undefined;
+  }
+}
+
+export type TraceBadgeTone =
+  | 'neutral'
+  | 'info'
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'violet';
+
+export function traceEventBadgeTone(type: TraceEventType): TraceBadgeTone {
+  switch (type) {
+    case 'state_transition':
+      return 'info';
+    case 'retrieval':
+      return 'info';
+    case 'tool_call':
+    case 'tool_result':
+      return 'violet';
+    case 'diagnosis':
+      return 'warning';
+    case 'approval_requested':
+    case 'approval_decision':
+      return 'warning';
+    case 'action_executed':
+      return 'info';
+    case 'verification':
+      return 'success';
+    case 'error':
+      return 'danger';
+    default:
+      return 'neutral';
   }
 }
