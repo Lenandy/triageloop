@@ -10,6 +10,12 @@ const PROXY_PATHS = [
   '/runs',
   '/health',
   '/auth',
+  '/tenants',
+  '/overview',
+  '/evaluations',
+  '/knowledge',
+  '/system',
+  '/admin',
 ];
 
 export default defineConfig({
