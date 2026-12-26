@@ -98,6 +98,11 @@ NestJS 应用层整理已完成（2026-12-25，OpenSpec `refactor-nest-modules`�
 - 抽取 `TenantRuntimeResolver` 统一按请求租户解析 runtime；抽取全局 `ApiExceptionFilter` 统一领域错误到 HTTP 映射（SSE 流内错误仍保留显式 `run_error` 处理）；
 - 核心模块边界、API 路径/状态码/响应结构、认证/限流/审计语义与持久化格式均未改变，无新增依赖。
 
+TicketAgent 拆分已完成（2026-12-26，OpenSpec `refactor-ticket-agent`，详见 ADR 0023）：
+
+- `server/src/agent/ticket-agent.ts` 收敛为 public 入口与 FSM 编排（`runTicket` / `resume`），内部职责拆到 `run-trace-recorder.ts`（RunTrace 事件/状态迁移/终态与重放查询）、`agent-tool-runner.ts`（工具调用与 `tool_call`/`tool_result`）、`structured-generation.ts`（结构化输出/修复/usage/`llm_call`）、`run-analysis.ts`（Triage/Investigate/Diagnose 阶段）、`run-resolution.ts`（诊断引用校验、审批 Gate 与无审批路径分派）、`run-approval-gate.ts`（审批暂停与快照落盘）、`approval-resume.ts`（恢复入口）、`approved-action-verifier.ts`（高风险动作验证策略）、`action-flow.ts`（无审批/审批恢复共用的 Act→Verify→关闭流程）；
+- 行为保持不变：prompt、schema、RunTrace 事件顺序与 payload、持久化格式、审批/幂等/重放语义与 API/CLI/Web/agents 均未改变。
+
 尚未实现（后续 OpenSpec change / 可选增强）：自研核心 `server/` 的 LLM token 级 SSE（当前核心 SSE 仍推 RunTrace 事件；外部 `agents/` Supervisor 已提供 token 级 HTTP SSE 与 Web 聊天面板）、MCP 写操作与 Docker 化未纳入（MCP 保持只读；LLM 传输重试、OpenAI Agents SDK Supervisor、SQLite 运行期存储与并发锁、认证与基础多租户、真实模型评测模式已完成）。
 
 ## 默认场景：内部 IT 服务台（MVP）
@@ -401,7 +406,7 @@ MCP 客户端配置示例（路径替换为本机仓库路径）：
 ## 规划入口
 
 - 已归档 change：`openspec/changes/archive/2026-12-22-bootstrap-ticket-agent/`、`openspec/changes/archive/2026-12-22-add-rag-retrieval/`、`openspec/changes/archive/2026-12-22-add-structured-output-reliability/`、`openspec/changes/archive/2026-12-22-add-llm-runtime-and-api/`、`openspec/changes/archive/2026-12-22-add-durable-approvals/`、`openspec/changes/archive/2026-12-22-add-web-workbench/`、`openspec/changes/archive/2026-12-22-add-agent-evaluation/`、`openspec/changes/archive/2026-12-23-add-readonly-mcp/`
-- 本轮规划与设计：[`docs/frontend-pages-plan.md`](docs/frontend-pages-plan.md)、[`docs/adr/0021-multi-page-console.md`](docs/adr/0021-multi-page-console.md)、[`docs/adr/0022-nest-module-layout.md`](docs/adr/0022-nest-module-layout.md)
+- 本轮规划与设计：[`docs/frontend-pages-plan.md`](docs/frontend-pages-plan.md)、[`docs/adr/0021-multi-page-console.md`](docs/adr/0021-multi-page-console.md)、[`docs/adr/0022-nest-module-layout.md`](docs/adr/0022-nest-module-layout.md)、[`docs/adr/0023-ticket-agent-module-split.md`](docs/adr/0023-ticket-agent-module-split.md)
 - 主规格：`openspec/specs/`
 - 变更流程：`propose → 用户审阅 → apply → 验证 → archive`
 - 设计原则：模块化单体 + 端口适配器；NestJS 做组合根；核心逻辑保持纯 TypeScript。
